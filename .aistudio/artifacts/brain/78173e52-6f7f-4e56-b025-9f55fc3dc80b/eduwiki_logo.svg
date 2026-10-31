@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="100%" height="100%">
+  <defs>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#be123c" />
+    </linearGradient>
+    <linearGradient id="cyanGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="600" height="600" rx="60" fill="#ffffff" />
+  
+  <!-- Book Spine & Pages (Left) -->
+  <path d="M170 170 Q240 185 290 220 L290 390 Q240 355 170 345 Z" fill="url(#brandGrad)" />
+  <path d="M185 190 Q245 203 280 230 L280 375 Q245 350 185 340 Z" fill="#ffffff" opacity="0.95" />
+  <path d="M200 205 Q245 215 270 240 L270 365 Q245 345 200 338 Z" fill="url(#brandGrad)" />
+  
+  <!-- Stylized 'e' & AI Core (Right) -->
+  <path d="M370 200 C300 200 270 260 270 320 C270 380 315 420 385 420 C425 420 455 400 470 375 L425 345 C415 360 395 370 375 370 C345 370 325 350 320 325 L475 325 C478 305 470 270 450 240 C430 215 400 200 370 200 Z M325 285 C335 255 355 240 375 240 C395 240 415 255 425 285 Z" fill="url(#brandGrad)" />
+  
+  <!-- Glowing Cyan AI Core Dot -->
+  <circle cx="300" cy="310" r="32" fill="url(#cyanGlow)" filter="url(#glow)" />
+  <circle cx="300" cy="310" r="24" fill="#ffffff" opacity="0.4" />
+  <circle cx="300" cy="310" r="16" fill="#ffffff" />
+
+  <!-- Brand Typography -->
+  <text x="300" y="490" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="42" font-weight="900" fill="#e11d48" text-anchor="middle" letter-spacing="-1">
+    eduwiki <tspan fill="#1e293b" font-weight="700">Akademi</tspan>
+  </text>
+  <text x="300" y="525" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="14" font-weight="800" fill="#64748b" text-anchor="middle" letter-spacing="4">
+    YAPAY ZEKA DESTEKLİ DERSLİK
+  </text>
+</svg>

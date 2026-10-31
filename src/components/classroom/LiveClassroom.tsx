@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { askGeminiTeacher } from '../../services/geminiService';
 import { ChatMessage, Subject } from '../../types';
+import { AutoLessonNotebook } from './AutoLessonNotebook';
 import {
   Send,
   Mic,
@@ -16,11 +17,12 @@ import {
   RotateCcw,
   BookOpen,
   HelpCircle,
-  Award
+  Award,
+  Maximize2
 } from 'lucide-react';
 
 export const LiveClassroom: React.FC = () => {
-  const { gradeLevel, selectedModel, addXP, unlockBadge } = useApp();
+  const { gradeLevel, selectedModel, addXP, unlockBadge, enterFocusMode } = useApp();
 
   const [selectedSubject, setSelectedSubject] = useState<Subject>('Matematik');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -266,8 +268,17 @@ export const LiveClassroom: React.FC = () => {
           </span>
         </div>
 
-        {/* Live Audio Controls */}
+        {/* Live Audio Controls & Odak Modu */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={enterFocusMode}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold border border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300 transition"
+            title="Dersi tam ekranda dikkat dağıtıcısız dinle"
+          >
+            <Maximize2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>Odak Modu</span>
+          </button>
+
           <button
             onClick={() => setAutoSpeak(!autoSpeak)}
             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition ${
@@ -387,6 +398,13 @@ export const LiveClassroom: React.FC = () => {
               <span>EduWiki Akıllı Tahta</span>
             </div>
           </div>
+
+          {/* Otomatik Ders Not Defteri & PDF/MD Dışa Aktarma */}
+          <AutoLessonNotebook
+            subject={selectedSubject}
+            boardContent={boardContent}
+            currentTopic={`${selectedSubject} Canlı Dersi`}
+          />
 
           {/* Quick Hand Raise & Sample questions */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">

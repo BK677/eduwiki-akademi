@@ -599,6 +599,20 @@ app.post('/api/gemini/generate-article', async (req, res) => {
   }
 });
 
+// Hakkımızda / Hakkimizde Custom Route
+app.get(['/hakkimizda', '/hakkimizde'], (req, res, next) => {
+  // If request accepts HTML, pass along to next() so Vite or index.html serves SPA with activeTab = 'about-us'
+  if (req.accepts('html')) {
+    return next();
+  }
+  res.json({
+    title: 'EduWiki Akademi - Hakkımızda',
+    url: 'https://eduwiki-akademi.ai.studio/hakkimizda',
+    description: 'Türkiye Yüzyılı Maarif Modeli ve Google Gemini AI destekli sanal derslik platformu.',
+    status: 'ok'
+  });
+});
+
 // Setup Vite or Static File Serving
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {

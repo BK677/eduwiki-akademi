@@ -18,7 +18,9 @@ import {
   Zap,
   Lightbulb,
   Copy,
-  Check
+  Check,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 
 interface ArticleReaderModalProps {
@@ -47,6 +49,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
   const [copied, setCopied] = useState(false);
+  const [isReaderFocusMode, setIsReaderFocusMode] = useState(false);
 
   // Stop speech when modal closes or article changes
   useEffect(() => {
@@ -211,8 +214,8 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative flex flex-col w-full max-w-4xl max-h-[92vh] rounded-3xl border border-slate-200/90 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 overflow-hidden">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center ${isReaderFocusMode ? 'p-0 bg-slate-950' : 'p-3 sm:p-5 bg-black/75 backdrop-blur-md'} animate-in fade-in duration-200`}>
+      <div className={`relative flex flex-col w-full ${isReaderFocusMode ? 'max-w-none h-screen rounded-none border-0' : 'max-w-4xl max-h-[92vh] rounded-3xl border border-slate-200/90 shadow-2xl'} bg-white dark:border-slate-800 dark:bg-slate-950 overflow-hidden transition-all duration-300`}>
         {/* TOP BAR / CONTROLS */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 sm:px-6 py-3.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
           <div className="flex items-center gap-2">
@@ -305,6 +308,23 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
               title={article.isBookmarked ? 'Yer imlerinden kaldır' : 'Yer imlerine kaydet'}
             >
               <Bookmark className={`h-3.5 w-3.5 ${article.isBookmarked ? 'fill-amber-500' : ''}`} />
+            </button>
+
+            {/* Focus Mode (Odak Modu) Toggle */}
+            <button
+              onClick={() => {
+                const next = !isReaderFocusMode;
+                setIsReaderFocusMode(next);
+                showToast(next ? 'Makale tam ekran Odak Moduna alındı 🧘' : 'Standart görünüme dönüldü.', 'info');
+              }}
+              className={`rounded-full p-2 border transition ${
+                isReaderFocusMode
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+              title={isReaderFocusMode ? 'Odak Modundan Çık' : 'Tam Ekran Odak Modu'}
+            >
+              {isReaderFocusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </button>
 
             {/* Share Button */}

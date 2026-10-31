@@ -57,6 +57,27 @@ export const ALL_BADGES: Badge[] = [
     icon: '🧠',
     category: 'general',
   },
+  {
+    id: 'oxford_master',
+    name: 'Oxford Kelime Şampiyonu',
+    description: 'Oxford İngilizce Kelime Yarışmasında 5 kelimeyi art arda doğru bildin.',
+    icon: '🇬🇧',
+    category: 'quiz',
+  },
+  {
+    id: 'vocab_conqueror',
+    name: 'Kavram Fatihi',
+    description: 'İngilizce ve bilim oyunlarında 500 XP kazandın.',
+    icon: '📚',
+    category: 'lesson',
+  },
+  {
+    id: 'marathon_mind',
+    name: 'Öğrenme Maratoncusu',
+    description: 'Haftalık ders planında 5 görevi başarıyla tamamladın.',
+    icon: '⚡',
+    category: 'streak',
+  },
 ];
 
 export const CURATED_VIDEOS: VideoLesson[] = [

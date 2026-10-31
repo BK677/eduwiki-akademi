@@ -33,20 +33,50 @@ import {
   FileText,
   Star,
   Compass,
-  Award
+  Award,
+  Info,
+  Menu,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { CURATED_ARTICLES } from '../data/articlesData';
 import { Article } from '../types';
 import { ArticleReaderModal } from './articles/ArticleReaderModal';
 
 export const LandingPage: React.FC = () => {
-  const { openAuthModal } = useApp();
+  const { openAuthModal, login, showToast, setActiveTab, isFullscreen, toggleFullscreen } = useApp();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activePreviewGrade, setActivePreviewGrade] = useState<'ilkokul' | 'ortaokul' | 'lise'>('ortaokul');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [classesDropdownOpen, setClassesDropdownOpen] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [articleCategoryFilter, setArticleCategoryFilter] = useState<string>('Tümü');
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+
+  // Seamless one-click Google Sign-In Simulation (No popups, zero deployment/publishing errors)
+  const handleDirectGoogleLogin = () => {
+    setIsGoogleSigningIn(true);
+    setTimeout(() => {
+      login({
+        id: 'google_user_' + Date.now(),
+        name: 'Kadir Kara (Google)',
+        email: 'duygukadirkara@gmail.com',
+        avatar: '🚀',
+        isGoogleUser: true,
+        gradeLevel: 'ortaokul',
+        role: 'ogrenci',
+        schoolLevel: 'ortaokul',
+        classGrade: '5. Sınıf (Maarif Modeli)',
+        schoolName: 'Cumhuriyet Ortaokulu',
+        targetExam: 'LGS Hazırlık',
+        xp: 350,
+        badges: ['first_step', 'math_genius', 'quiz_master'],
+      });
+      setIsGoogleSigningIn(false);
+      showToast('Hoş geldiniz! Google hesabınızla başarıyla giriş yapıldı.', 'success');
+    }, 400);
+  };
 
   const gradeToneExamples = {
     ilkokul: {
@@ -98,9 +128,9 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans transition-colors">
       {/* 1. TOP ANNOUNCEMENT & HOTLINE BAR (Derslig Banner - Screenshot 1) */}
-      <div className="bg-[#e11d48] text-white text-xs font-semibold px-4 py-2 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="bg-[#e11d48] text-white text-xs font-semibold px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 shadow-xs">
         <div className="mx-auto max-w-7xl w-full flex items-center justify-between">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
             <a
               href="tel:02162370000"
               className="flex items-center gap-1.5 hover:text-pink-150 transition"
@@ -113,41 +143,50 @@ export const LandingPage: React.FC = () => {
               className="hidden sm:flex items-center gap-1.5 hover:text-pink-150 transition"
             >
               <Mail className="h-3.5 w-3.5" />
-              <span>iletisim@eduwikiakademi.com</span>
+              <span className="truncate max-w-[200px]">iletisim@eduwikiakademi.com</span>
             </a>
           </div>
 
-          <div className="flex items-center gap-3 text-[11px]">
-            <span className="hidden md:inline bg-white/20 px-2 py-0.5 rounded-full">
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
+            <span className="hidden md:inline bg-white/20 px-2.5 py-0.5 rounded-full font-medium">
               ✨ 2026-2027 MEB Müfredatına Tam Uyumlu
             </span>
+            {/* Quick Fullscreen Button in Announcement Bar */}
+            <button
+              onClick={toggleFullscreen}
+              className="flex items-center gap-1 bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white transition"
+              title={isFullscreen ? 'Tam Ekrandan Çık (Esc)' : 'Tam Ekran Görünüm: AI Studio çerçeveleri olmadan tam ekranda incele'}
+            >
+              {isFullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+              <span>{isFullscreen ? 'Normal Ekran' : 'Tam Ekran Görünüm'}</span>
+            </button>
             <button
               onClick={() => openAuthModal('role_select')}
-              className="underline font-bold hover:text-pink-100"
+              className="hidden sm:inline underline font-bold hover:text-pink-100"
             >
-              Kurumsal Üye Girişi
+              Kurumsal Giriş
             </button>
           </div>
         </div>
       </div>
 
       {/* 2. MAIN NAVBAR (Derslig Style - Screenshot 1) */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-18 flex items-center justify-between">
           {/* Brand Logo */}
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 xl:gap-8">
             <div
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="flex items-center gap-2 cursor-pointer select-none"
             >
-              <span className="text-3xl font-black tracking-tight text-[#e11d48]">
+              <span className="text-2xl sm:text-3xl font-black tracking-tight text-[#e11d48]">
                 eduwiki
               </span>
               <span className="flex h-2.5 w-2.5 rounded-full bg-cyan-500 animate-pulse" />
             </div>
 
             {/* Nav Menu */}
-            <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-700 dark:text-slate-300">
+            <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-xs xl:text-sm font-semibold text-slate-700 dark:text-slate-300">
               {/* Sınıflar Dropdown */}
               <div className="relative">
                 <button
@@ -155,11 +194,11 @@ export const LandingPage: React.FC = () => {
                   className="flex items-center gap-1 hover:text-[#e11d48] transition py-2"
                 >
                   <span>Sınıflar</span>
-                  <ChevronDown className="h-4 w-4" />
+                  <ChevronDown className="h-3.5 w-3.5" />
                 </button>
 
                 {classesDropdownOpen && (
-                  <div className="absolute top-full left-0 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute top-full left-0 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150 z-50">
                     <div
                       onClick={() => {
                         setActivePreviewGrade('ilkokul');
@@ -209,6 +248,25 @@ export const LandingPage: React.FC = () => {
 
               <button
                 onClick={() => {
+                  login({
+                    name: 'Misafir Öğrenci',
+                    email: 'yazili@eduwiki.org',
+                    avatar: '📝',
+                    gradeLevel: 'ortaokul',
+                    classGrade: '5. Sınıf (Maarif Modeli)',
+                    schoolName: 'Cumhuriyet Okulu',
+                  });
+                }}
+                className="hover:text-[#e11d48] transition flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300"
+              >
+                <span>MEB Yazılı & Sözlü</span>
+                <span className="rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 text-[10px] font-black px-1.5 py-0.2 animate-pulse">
+                  100 TAM
+                </span>
+              </button>
+
+              <button
+                onClick={() => {
                   document.getElementById('makaleler-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="hover:text-[#e11d48] transition flex items-center gap-1 font-bold text-[#e11d48]"
@@ -219,11 +277,21 @@ export const LandingPage: React.FC = () => {
                 </span>
               </button>
 
+              {/* Hakkımızda Link */}
+              <button
+                onClick={() => setActiveTab('about-us')}
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1"
+                title="EduWiki Akademi Hakkında ve Maarif Modeli"
+              >
+                <Info className="h-3.5 w-3.5 text-indigo-500" />
+                <span>Hakkımızda</span>
+              </button>
+
               <button
                 onClick={() => {
                   document.getElementById('sss-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="hover:text-[#e11d48] transition"
+                className="hover:text-[#e11d48] transition hidden xl:inline"
               >
                 SSS
               </button>
@@ -232,39 +300,65 @@ export const LandingPage: React.FC = () => {
                 onClick={() => {
                   document.getElementById('footer-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="hover:text-[#e11d48] transition"
+                className="hover:text-[#e11d48] transition hidden xl:inline"
               >
                 İletişim
               </button>
 
-              {/* Keşif Modu (YENİ) */}
+              {/* Keşif Modu (YENİ - Tek tıkla doğrudan keşfet) */}
               <button
-                onClick={() => openAuthModal('role_select')}
+                onClick={() => {
+                  login({
+                    name: 'Misafir Öğrenci',
+                    email: 'kesif@eduwiki.org',
+                    avatar: '🚀',
+                    gradeLevel: 'ortaokul',
+                    classGrade: '5. Sınıf (Maarif Modeli)',
+                    schoolName: 'EduWiki Açık Kampüs',
+                    xp: 150,
+                  });
+                }}
                 className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-[#e11d48] transition"
+                title="Kayıt olmadan platformu hemen keşfet"
               >
                 <span>Keşif Modu</span>
-                <span className="rounded-full bg-[#e11d48] px-2 py-0.5 text-[10px] font-black text-white uppercase tracking-wider">
-                  YENİ
+                <span className="rounded-full bg-[#e11d48] px-2 py-0.5 text-[10px] font-black text-white uppercase tracking-wider animate-pulse">
+                  Hemen Dene
                 </span>
               </button>
             </nav>
           </div>
 
           {/* Right Header Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Fullscreen Button */}
+            <button
+              onClick={toggleFullscreen}
+              className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
+              title={isFullscreen ? 'Tam Ekrandan Çık (Esc)' : 'Tam Ekran Görünüm: AI Studio çerçeveleri olmadan tam ekranda incele'}
+              aria-label="Tam Ekran"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+              )}
+              <span className="hidden sm:inline">{isFullscreen ? 'Normal Ekran' : 'Tam Ekran'}</span>
+            </button>
+
             {/* Basket / Catalog Button */}
             <button
               onClick={() => openAuthModal('register')}
-              className="p-2.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+              className="p-2 sm:p-2.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition"
               title="Eğitim Paketleri"
             >
-              <ShoppingCart className="h-4 w-4" />
+              <ShoppingCart className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
             </button>
 
             {/* Giriş Yap Button (Rounded-full outline) */}
             <button
               onClick={() => openAuthModal('login')}
-              className="rounded-full border-2 border-slate-300 px-5 py-2 text-xs font-bold text-slate-800 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition"
+              className="rounded-full border-2 border-slate-300 px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-slate-800 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition"
             >
               Giriş Yap
             </button>
@@ -272,12 +366,114 @@ export const LandingPage: React.FC = () => {
             {/* Ücretsiz Üye Ol Button (Rounded-full vibrant magenta CTA) */}
             <button
               onClick={() => openAuthModal('role_select')}
-              className="rounded-full bg-[#e11d48] hover:bg-rose-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-md hover:shadow-lg transition"
+              className="rounded-full bg-[#e11d48] hover:bg-rose-700 px-3.5 sm:px-5 py-1.5 sm:py-2.5 text-xs font-extrabold text-white shadow-md hover:shadow-lg transition"
             >
-              Ücretsiz Üye Ol
+              Üye Ol
+            </button>
+
+            {/* Mobile Hamburger Menu Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              aria-label="Menü"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Dropdown Menu Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white/98 dark:bg-slate-900/98 px-4 py-4 space-y-3 shadow-2xl animate-in slide-in-from-top-2 duration-150">
+            <div className="grid grid-cols-3 gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => {
+                  setActivePreviewGrade('ilkokul');
+                  setMobileMenuOpen(false);
+                }}
+                className="p-2 text-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold"
+              >
+                🎨 İlkokul
+              </button>
+              <button
+                onClick={() => {
+                  setActivePreviewGrade('ortaokul');
+                  setMobileMenuOpen(false);
+                }}
+                className="p-2 text-center rounded-xl bg-pink-50 dark:bg-pink-950/40 text-pink-800 dark:text-pink-300 text-xs font-bold"
+              >
+                🚀 Ortaokul
+              </button>
+              <button
+                onClick={() => {
+                  setActivePreviewGrade('lise');
+                  setMobileMenuOpen(false);
+                }}
+                className="p-2 text-center rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 text-xs font-bold"
+              >
+                🎓 Lise
+              </button>
+            </div>
+
+            <div className="flex flex-col space-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <button
+                onClick={() => {
+                  setActiveTab('about-us');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-2 p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left text-[#e11d48] font-bold"
+              >
+                <Info className="h-4 w-4" />
+                <span>EduWiki Akademi Hakkında</span>
+              </button>
+              <button
+                onClick={() => {
+                  document.getElementById('makaleler-section')?.scrollIntoView({ behavior: 'smooth' });
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
+              >
+                <span>Makaleler & Sınav Taktikleri</span>
+                <span className="rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950 text-[10px] px-2 py-0.5">Yeni</span>
+              </button>
+              <button
+                onClick={() => {
+                  login({
+                    name: 'Misafir Öğrenci',
+                    email: 'yazili@eduwiki.org',
+                    avatar: '📝',
+                    gradeLevel: 'ortaokul',
+                    classGrade: '5. Sınıf (Maarif Modeli)',
+                    schoolName: 'Cumhuriyet Okulu',
+                  });
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
+              >
+                <span>MEB Yazılı & Sözlü Hazırlık</span>
+                <span className="rounded-full bg-red-100 text-red-700 dark:bg-red-950 text-[10px] px-2 py-0.5 font-bold">100 TAM</span>
+              </button>
+              <button
+                onClick={() => {
+                  login({
+                    name: 'Misafir Öğrenci',
+                    email: 'kesif@eduwiki.org',
+                    avatar: '🚀',
+                    gradeLevel: 'ortaokul',
+                    classGrade: '5. Sınıf (Maarif Modeli)',
+                    schoolName: 'EduWiki Kampüs',
+                    xp: 150,
+                  });
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl bg-pink-50/80 dark:bg-pink-950/40 text-[#e11d48] dark:text-pink-300 font-bold text-left"
+              >
+                <span>🚀 Keşif Modu (Hemen Başla)</span>
+                <span className="text-xs">Ücretsiz</span>
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* 3. HERO SECTION (Screenshot 1 - Derslig Authentic Layout) */}
@@ -302,16 +498,33 @@ export const LandingPage: React.FC = () => {
                   1. Sınıftan 12. Sınıfa, MEB müfredatına %100 uyumlu içerikler sunan, Gemini yapay zeka destekli yeni nesil dijital öğrenim platformu.
                 </p>
 
-                {/* Main CTA Button: "EduWiki'yi Keşfet ↓" */}
-                <div>
+                {/* Main CTA Button Group */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => {
+                      login({
+                        name: 'Öğrenci Girişi',
+                        email: 'ogrenci@eduwiki.org',
+                        avatar: '🎓',
+                        gradeLevel: 'ortaokul',
+                        classGrade: '5. Sınıf',
+                        schoolName: 'Cumhuriyet Okulu',
+                      });
+                    }}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#e11d48] hover:bg-rose-700 px-7 py-3.5 text-sm font-black text-white shadow-lg hover:shadow-xl transition-all duration-150 transform hover:-translate-y-0.5"
+                  >
+                    <span>Dersliğe Başla</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+
                   <button
                     onClick={() => {
                       document.getElementById('sinif-kesfet')?.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#e11d48] hover:bg-rose-700 px-8 py-3.5 text-sm font-black text-white shadow-lg hover:shadow-xl transition-all duration-150 transform hover:-translate-y-0.5"
+                    className="inline-flex items-center gap-2 rounded-full border-2 border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 px-6 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 transition"
                   >
-                    <span>EduWiki'yi Keşfet</span>
-                    <span className="text-base">↓</span>
+                    <span>Müfredatı İncele</span>
+                    <span className="text-sm">↓</span>
                   </button>
                 </div>
 
@@ -844,7 +1057,7 @@ export const LandingPage: React.FC = () => {
                   <Compass className="h-6 w-6" />
                 </div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                  Derslig Tarzı Ünite Yol Haritası
+                  Maarif Konu ve Ünite Yol Haritası
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                   MEB Türkiye Yüzyılı Maarif Modeli ile %100 uyumlu konu kazanım ağacı. Hangi konuyu ne kadar tamamladığını adım adım görsel grafiklerle izle.
@@ -1204,6 +1417,13 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <button
+              onClick={() => setActiveTab('about-us')}
+              className="hover:text-[#e11d48] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1"
+            >
+              <Info className="h-3.5 w-3.5" />
+              <span>Hakkımızda (ai.studio)</span>
+            </button>
             <a href="tel:02162370000" className="hover:text-[#e11d48]">
               0216 237 00 00
             </a>

@@ -15,6 +15,10 @@ import {
   Sliders,
   School,
   User as UserIcon,
+  Maximize2,
+  Minimize2,
+  Brain,
+  Info,
   X
 } from 'lucide-react';
 
@@ -36,6 +40,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
     setIsSettingsOpen,
     logout,
     setActiveTab,
+    activeTab,
+    enterFocusMode,
+    isFullscreen,
+    toggleFullscreen,
   } = useApp();
 
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
@@ -78,15 +86,29 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </span>
         </div>
 
+        {/* Hakkımızda Link */}
+        <button
+          onClick={() => setActiveTab('about-us')}
+          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition ${
+            activeTab === 'about-us'
+              ? 'bg-rose-50 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 font-black'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          }`}
+          title="EduWiki Akademi Hakkında, Vizyon & Maarif Modeli"
+        >
+          <Info className="h-3.5 w-3.5" />
+          <span>Hakkımızda</span>
+        </button>
+
         {/* School & Grade Badge (Clickable to Edit/Switch) */}
         {isAuthenticated && (
           <button
             onClick={() => setSchoolModalOpen(true)}
-            className="hidden sm:flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/90 hover:bg-pink-50 hover:border-pink-300 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700 transition"
+            className="hidden xl:flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/90 hover:bg-pink-50 hover:border-pink-300 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700 transition"
             title="Okul ve Sınıf Bilgilerini Düzenle"
           >
             <School className="h-3.5 w-3.5 text-[#e11d48]" />
-            <span className="max-w-[140px] truncate font-bold">
+            <span className="max-w-[130px] truncate font-bold">
               {user?.schoolName || 'Cumhuriyet Ortaokulu'}
             </span>
             <span className="text-slate-300 dark:text-slate-600">•</span>
@@ -97,8 +119,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         )}
       </div>
 
-      {/* RIGHT: Model Selector + Stats + Theme Toggle + User Menu */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      {/* RIGHT: Model Selector + Stats + Fullscreen + Focus + Theme + User Menu */}
+      <div className="flex items-center gap-1.5 sm:gap-2 md:gap-2.5">
         {/* Compact Gemini Model Selector */}
         <div className="relative">
           <button
@@ -106,11 +128,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               setModelDropdownOpen(!modelDropdownOpen);
               setUserMenuOpen(false);
             }}
-            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200 transition"
+            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200 transition"
           >
             <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-            <span>{modelLabels[selectedModel]?.short || '3.8 Flash'}</span>
-            <ChevronDown className="h-3 w-3 opacity-60" />
+            <span className="max-w-[80px] sm:max-w-none truncate">{modelLabels[selectedModel]?.short || '3.8 Flash'}</span>
+            <ChevronDown className="h-3 w-3 opacity-60 hidden sm:inline" />
           </button>
 
           {modelDropdownOpen && (
@@ -143,7 +165,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         {isAuthenticated && user && (
           <div
             onClick={() => setActiveTab('badges')}
-            className="hidden md:flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-50/70 px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800/40 transition"
+            className="hidden lg:flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-50/70 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800/40 transition"
             title="Gelişim ve Rozetler"
           >
             <span className="flex items-center gap-1 text-orange-600 dark:text-orange-400">
@@ -157,6 +179,33 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             </span>
           </div>
         )}
+
+        {/* Focus Mode Button (Odak Modu - Distraction Free Learning) */}
+        {isAuthenticated && (
+          <button
+            onClick={enterFocusMode}
+            className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 hover:border-indigo-300 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60 transition shadow-2xs"
+            title="Odak Modu: Dikkat dağıtıcı öğeleri gizler ve odaklanma araçlarını açar"
+          >
+            <Brain className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span className="hidden sm:inline">Odak Modu</span>
+          </button>
+        )}
+
+        {/* Browser Fullscreen Button (Tam Ekran Görünüm) */}
+        <button
+          onClick={toggleFullscreen}
+          className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition shadow-2xs"
+          title={isFullscreen ? 'Tam Ekrandan Çık (Esc)' : 'Tam Ekran Görünüm: AI Studio çerçeveleri olmadan tam ekranda görüntüle'}
+          aria-label="Tam Ekran Modu"
+        >
+          {isFullscreen ? (
+            <Minimize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+          ) : (
+            <Maximize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+          )}
+          <span className="hidden md:inline">{isFullscreen ? 'Normal Ekran' : 'Tam Ekran'}</span>
+        </button>
 
         {/* Theme Toggle Button */}
         <button

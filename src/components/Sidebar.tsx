@@ -19,6 +19,10 @@ import {
   Gamepad2,
   BookOpen,
   BookOpenCheck,
+  FileCheck,
+  ShieldCheck,
+  Maximize2,
+  Info,
   X
 } from 'lucide-react';
 
@@ -28,7 +32,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) => {
-  const { activeTab, setActiveTab, user, gradeLevel, setIsSettingsOpen } = useApp();
+  const { activeTab, setActiveTab, user, gradeLevel, setIsSettingsOpen, enterFocusMode } = useApp();
   const [collapsed, setCollapsed] = useState(false);
 
   const menuItems = [
@@ -45,7 +49,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       icon: BookOpen,
       badge: 'MAARİF',
       badgeColor: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold',
-      desc: 'Derslig tarzı ünite ve konu haritası',
+      desc: 'İnteraktif ünite ve konu haritası',
+    },
+    {
+      id: 'meb-exams',
+      label: 'MEB Yazılı & Sözlü Sınavlar',
+      icon: FileCheck,
+      badge: 'YAZILI 100',
+      badgeColor: 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-black animate-pulse',
+      desc: 'Açık uçlu yazılı simülasyonları & sesli mülakat',
     },
     {
       id: 'articles',
@@ -104,19 +116,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
     },
     {
       id: 'games',
-      label: 'Eğitici Oyunlar',
+      label: 'Eğitici Oyunlar & Oxford',
       icon: Gamepad2,
-      badge: 'YENİ',
-      badgeColor: 'bg-violet-600 text-white',
-      desc: 'Matematik & Hafıza Oyunları',
+      badge: 'OXFORD',
+      badgeColor: 'bg-indigo-600 text-white font-bold',
+      desc: 'Oxford İngilizce, Matematik & Hafıza',
     },
     {
       id: 'badges',
-      label: 'Gelişim & Rozetler',
+      label: 'Dinamik Başarı Paneli',
       icon: Award,
       badge: user ? `${user.badges.length} Rozet` : null,
-      badgeColor: 'bg-amber-500 text-white',
-      desc: 'Puanlar, seviye ve sıralama',
+      badgeColor: 'bg-amber-500 text-white font-bold',
+      desc: 'Puanlar, seviye, görevler ve sıralama',
     },
     {
       id: 'study-tools',
@@ -131,6 +143,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       icon: PenTool,
       badge: null,
       desc: 'Formül çizimi ve karalama',
+    },
+    {
+      id: 'about-us',
+      label: 'Hakkımızda',
+      icon: Info,
+      badge: 'BİZ KİMİZ',
+      badgeColor: 'bg-gradient-to-r from-rose-500 to-indigo-600 text-white font-black',
+      desc: 'Vizyon, Maarif Modeli & AI Studio',
     },
   ];
 
@@ -280,15 +300,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
               <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
                 Web Speech ile sesli soru sorabilir, haftalık takvimde derslerini planlayabilirsin!
               </p>
+              <button
+                onClick={enterFocusMode}
+                className="mt-2.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-1.5 text-[11px] font-black text-white shadow-xs transition"
+              >
+                <Maximize2 className="h-3 w-3" />
+                <span>Odak Modunu Aç</span>
+              </button>
             </div>
           ) : (
-            <button
-              onClick={() => setIsSettingsOpen(true)}
-              className="flex w-full items-center justify-center rounded-2xl p-2.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              title="EduWiki Ayarları"
-            >
-              <Sliders className="h-4 w-4" />
-            </button>
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                onClick={enterFocusMode}
+                className="flex w-full items-center justify-center rounded-2xl p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition"
+                title="Odak Modu"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setIsSettingsOpen(true)}
+                className="flex w-full items-center justify-center rounded-2xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                title="EduWiki Ayarları"
+              >
+                <Sliders className="h-4 w-4" />
+              </button>
+            </div>
           )}
         </div>
       </aside>

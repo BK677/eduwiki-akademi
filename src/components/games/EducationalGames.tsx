@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { GradeLevel } from '../../types';
+import { OxfordVocabQuiz } from './OxfordVocabQuiz';
 import {
   Gamepad2,
   Sparkles,
@@ -18,7 +19,8 @@ import {
   Shuffle,
   Volume2,
   Check,
-  X
+  X,
+  Languages
 } from 'lucide-react';
 
 // Web Audio API Sound Synthesizer
@@ -85,7 +87,7 @@ const playSound = (type: 'correct' | 'wrong' | 'win' | 'click') => {
 export const EducationalGames: React.FC = () => {
   const { user, gradeLevel, addXP, showToast } = useApp();
 
-  const [activeGame, setActiveGame] = useState<'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse'>('math');
+  const [activeGame, setActiveGame] = useState<'oxford' | 'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse'>('oxford');
 
   // ==========================================
   // GAME 1: MATH SPEED RUN STATE
@@ -515,7 +517,19 @@ export const EducationalGames: React.FC = () => {
       </div>
 
       {/* Game Selection Tab Buttons */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+        <button
+          onClick={() => setActiveGame('oxford')}
+          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
+            activeGame === 'oxford'
+              ? 'border-indigo-600 bg-indigo-600 text-white shadow-md'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <Languages className="h-4 w-4" />
+          <span>🇬🇧 Oxford İngilizce</span>
+        </button>
+
         <button
           onClick={() => setActiveGame('math')}
           className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
@@ -525,7 +539,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Zap className="h-4 w-4" />
-          <span>1. Matematik Düellosu</span>
+          <span>Matematik Düellosu</span>
         </button>
 
         <button
@@ -537,7 +551,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Brain className="h-4 w-4" />
-          <span>2. Bilim & Kavram</span>
+          <span>Bilim & Kavram</span>
         </button>
 
         <button
@@ -549,7 +563,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Sparkles className="h-4 w-4" />
-          <span>3. Zihin Kartları</span>
+          <span>Zihin Kartları</span>
         </button>
 
         <button
@@ -561,7 +575,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Shuffle className="h-4 w-4" />
-          <span>4. Kelime Anagramı</span>
+          <span>Anagram</span>
         </button>
 
         <button
@@ -573,9 +587,12 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Flame className="h-4 w-4" />
-          <span>5. Doğru mu? Yanlış mı?</span>
+          <span>Doğru / Yanlış</span>
         </button>
       </div>
+
+      {/* GAME 0: OXFORD VOCABULARY QUIZ ARENA */}
+      {activeGame === 'oxford' && <OxfordVocabQuiz />}
 
       {/* GAME 1: MATH SPEED RUN */}
       {activeGame === 'math' && (

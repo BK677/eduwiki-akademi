@@ -16,6 +16,12 @@ interface AppContextType {
   toggleDarkMode: () => void;
   simplicityMode: boolean;
   toggleSimplicityMode: () => void;
+  focusMode: boolean;
+  enterFocusMode: () => void;
+  exitFocusMode: () => void;
+  toggleFocusMode: () => void;
+  isFullscreen: boolean;
+  toggleFullscreen: () => void;
   gradeLevel: GradeLevel;
   setGradeLevel: (grade: GradeLevel) => void;
   selectedModel: AIModelType;
@@ -110,6 +116,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  // Dedicated Full-Screen Focus Mode state (Hides all distractions)
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+
+  const enterFocusMode = () => {
+    setFocusMode(true);
+    // Request browser full screen if available
+    try {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch {}
+  };
+
+  const exitFocusMode = () => {
+    setFocusMode(false);
+    try {
+      if (document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch {}
+  };
+
+  const toggleFocusMode = () => {
+    if (focusMode) {
+      exitFocusMode();
+    } else {
+      enterFocusMode();
+    }
+  };
+
+  // Browser Fullscreen Mode state & toggle
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => {
+    return !!(typeof document !== 'undefined' && document.fullscreenElement);
+  });
+
+  const toggleFullscreen = () => {
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().then(() => {
+          setIsFullscreen(true);
+          showToast('Tam ekran moduna geçildi! 🖥️', 'info');
+        }).catch(() => {
+          showToast('Tarayıcınız tam ekran izni vermedi.', 'info');
+        });
+      } else {
+        document.exitFullscreen().then(() => {
+          setIsFullscreen(false);
+          showToast('Tam ekrandan çıkıldı.', 'info');
+        }).catch(() => {});
+      }
+    } catch {
+      setIsFullscreen(prev => !prev);
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  // Keyboard shortcut: ESC exits focus mode
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && focusMode) {
+        exitFocusMode();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [focusMode]);
+
   // User state
   const [user, setUser] = useState<User | null>(() => {
     try {
@@ -125,7 +205,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [selectedModel, setSelectedModel] = useState<AIModelType>('gemini-3.8-flash');
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    try {
+      const path = window.location.pathname.toLowerCase();
+      if (path.includes('hakkimizda') || path.includes('hakkimizde')) {
+        return 'about-us';
+      }
+    } catch {}
+    return 'dashboard';
+  });
+
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    try {
+      if (tab === 'about-us') {
+        window.history.pushState(null, '', '/hakkimizda');
+      } else if (window.location.pathname.includes('hakkimizda') || window.location.pathname.includes('hakkimizde')) {
+        window.history.pushState(null, '', '/');
+      }
+    } catch {}
+  };
+
+  // Sync on browser popstate (back/forward)
+  useEffect(() => {
+    const handlePopState = () => {
+      try {
+        const path = window.location.pathname.toLowerCase();
+        if (path.includes('hakkimizda') || path.includes('hakkimizde')) {
+          setActiveTabState('about-us');
+        } else if (activeTab === 'about-us') {
+          setActiveTabState('dashboard');
+        }
+      } catch {}
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeTab]);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'role_select'>('role_select');
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -475,6 +590,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleDarkMode,
         simplicityMode,
         toggleSimplicityMode,
+        focusMode,
+        enterFocusMode,
+        exitFocusMode,
+        toggleFocusMode,
+        isFullscreen,
+        toggleFullscreen,
         gradeLevel,
         setGradeLevel,
         selectedModel,

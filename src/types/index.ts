@@ -85,6 +85,8 @@ export interface User {
   completedLessons: string[]; // Lesson IDs
   quizzesTaken: number;
   correctAnswersCount: number;
+  photoURL?: string;
+  isGoogleUser?: boolean;
 }
 
 export interface Badge {

@@ -18,10 +18,27 @@ import { DrawingBoard } from './components/whiteboard/DrawingBoard';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { UnitExplorer } from './components/units/UnitExplorer';
 import { ArticleLibrary } from './components/articles/ArticleLibrary';
+import { MebExamPrepCenter } from './components/meb/MebExamPrepCenter';
+import { FocusModeOverlay } from './components/tools/FocusModeOverlay';
+import { AboutUsView } from './components/about/AboutUsView';
 
 const MainLayout: React.FC = () => {
   const { isAuthenticated, activeTab } = useApp();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // If user visits /hakkimizda or clicks Hakkımızda even without logging in, render the full AboutUsView with Navbar!
+  if (!isAuthenticated && activeTab === 'about-us') {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+        <Navbar onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+          <AboutUsView />
+        </main>
+        <AuthModal />
+        <SettingsModal />
+      </div>
+    );
+  }
 
   // If user is not authenticated, show landing page with authentication guard
   if (!isAuthenticated) {
@@ -39,8 +56,12 @@ const MainLayout: React.FC = () => {
     switch (activeTab) {
       case 'dashboard':
         return <DashboardOverview />;
+      case 'about-us':
+        return <AboutUsView />;
       case 'unit-explorer':
         return <UnitExplorer />;
+      case 'meb-exams':
+        return <MebExamPrepCenter />;
       case 'articles':
         return <ArticleLibrary />;
       case 'voice-mode':
@@ -87,6 +108,7 @@ const MainLayout: React.FC = () => {
 
       <AuthModal />
       <SettingsModal />
+      <FocusModeOverlay />
     </div>
   );
 };

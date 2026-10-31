@@ -19,11 +19,12 @@ import {
   Volume2,
   Check,
   Lightbulb,
-  AlertCircle
+  AlertCircle,
+  Maximize2
 } from 'lucide-react';
 
 export const VideoLibrary: React.FC = () => {
-  const { gradeLevel, user, completeLesson, addXP, showToast } = useApp();
+  const { gradeLevel, user, completeLesson, addXP, showToast, enterFocusMode } = useApp();
 
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('Tümü');
   const [playerMode, setPlayerMode] = useState<'youtube' | 'interactive_board'>('youtube');
@@ -257,16 +258,27 @@ export const VideoLibrary: React.FC = () => {
                 </button>
               </div>
 
-              {/* Direct YouTube Search/Open Button */}
-              <a
-                href={`https://www.youtube.com/results?search_query=5.+s%C4%B1n%C4%B1f+${encodeURIComponent(activeVideo.subject)}+${encodeURIComponent(activeVideo.title)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-300 dark:border-slate-600 shadow-xs"
-              >
-                <span>YouTube'da Aç</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {/* Direct YouTube Search/Open Button & Odak Modu */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={enterFocusMode}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 transition"
+                  title="Tam ekran Odak Moduna geç"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <span>Odak Modu</span>
+                </button>
+
+                <a
+                  href={`https://www.youtube.com/results?search_query=5.+s%C4%B1n%C4%B1f+${encodeURIComponent(activeVideo.subject)}+${encodeURIComponent(activeVideo.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-300 dark:border-slate-600 shadow-xs"
+                >
+                  <span>YouTube'da Aç</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
 
             {/* Video Player or Interactive Blackboard Lesson */}
