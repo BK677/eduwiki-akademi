@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MAARIF_5_SUBJECTS, Maarif5Subject, Maarif5Unit, Maarif5Topic } from '../../data/maarif5Data';
 import {
@@ -37,15 +37,19 @@ import {
   Minimize2,
   CheckCircle2,
   Flame,
-  Star
+  Star,
+  FileCheck
 } from 'lucide-react';
 import { askGeminiTeacher } from '../../services/geminiService';
+import { MathRichText } from '../MathRichText';
 
 export const UnitExplorer: React.FC = () => {
-  const { addXP, showToast, selectedModel } = useApp();
+  const { addXP, showToast, selectedModel, setActiveTab, globalSearchIntent } = useApp();
   
   // Active subject state (Top bar selection)
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('matematik');
+  const [activeTermExamIndex, setActiveTermExamIndex] = useState<number>(0);
+  const [revealedTermExamSolutions, setRevealedTermExamSolutions] = useState<Set<string>>(new Set());
   const [semesterFilter, setSemesterFilter] = useState<'all' | '1' | '2'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   
@@ -78,6 +82,25 @@ export const UnitExplorer: React.FC = () => {
   const [aiPromptInput, setAiPromptInput] = useState<string>('');
   const [aiChatMessages, setAiChatMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string; topicTag?: string }>>([]);
   const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
+
+  // React to top-bar GlobalSearchBar navigation intents
+  useEffect(() => {
+    if (!globalSearchIntent) return;
+    if (globalSearchIntent.subjectId) {
+      setSelectedSubjectId(globalSearchIntent.subjectId);
+      setSemesterFilter('all');
+      setSearchQuery('');
+    }
+    if (globalSearchIntent.unitId) {
+      setExpandedUnitIds((prev) => {
+        const next = new Set(prev);
+        next.add(globalSearchIntent.unitId!);
+        return next;
+      });
+    } else if (globalSearchIntent.query && !globalSearchIntent.subjectId) {
+      setSearchQuery(globalSearchIntent.query);
+    }
+  }, [globalSearchIntent]);
 
   // Current active subject from list
   const currentSubject = MAARIF_5_SUBJECTS.find(s => s.id === selectedSubjectId) || MAARIF_5_SUBJECTS[0];
@@ -279,13 +302,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             <h2 className="text-xs sm:text-sm font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
-              5. Sınıf Maarif Modeli Dersleri
+              5. Sınıf Türkiye Yüzyılı Maarif Modeli Dersleri
             </h2>
           </div>
           <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-            Morpa & Derslig Standartı
+            2026-2027 Resmi Müfredat
           </span>
         </div>
 
@@ -298,6 +321,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                 key={subject.id}
                 onClick={() => {
                   setSelectedSubjectId(subject.id);
+                  setActiveTermExamIndex(0);
                   // Expand the first unit of the newly selected subject by default
                   const firstUnit = subject.units[0];
                   if (firstUnit) {
@@ -306,7 +330,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                 }}
                 className={`group relative flex flex-col items-center justify-center p-3 rounded-2xl border transition-all duration-200 text-center ${
                   isSelected
-                    ? 'bg-gradient-to-b from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 border-blue-500 shadow-md ring-2 ring-blue-500/20 scale-[1.03]'
+                    ? 'bg-gradient-to-b from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 border-blue-500 shadow-md ring-2 ring-blue-500/20'
                     : 'bg-slate-50/80 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
@@ -315,7 +339,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   <span className="absolute -top-1.5 w-7 h-1.5 rounded-full bg-blue-600"></span>
                 )}
 
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-2 transition-transform group-hover:scale-110 ${
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-2 transition-colors ${
                   isSelected 
                     ? `bg-gradient-to-br ${subject.themeColor.primary} text-white shadow-md shadow-blue-500/20` 
                     : 'bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700'
@@ -361,9 +385,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   5. Sınıf {currentSubject.name}
                 </h1>
                 <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  2024-2025 Maarif Modeli
+                  2026-2027 Maarif Modeli
                 </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 tabular-nums">
                   Haftalık {currentSubject.mebWeeklyHours} Saat
                 </span>
               </div>
@@ -450,8 +474,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       <div className="space-y-4">
         {filteredUnits.map((unit) => {
           const isExpanded = expandedUnitIds.has(unit.id);
-          const isTheme = unit.title.startsWith('Theme');
-          const unitBadge = isTheme ? unit.title.split(':')[0] : `${unit.unitNumber}. Ünite`;
+          const isTheme = unit.title.startsWith('Theme') || unit.title.includes('Tema:');
+          const isLearningArea = unit.title.includes('Öğrenme Alanı');
+          const unitBadge = isTheme
+            ? unit.title.split(':')[0]
+            : isLearningArea
+            ? `${unit.unitNumber}. Öğrenme Alanı`
+            : `${unit.unitNumber}. Ünite`;
 
           return (
             <div
@@ -675,6 +704,123 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Farklı bir arama kelimesi veya dönem filtresi deneyebilirsiniz.
           </p>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 3.5. 5. SINIF 1. DÖNEM 1. & 2. YAZILI SINAV PROVALARI (DERS BAZLI)        */}
+      {/* ========================================================================= */}
+      {currentSubject.termExams && currentSubject.termExams.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-900/50 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 px-3 py-0.5 text-[11px] font-black mb-1.5">
+                <FileCheck className="w-3.5 h-3.5" />
+                <span>5. SINIF {currentSubject.name.toUpperCase()} — YAZILI SINAV PROVALARI</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                1. Dönem 1. ve 2. Yazılı Örnek Soruları
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {currentSubject.termExams.map((exam, idx) => (
+                <button
+                  key={exam.id}
+                  onClick={() => setActiveTermExamIndex(idx)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                    (activeTermExamIndex < currentSubject.termExams.length ? activeTermExamIndex : 0) === idx
+                      ? 'bg-[#e11d48] text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {exam.term}
+                </button>
+              ))}
+              <button
+                onClick={() => setActiveTab('meb-exams')}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 transition flex items-center gap-1.5"
+              >
+                <span>Tam Sınav Simülatörü</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {(() => {
+            const safeIdx = activeTermExamIndex < currentSubject.termExams.length ? activeTermExamIndex : 0;
+            const activeExam = currentSubject.termExams[safeIdx];
+            if (!activeExam) return null;
+
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 tabular-nums">
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{activeExam.title}</span>
+                  <span>{activeExam.scenario} • {activeExam.durationMinutes} dk • {activeExam.totalPoints} Puan</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {activeExam.questions.map((eq, qIdx) => {
+                    const solKey = `${activeExam.id}_${eq.id}`;
+                    const isOpen = revealedTermExamSolutions.has(solKey);
+
+                    return (
+                      <div
+                        key={eq.id}
+                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 p-4 space-y-2.5 flex flex-col justify-between"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                              Soru {qIdx + 1} • {eq.kazanimKodu}
+                            </span>
+                            <span className="rounded-full bg-rose-100 dark:bg-rose-950/60 text-[#e11d48] dark:text-rose-300 px-2 py-0.5 text-[10px] font-black tabular-nums">
+                              {eq.points} Puan
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-line">
+                            {eq.question}
+                          </p>
+                          {eq.options && eq.options.length > 0 && (
+                            <div className="grid grid-cols-1 gap-1 pt-1">
+                              {eq.options.map((opt, oIdx) => (
+                                <div key={oIdx} className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200/70 dark:border-slate-700">
+                                  <strong className="mr-1.5">{String.fromCharCode(65 + oIdx)})</strong>
+                                  {opt}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2">
+                          <button
+                            onClick={() => {
+                              setRevealedTermExamSolutions((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(solKey)) next.delete(solKey);
+                                else next.add(solKey);
+                                return next;
+                              });
+                            }}
+                            className="text-xs font-extrabold text-[#e11d48] hover:underline"
+                          >
+                            {isOpen ? 'Çözümü Gizle' : 'Örnek Çözümü Göster'}
+                          </button>
+
+                          {isOpen && (
+                            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-3 text-xs text-emerald-900 dark:text-emerald-200 whitespace-pre-line">
+                              <strong>Çözüm:</strong> {eq.solution}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -933,9 +1079,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                       {/* Board Header */}
                       <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                          <span className="w-3 h-3 rounded-full bg-emerald-400"></span>
                           <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
-                            Morpa Akıllı Tahta Dersi • Slayt {currentSlideIndex + 1} / 3
+                            Akıllı Tahta Dersi • Slayt {currentSlideIndex + 1} / 3
                           </span>
                         </div>
 
@@ -951,7 +1097,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                           }}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                             isSpeakingSlide
-                              ? 'bg-rose-600 text-white animate-pulse'
+                              ? 'bg-rose-600 text-white'
                               : 'bg-emerald-800/80 hover:bg-emerald-700 text-emerald-200'
                           }`}
                         >
@@ -970,9 +1116,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             <h3 className="text-xl sm:text-2xl font-black text-emerald-100">
                               {currentActiveTopic?.title || activeUnitModal.title}
                             </h3>
-                            <p className="text-sm sm:text-base text-emerald-200/90 leading-relaxed font-mono">
-                              {activeUnitModal.description}
-                            </p>
+                            <div className="text-sm sm:text-base text-emerald-200/90 leading-relaxed font-mono">
+                              <MathRichText text={activeUnitModal.description} />
+                            </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                               {currentActiveTopic?.subtopics.map((sub, sIdx) => (
                                 <div key={sIdx} className="bg-white/10 p-3 rounded-xl border border-white/10 text-xs sm:text-sm text-emerald-100">
@@ -1008,13 +1154,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                               Adım 3: Örnek Çözümlü Soru
                             </span>
                             <h3 className="text-base sm:text-lg font-bold text-white">
-                              {activeUnitModal.quiz.questions[0]?.question}
+                              <MathRichText text={activeUnitModal.quiz.questions[0]?.question || ''} inline />
                             </h3>
                             <div className="bg-emerald-950/80 border border-emerald-600/60 p-4 rounded-2xl text-xs sm:text-sm space-y-2">
                               <div className="font-bold text-emerald-300">💡 Öğretmenin Çözüm Yolu:</div>
-                              <p className="text-emerald-100 font-mono">
-                                {activeUnitModal.quiz.questions[0]?.explanation}
-                              </p>
+                              <div className="text-emerald-100 font-mono">
+                                <MathRichText text={activeUnitModal.quiz.questions[0]?.explanation || ''} />
+                              </div>
                               <div className="text-emerald-300 text-xs">
                                 📌 İpucu: {activeUnitModal.quiz.questions[0]?.hint}
                               </div>
@@ -1099,9 +1245,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                       </button>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
-                      {activeUnitModal.description}
-                    </p>
+                    <div className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
+                      <MathRichText text={activeUnitModal.description} />
+                    </div>
                   </div>
 
                   {/* Bulleted Points & Subtopics */}
@@ -1154,13 +1300,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                       🎯 Örnek Çözümlü Soru
                     </span>
                     <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                      {activeUnitModal.quiz.questions[0]?.question}
+                      <MathRichText text={activeUnitModal.quiz.questions[0]?.question || ''} inline />
                     </h4>
                     <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-blue-100 dark:border-blue-900 text-xs sm:text-sm space-y-1">
                       <div className="font-bold text-emerald-600 dark:text-emerald-400">Çözüm:</div>
-                      <p className="text-slate-700 dark:text-slate-300 font-mono">
-                        {activeUnitModal.quiz.questions[0]?.explanation}
-                      </p>
+                      <div className="text-slate-700 dark:text-slate-300 font-mono">
+                        <MathRichText text={activeUnitModal.quiz.questions[0]?.explanation || ''} />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1206,8 +1352,8 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             <span className="w-8 h-8 rounded-xl bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center flex-shrink-0">
                               {qIndex + 1}
                             </span>
-                            <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">
-                              {q.question}
+                            <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-relaxed">
+                              <MathRichText text={q.question} />
                             </h4>
                           </div>
 
@@ -1243,7 +1389,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                                   }`}>
                                     {String.fromCharCode(65 + optIdx)}
                                   </span>
-                                  <span>{option}</span>
+                                  <MathRichText text={option} inline />
                                 </button>
                               );
                             })}
@@ -1260,9 +1406,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                                 {isCorrect ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-rose-600" />}
                                 <span>{isCorrect ? 'Tebrikler! Doğru cevap.' : 'Yanlış cevap.'}</span>
                               </div>
-                              <p className="font-mono text-xs">
-                                <strong>Çözüm:</strong> {q.explanation}
-                              </p>
+                              <div className="font-mono text-xs">
+                                <strong>Çözüm:</strong> <MathRichText text={q.explanation} inline />
+                              </div>
                               <div className="text-[11px] opacity-80">
                                 💡 İpucu: {q.hint}
                               </div>
@@ -1423,12 +1569,16 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             🎓
                           </div>
                         )}
-                        <div className={`p-4 rounded-2xl max-w-[85%] text-xs sm:text-sm whitespace-pre-line leading-relaxed shadow-sm ${
+                        <div className={`p-4 rounded-2xl max-w-[85%] text-xs sm:text-sm leading-relaxed shadow-sm ${
                           msg.role === 'user'
-                            ? 'bg-blue-600 text-white rounded-br-none'
+                            ? 'bg-blue-600 text-white rounded-br-none whitespace-pre-line'
                             : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-bl-none'
                         }`}>
-                          {msg.text}
+                          {msg.role === 'assistant' ? (
+                            <MathRichText text={msg.text} />
+                          ) : (
+                            msg.text
+                          )}
                         </div>
                       </div>
                     ))}

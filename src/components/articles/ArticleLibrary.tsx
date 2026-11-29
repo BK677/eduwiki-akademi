@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Article, ArticleCategory } from '../../types';
 import { ArticleReaderModal } from './ArticleReaderModal';
@@ -29,12 +29,28 @@ export const ArticleLibrary: React.FC = () => {
     toggleBookmarkArticle,
     readArticleIds,
     user,
+    globalSearchIntent,
   } = useApp();
 
   const [activeCategory, setActiveCategory] = useState<string>('Tümü');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!globalSearchIntent) return;
+    if (globalSearchIntent.articleId) {
+      const matched = articles.find((a) => a.id === globalSearchIntent.articleId);
+      if (matched) {
+        setSelectedArticle(matched);
+        setActiveCategory('Tümü');
+        return;
+      }
+    }
+    if (globalSearchIntent.query) {
+      setSearchQuery(globalSearchIntent.query);
+    }
+  }, [globalSearchIntent, articles]);
 
   // Category list
   const categories = [

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { GradeLevel } from '../../types';
 import { OxfordVocabQuiz } from './OxfordVocabQuiz';
+import { CanvasArcadeGames } from './CanvasArcadeGames';
 import {
   Gamepad2,
   Sparkles,
@@ -20,7 +21,10 @@ import {
   Volume2,
   Check,
   X,
-  Languages
+  Languages,
+  CakeSlice,
+  Crosshair,
+  Scale,
 } from 'lucide-react';
 
 // Web Audio API Sound Synthesizer
@@ -87,7 +91,9 @@ const playSound = (type: 'correct' | 'wrong' | 'win' | 'click') => {
 export const EducationalGames: React.FC = () => {
   const { user, gradeLevel, addXP, showToast } = useApp();
 
-  const [activeGame, setActiveGame] = useState<'oxford' | 'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse'>('oxford');
+  const [activeGame, setActiveGame] = useState<
+    'oxford' | 'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse' | 'bakery' | 'angle' | 'balance'
+  >('oxford');
 
   // ==========================================
   // GAME 1: MATH SPEED RUN STATE
@@ -517,7 +523,7 @@ export const EducationalGames: React.FC = () => {
       </div>
 
       {/* Game Selection Tab Buttons */}
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         <button
           onClick={() => setActiveGame('oxford')}
           className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
@@ -580,7 +586,7 @@ export const EducationalGames: React.FC = () => {
 
         <button
           onClick={() => setActiveGame('truefalse')}
-          className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
             activeGame === 'truefalse'
               ? 'border-rose-500 bg-rose-600 text-white shadow-xs'
               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
@@ -589,7 +595,48 @@ export const EducationalGames: React.FC = () => {
           <Flame className="h-4 w-4" />
           <span>Doğru / Yanlış</span>
         </button>
+
+        <button
+          onClick={() => setActiveGame('bakery')}
+          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
+            activeGame === 'bakery'
+              ? 'border-rose-500 bg-rose-600 text-white shadow-xs'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <CakeSlice className="h-4 w-4" />
+          <span>Kesir Pastanesi</span>
+        </button>
+
+        <button
+          onClick={() => setActiveGame('angle')}
+          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
+            activeGame === 'angle'
+              ? 'border-blue-500 bg-blue-600 text-white shadow-xs'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <Crosshair className="h-4 w-4" />
+          <span>Açı Nişancısı</span>
+        </button>
+
+        <button
+          onClick={() => setActiveGame('balance')}
+          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
+            activeGame === 'balance'
+              ? 'border-emerald-500 bg-emerald-600 text-white shadow-xs'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+          }`}
+        >
+          <Scale className="h-4 w-4" />
+          <span>Terazi Denklem</span>
+        </button>
       </div>
+
+      {/* CANVAS ARCADE MINI GAMES (#7) */}
+      {(activeGame === 'bakery' || activeGame === 'angle' || activeGame === 'balance') && (
+        <CanvasArcadeGames mode={activeGame} />
+      )}
 
       {/* GAME 0: OXFORD VOCABULARY QUIZ ARENA */}
       {activeGame === 'oxford' && <OxfordVocabQuiz />}

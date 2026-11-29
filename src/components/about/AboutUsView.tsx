@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { BrandLogo } from '../BrandLogo';
 import {
   Sparkles,
   BookOpen,
@@ -139,14 +140,8 @@ export const AboutUsView: React.FC = () => {
 
           {/* Quick CTA Card */}
           <div className="lg:w-80 shrink-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 space-y-4">
-            <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[#e11d48] to-pink-500 text-white font-black shadow-xs">
-                🎓
-              </div>
-              <div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white">EduWiki Vizyonu</div>
-                <div className="text-[11px] text-slate-500">Pedagoji + Yapay Zeka</div>
-              </div>
+            <div className="pb-2 border-b border-slate-100 dark:border-slate-800">
+              <BrandLogo variant="card" />
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -492,6 +487,12 @@ export const AboutUsView: React.FC = () => {
           >
             Bize Ulaşın (E-Posta)
           </a>
+          <button
+            onClick={() => setActiveTab('legal')}
+            className="rounded-xl border border-white/20 hover:bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition"
+          >
+            Gizlilik & Şartlar
+          </button>
           <button
             onClick={() => setActiveTab('dashboard')}
             className="rounded-xl border border-white/20 hover:bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition"

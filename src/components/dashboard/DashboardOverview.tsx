@@ -5,6 +5,8 @@ import { GradeLevel, Subject, StudyTask, DayOfWeek } from '../../types';
 import { generateWeeklySchedule } from '../../services/geminiService';
 import { SmartSummaryCard } from './SmartSummaryCard';
 import { StudyAnalyticsDashboard } from './StudyAnalyticsDashboard';
+import { ClassroomAnnouncementsWidget } from './ClassroomAnnouncementsWidget';
+import { StudentReportCardModal } from '../progress/StudentReportCardModal';
 import {
   Video,
   PlayCircle,
@@ -39,7 +41,11 @@ import {
   Bell,
   ChevronRight,
   CheckCircle,
-  Info
+  Info,
+  FolderOpen,
+  GraduationCap,
+  BookMarked,
+  FlaskConical
 } from 'lucide-react';
 
 interface SubjectMasteryData {
@@ -66,9 +72,12 @@ export const DashboardOverview: React.FC = () => {
     showToast,
     simplicityMode,
     toggleSimplicityMode,
+    examResults,
+    dueMistakeCount,
   } = useApp();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [reportCardOpen, setReportCardOpen] = useState(false);
   const [isGeneratingWeakPlan, setIsGeneratingWeakPlan] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<{
     summary: string;
@@ -162,11 +171,11 @@ export const DashboardOverview: React.FC = () => {
       }
     : gradeLevel === 'ortaokul'
     ? {
-        name: '1. Ünite: Güneş Sistemi, Ay\'ın Evreleri & Doğal Sayılar',
+        name: '1. Tema: Geometrik Şekiller & Gökyüzündeki Komşularımız',
         subject: '5. Sınıf Maarif Modeli',
         topicsTotal: 8,
         topicsCompleted: Math.min(8, Math.max(2, Math.floor(currentUnitProgress / 14))),
-        nextTopic: 'Ay\'ın Hareketleri ve Evreleri & Açık Uçlu Soru Pratiği',
+        nextTopic: 'Açılar, Milyonlu Sayılar & 1. Dönem 1. Yazılı Provası',
       }
     : {
         name: '2. Ünite: Hücresel Solunum & Türev Teğet Denklemleri',
@@ -229,58 +238,69 @@ export const DashboardOverview: React.FC = () => {
       return [
         {
           subject: 'Matematik',
-          progressPercent: 64,
-          masteryLabel: 'Geliştirilmeli (LGS Kritik)',
-          accuracy: 68,
-          weakTopic: 'Cebirsel İfadeler & LGS Modelleme',
-          completedTopics: 16,
-          totalTopics: 25,
+          progressPercent: 72,
+          masteryLabel: '5. Sınıf Maarif Modeli',
+          accuracy: 78,
+          weakTopic: '1. Tema Açılar & 2. Tema Bölük-Basamak',
+          completedTopics: 5,
+          totalTopics: 7,
           gradient: 'from-blue-600 to-cyan-600',
           colorClass: 'text-blue-600 dark:text-blue-400',
         },
         {
           subject: 'Fen Bilimleri',
-          progressPercent: 82,
+          progressPercent: 84,
           masteryLabel: 'Başarılı',
-          accuracy: 86,
-          weakTopic: 'Katı & Sıvı Basıncı Deney Soruları',
-          completedTopics: 18,
-          totalTopics: 22,
+          accuracy: 88,
+          weakTopic: '2. Ünite Dinamometre & Kütle-Ağırlık',
+          completedTopics: 6,
+          totalTopics: 7,
           gradient: 'from-emerald-500 to-teal-600',
           colorClass: 'text-emerald-600 dark:text-emerald-400',
         },
         {
           subject: 'Türkçe & Edebiyat',
-          progressPercent: 74,
+          progressPercent: 76,
           masteryLabel: 'İyi Düzeyde',
-          accuracy: 79,
-          weakTopic: 'Paragrafta Anlatım Biçimleri & Ana Fikir',
-          completedTopics: 14,
-          totalTopics: 19,
+          accuracy: 82,
+          weakTopic: '1. Tema Oyun Dünyası & Sözcükte Anlam',
+          completedTopics: 4,
+          totalTopics: 6,
           gradient: 'from-rose-500 to-pink-600',
           colorClass: 'text-rose-600 dark:text-rose-400',
         },
         {
           subject: 'Sosyal Bilgiler & Tarih',
-          progressPercent: 88,
+          progressPercent: 86,
           masteryLabel: 'İleri Seviye',
-          accuracy: 91,
-          weakTopic: 'Milli Mücadele Dönemi Antlaşmaları',
-          completedTopics: 15,
-          totalTopics: 17,
+          accuracy: 90,
+          weakTopic: '2. Evimiz Dünya & 3. Ortak Mirasımız',
+          completedTopics: 5,
+          totalTopics: 6,
           gradient: 'from-amber-500 to-orange-600',
           colorClass: 'text-amber-600 dark:text-amber-400',
         },
         {
           subject: 'İngilizce',
-          progressPercent: 70,
+          progressPercent: 74,
           masteryLabel: 'İyi Düzeyde',
-          accuracy: 75,
-          weakTopic: 'Expressing Preferences & Vocabulary',
-          completedTopics: 12,
-          totalTopics: 17,
+          accuracy: 79,
+          weakTopic: 'Theme 1 School Life & Telling Time',
+          completedTopics: 5,
+          totalTopics: 7,
           gradient: 'from-purple-500 to-indigo-600',
           colorClass: 'text-purple-600 dark:text-purple-400',
+        },
+        {
+          subject: 'Kodlama & Robotik',
+          progressPercent: 88,
+          masteryLabel: 'Bilişim 5. Sınıf',
+          accuracy: 92,
+          weakTopic: 'Algoritma & Akış Şemaları',
+          completedTopics: 4,
+          totalTopics: 5,
+          gradient: 'from-indigo-500 to-violet-600',
+          colorClass: 'text-indigo-600 dark:text-indigo-400',
         },
       ];
     } else {
@@ -366,19 +386,19 @@ export const DashboardOverview: React.FC = () => {
       };
     } else if (gradeLevel === 'ortaokul') {
       return {
-        badge: 'LGS HEDEF ROTASI (YAPAY ZEKA ÖNERİSİ) 🎯',
-        subject: 'Matematik & Fen Bilimleri',
-        topic: 'Cebirsel İfadeler & LGS Yeni Nesil Modelleme',
-        estimatedMinutes: 45,
+        badge: '5. SINIF MAARİF MODELİ GÜNLÜK ROTASI 🎯',
+        subject: 'Matematik & Fen Bilimleri (5. Sınıf)',
+        topic: 'Geometrik Şekiller, Gökyüzündeki Komşularımız & 1. Dönem Yazılı',
+        estimatedMinutes: 40,
         xpReward: '+80 XP',
         aiAdvice:
-          'Milli Eğitim Bakanlığı LGS analizine göre ' +
+          'Türkiye Yüzyılı Maarif Modeli\'ne göre sevgili ' +
           (user?.name || 'öğrencimiz') +
-          ', cebirsel modelleme soruları sınavda en çok eleyici olan kısımdır. Bugün 25 dk Pomodoro ile konuyu inceleyip ardından 5 yeni nesil soru çözmen hedefine ulaştıracaktır!',
-        primaryActionTab: 'quiz',
-        primaryActionText: '5 Soruluk LGS Testi Çöz',
-        secondaryActionTab: 'voice-mode',
-        secondaryActionText: 'Yapay Zekaya Sesli Sor',
+          ', 5. sınıf 1. dönem yazılılarında açık uçlu çözüm basamaklarını yazmak tam puan getirir. Bugün Konu Ağacından bir ünite tekrar edip 1. Dönem Yazılı provasını çözmen önerilir!',
+        primaryActionTab: 'meb-exams',
+        primaryActionText: '1. Dönem Yazılı Provasını Çöz',
+        secondaryActionTab: 'unit-explorer',
+        secondaryActionText: '5. Sınıf Ünitelerini Aç',
       };
     } else {
       return {
@@ -478,19 +498,51 @@ export const DashboardOverview: React.FC = () => {
   const quickLaunchCards = [
     {
       id: 'meb-exams',
-      title: 'MEB Ortak Yazılı & Sözlü Merkezi',
-      desc: 'Milli Eğitim Bakanlığı resmi açık uçlu ortak sınav senaryoları, puanlama rubrikleri ve sesli mülakat.',
+      title: '1. & 2. Dönem Yazılı Merkezi',
+      desc: '5. Sınıf Maarif Modeli tüm 7 dersin açık uçlu 1. & 2. Dönem yazılıları, rubrikler ve sözlü simülatörü.',
       icon: FileCheck,
       gradient: 'from-red-600 via-rose-600 to-pink-600',
-      badge: 'YAZILIYA HAZIRLIK',
+      badge: '28 YAZILI PAKETİ',
+    },
+    {
+      id: 'mistakes',
+      title: 'Akıllı Hata Defterim',
+      desc: 'Yanlış veya eksik yapılan soruları 2-4-7 günlük aralıklı tekrar ile kalıcı olarak öğren.',
+      icon: BookMarked,
+      gradient: 'from-amber-500 via-orange-500 to-rose-500',
+      badge: dueMistakeCount > 0 ? `${dueMistakeCount} TEKRAR HAZIR` : 'ARALIKLI TEKRAR',
+    },
+    {
+      id: 'simulations',
+      title: 'Fen & Matematik Simülasyonları',
+      desc: 'Kesir/Ondalık Görselleştirici, Açı Ölçer İletki ve Dinamometre kütle-ağırlık deney laboratuvarı.',
+      icon: FlaskConical,
+      gradient: 'from-cyan-500 via-teal-600 to-emerald-600',
+      badge: 'DENEY LAB',
     },
     {
       id: 'unit-explorer',
-      title: 'EduWiki Kampüs Dersler & Üniteler',
-      desc: 'Yukarıda dersler, aşağıda üniteler, + ile açılan konular ve sinematik ders çalışma odası.',
+      title: '5. Sınıf Maarif Üniteler & Konular',
+      desc: 'Tüm 7 dersin tema ve üniteleri, kazanım testleri, kavram kartları ve akıllı tahta konu anlatımı.',
       icon: BookOpen,
       gradient: 'from-blue-600 via-indigo-600 to-purple-600',
-      badge: '5. SINIF YENİ MAARİF',
+      badge: '5. SINIF MAARİF',
+    },
+    {
+      id: 'files',
+      title: 'Dosya Arşivi + Gemini AI',
+      desc: 'PDF, Word, Görsel ve Ses dosyalarını yükle, tek tıkla Gemini ile özetle veya 5 soruluk test çıkar.',
+      icon: FolderOpen,
+      gradient: 'from-cyan-600 via-sky-600 to-blue-600',
+      badge: 'AI ÇALIŞMA',
+    },
+    {
+      id: 'google-classroom',
+      title: 'Google Classroom Entegrasyonu',
+      desc: 'Google sınıflarını, öğretmen duyurularını, ödevlerini ve ders materyallerini doğrudan senkronize et.',
+      icon: GraduationCap,
+      gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+      badge: 'GOOGLE CLASSROOM',
     },
     {
       id: 'articles',
@@ -595,10 +647,10 @@ export const DashboardOverview: React.FC = () => {
                   {user?.name || 'Öğrenci'}
                 </h1>
                 <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#e11d48] border border-pink-200 dark:bg-pink-950/60 dark:border-pink-900 dark:text-pink-300">
-                  {user?.classGrade || (gradeLevel === 'ilkokul' ? '3. Sınıf' : gradeLevel === 'ortaokul' ? '8. Sınıf (LGS)' : '12. Sınıf (YKS)')}
+                  {user?.classGrade || (gradeLevel === 'ilkokul' ? '3. Sınıf' : gradeLevel === 'ortaokul' ? '5. Sınıf (Maarif Modeli)' : '12. Sınıf (YKS)')}
                 </span>
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600 border border-blue-200 dark:bg-blue-950/60 dark:border-blue-900 dark:text-blue-300">
-                  {user?.role === 'ogretmen' ? '👨‍🏫 Öğretmen' : '🎓 Öğrenci'}
+                  {user?.role === 'ogretmen' ? 'Öğretmen' : 'Öğrenci'}
                 </span>
               </div>
 
@@ -610,7 +662,7 @@ export const DashboardOverview: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-500">
                   <Target className="h-3.5 w-3.5 text-amber-500" />
-                  <span>Hedef: <strong>{user?.targetExam || 'LGS 500 Puan'}</strong></span>
+                  <span>Hedef: <strong>{user?.targetExam || '5. Sınıf Maarif Modeli & Yazılılar'}</strong></span>
                 </div>
               </div>
             </div>
@@ -618,7 +670,7 @@ export const DashboardOverview: React.FC = () => {
 
           {/* Right: Quick Stats & Edit Profile Button */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 px-3.5 py-2 text-center dark:border-slate-800 dark:bg-slate-800/60">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 px-3.5 py-2 text-center dark:border-slate-800 dark:bg-slate-800/60 tabular-nums">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Gelişim Seviyesi
               </div>
@@ -627,7 +679,7 @@ export const DashboardOverview: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-orange-100 bg-orange-50/80 px-3.5 py-2 text-center dark:border-orange-950/40 dark:bg-orange-950/20">
+            <div className="rounded-2xl border border-orange-100 bg-orange-50/80 px-3.5 py-2 text-center dark:border-orange-950/40 dark:bg-orange-950/20 tabular-nums">
               <div className="text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 flex items-center justify-center gap-1">
                 <Flame className="h-3 w-3 fill-orange-500" />
                 <span>Seri</span>
@@ -636,6 +688,24 @@ export const DashboardOverview: React.FC = () => {
                 {user?.streakDays || 3} Gün
               </div>
             </div>
+
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-3.5 py-2 text-center dark:border-emerald-950/40 dark:bg-emerald-950/20 tabular-nums">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Kayıtlı Yazılı
+              </div>
+              <div className="text-xs font-black text-emerald-700 dark:text-emerald-300">
+                {examResults.length} Sınav
+              </div>
+            </div>
+
+            <button
+              onClick={() => setReportCardOpen(true)}
+              className="flex items-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50/80 hover:bg-amber-100 hover:border-amber-300 px-3.5 py-2 text-xs font-bold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60 transition shadow-2xs"
+              title="Dönem Başarı Karnesi & Yazdırılabilir Sertifika"
+            >
+              <Award className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Başarı Karnem</span>
+            </button>
 
             <button
               onClick={() => setActiveTab('about-us')}
@@ -662,6 +732,11 @@ export const DashboardOverview: React.FC = () => {
       {/* 1.5. GEMINI OTOMATİK AKILLI ÖZET KARTI (O ANKİ DERS KONUSUNA GÖRE)       */}
       {/* ========================================================================= */}
       <SmartSummaryCard />
+
+      {/* ========================================================================= */}
+      {/* 1.6. GOOGLE CLASSROOM GÜNCEL DUYURULAR BİLEŞENİ                          */}
+      {/* ========================================================================= */}
+      <ClassroomAnnouncementsWidget />
 
       {/* ========================================================================= */}
       {/* 1.8. ÇALIŞMA SÜRELERİ & GÖREV İSTATİSTİKLERİ BAŞARI PANOSU               */}
@@ -700,7 +775,7 @@ export const DashboardOverview: React.FC = () => {
           </div>
 
           {/* Countdown Digital Counter Blocks */}
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-rose-100 dark:border-rose-900/40">
+          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-rose-100 dark:border-rose-900/40 tabular-nums">
             <div className="rounded-2xl border border-rose-200 bg-white p-3 text-center shadow-xs dark:border-rose-900/60 dark:bg-slate-800">
               <div className="text-3xl sm:text-4xl font-black text-[#e11d48] tracking-tight">
                 {nextMebExam.daysLeft}
@@ -723,7 +798,7 @@ export const DashboardOverview: React.FC = () => {
           {/* Quick CTA to MEB Written Exam Prep */}
           <button
             onClick={() => setActiveTab('meb-exams')}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#e11d48] to-rose-600 hover:from-rose-700 hover:to-rose-700 py-2.5 px-4 text-xs font-black text-white shadow-sm hover:shadow-md transition transform active:scale-98"
+            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#e11d48] to-rose-600 hover:from-rose-700 hover:to-rose-700 py-2.5 px-4 text-xs font-black text-white shadow-sm hover:shadow-md transition"
           >
             <FileCheck className="h-4 w-4" />
             <span>Ortak Yazılı & Sözlü Simülatörüne Başla</span>
@@ -754,30 +829,27 @@ export const DashboardOverview: React.FC = () => {
             </div>
           </div>
 
-          {/* Interactive Dynamic Animated Progress Bar */}
+          {/* Interactive Dynamic Progress Bar */}
           <div className="rounded-2xl border border-indigo-100 bg-white p-4 shadow-xs dark:border-indigo-900/50 dark:bg-slate-800 space-y-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                 <BookOpen className="h-4 w-4 text-indigo-600" />
                 <span>Ünite Kazanım Tamamlama Oranı</span>
               </span>
-              <span className="text-base font-black text-indigo-600 dark:text-indigo-400">
+              <span className="text-base font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                 %{currentUnitProgress}
               </span>
             </div>
 
-            {/* Glowing animated progress track */}
+            {/* Clean progress track */}
             <div className="relative h-4 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden p-0.5 border border-indigo-100 dark:border-slate-600">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-600 to-purple-600 shadow-sm transition-all duration-1000 ease-out relative"
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-600 to-purple-600 shadow-sm transition-all duration-700 ease-out"
                 style={{ width: `${currentUnitProgress}%` }}
-              >
-                {/* Glowing shimmer effect on progress bar */}
-                <div className="absolute inset-0 bg-white/30 animate-pulse" />
-              </div>
+              />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+            <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5 tabular-nums">
               <span className="flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                 <span>{currentUnitInfo.topicsCompleted} / {currentUnitInfo.topicsTotal} Konu Tamamlandı</span>
@@ -829,7 +901,7 @@ export const DashboardOverview: React.FC = () => {
             </div>
           </div>
           <span className="text-[11px] font-bold text-slate-400">
-            {gradeLevel === 'ilkokul' ? 'İlkokul Müfredatı' : gradeLevel === 'ortaokul' ? 'LGS Hazırlık' : 'YKS / AYT Seviyesi'}
+            {gradeLevel === 'ilkokul' ? 'İlkokul Müfredatı' : gradeLevel === 'ortaokul' ? '5. Sınıf Maarif Modeli' : 'YKS / AYT Seviyesi'}
           </span>
         </div>
 
@@ -844,7 +916,7 @@ export const DashboardOverview: React.FC = () => {
                 <span className="font-extrabold text-xs text-slate-800 dark:text-slate-100">
                   {item.subject}
                 </span>
-                <span className="text-xs font-black text-slate-900 dark:text-white">
+                <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums">
                   %{item.progressPercent}
                 </span>
               </div>
@@ -857,7 +929,7 @@ export const DashboardOverview: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-2">
+              <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-2 tabular-nums">
                 <span>{item.completedTopics} / {item.totalTopics} Konu Tamamlandı</span>
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">%{item.accuracy} Doğruluk</span>
               </div>
@@ -1043,7 +1115,7 @@ export const DashboardOverview: React.FC = () => {
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr ${card.gradient} text-white shadow-xs group-hover:scale-105 transition-transform`}
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr ${card.gradient} text-white shadow-xs`}
                     >
                       <Icon className="h-5 w-5" />
                     </div>
@@ -1074,6 +1146,12 @@ export const DashboardOverview: React.FC = () => {
       <SchoolProfileModal
         isOpen={profileModalOpen}
         onClose={() => setProfileModalOpen(false)}
+      />
+
+      {/* Printable Student Achievement Report Card */}
+      <StudentReportCardModal
+        isOpen={reportCardOpen}
+        onClose={() => setReportCardOpen(false)}
       />
     </div>
   );

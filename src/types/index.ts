@@ -1,11 +1,10 @@
 export type GradeLevel = 'ilkokul' | 'ortaokul' | 'lise';
 
 export type AIModelType = 
+  | 'gemini-4-hydrogen'
   | 'gemini-3.8-flash' 
   | 'gemini-3.1-pro-preview' 
-  | 'gemini-3.1-flash-lite' 
-  | 'gemini-3.6-flash-lite' 
-  | 'gemini-3.7-flash-lite';
+  | 'gemini-3.1-flash-lite';
 
 export type Subject = 
   | 'Matematik' 
@@ -172,3 +171,57 @@ export interface Article {
   featured?: boolean;
   generatedByAI?: boolean;
 }
+
+export interface StoredFileRecord {
+  id: string;
+  ownerId: string;
+  ownerEmail: string;
+  ownerName: string;
+  fileName: string;
+  storedName: string;
+  mimeType: string;
+  category: 'pdf' | 'word' | 'image' | 'audio';
+  sizeBytes: number;
+  subject: string;
+  unitTitle: string;
+  description: string;
+  visibility: 'private' | 'public';
+  isOwner?: boolean;
+  editedContent?: string | null;
+  isEdited?: boolean;
+  hasOriginalBackup?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ExamResultRecord {
+  id: string;
+  examPackId: string;
+  subject: string;
+  examTerm: string;
+  gradeLevel?: string;
+  mode?: 'written' | 'oral';
+  score: number;
+  totalPoints: number;
+  createdAt: string;
+}
+
+export interface MistakeNote {
+  id: string;
+  source: 'quiz' | 'meb_written' | 'file_quiz' | 'manual';
+  subject: string;
+  topic: string;
+  question: string;
+  options?: string[];
+  correctAnswerIndex?: number;
+  correctAnswerText: string;
+  explanation: string;
+  studentAnswer?: string;
+  createdAt: string;
+  nextReviewAt: string;
+  reviewCount: number;
+  mastered: boolean;
+  masteredAt?: string;
+}
+
+

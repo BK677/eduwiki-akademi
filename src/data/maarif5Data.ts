@@ -89,20 +89,83 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
       badge: 'bg-blue-600 text-white',
       accent: 'text-blue-600 dark:text-blue-400',
     },
-    description: 'Doğal sayılar, kesirler, ondalık gösterim, yüzdeler, temel geometri ve veri analizi.',
+    description: 'Geometrik şekiller, milyonlu sayılar, geometrik nicelikler, kesir-ondalık-yüzde, veri analizi, cebirsel düşünme ve olasılık.',
     mebWeeklyHours: 5,
-    totalUnitsCount: 6,
+    totalUnitsCount: 7,
     units: [
       {
         id: 'mat-u1',
         unitNumber: 1,
-        title: 'Doğal Sayılar ve Doğal Sayılarla İşlemler',
-        description: 'Milyonlu basamaklar, bölük kavramı, zihinden işlemler, üslü ifadeler (karesi ve küpü), parantezli işlemler ve dört işlem problemleri.',
+        title: '1. Tema: Geometrik Şekiller',
+        description: 'Temel geometrik çizimler (nokta, doğru, doğru parçası, ışın), açı çeşitleri, çokgenler, üçgen türleri ve çember kavramı.',
+        semester: 1,
+        topics: [
+          {
+            title: 'Temel Geometrik Kavramlar & Çizimler',
+            subtopics: ['Nokta, doğru [AB], doğru parçası AB, ışın [AB', 'Paralel, kesişen ve dik doğrular çizme']
+          },
+          {
+            title: 'Açılar ve Açı Çeşitleri',
+            subtopics: ['Dar açı (<90°), Dik açı (90°), Geniş açı (>90°), Doğru açı (180°)', 'İletki ile açı ölçme ve çizme']
+          },
+          {
+            title: 'Çokgenler, Üçgenler & Çember',
+            subtopics: ['Çokgenlerin kenar, köşe ve iç açıları', 'Kenar ve açılarına göre üçgen sınıflandırması', 'Çember ve dairenin merkez-yarıçap ilişkisi']
+          }
+        ],
+        kazanimlar: [
+          'MAT.5.3.1. Temel geometrik kavramları ve çizimleri (doğru, doğru parçası, ışın, diklik) yorumlar ve oluşturur.',
+          'MAT.5.3.2. Açıları dar, dik, geniş ve doğru açı olarak sınıflandırır ve ölçer.',
+          'MAT.5.3.3. Çokgenlerin, üçgenlerin ve çemberin temel özelliklerini açıklar.'
+        ],
+        video: {
+          title: '5. Sınıf Matematik Maarif Modeli - 1. Tema: Geometrik Şekiller',
+          youtubeId: 'WE0eWUSRuK8',
+          duration: '17:50',
+          instructor: 'Mehmet Hoca (MEB Maarif Modeli)',
+          summary: 'Maarif Modeli 1. Tema: Doğru-ışın-doğru parçası, açıölçer kullanımı, üçgenler ve çember temelleri.'
+        },
+        quiz: {
+          title: '1. Tema: Geometrik Şekiller Tarama Testi',
+          questions: [
+            {
+              id: 1,
+              question: 'Başlangıç noktası sabit olup bir yönde sonsuza uzayan geometrik kavram hangisidir?',
+              options: ['Doğru parçası', 'Doğru', 'Işın', 'Çember'],
+              correctAnswer: 2,
+              explanation: 'Işının bir ucu kapalı (başlangıç noktası), diğer ucu okla gösterilerek sonsuza gider: [AB.',
+              hint: 'El fenerinden çıkan ışığı düşün.'
+            },
+            {
+              id: 2,
+              question: 'Bir üçgenin iki iç açısı 55° ve 75° ise üçüncü iç açısı kaç derecedir?',
+              options: ['40°', '50°', '60°', '65°'],
+              correctAnswer: 1,
+              explanation: 'Üçgenin iç açıları toplamı 180° dir. 55 + 75 = 130°; 180 - 130 = 50°.',
+              hint: 'Üçgenin tüm iç açıları toplamı 180° dir.'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'Işın [AB', definition: 'A noktasından başlayıp B yönünde sonsuza kadar uzanan düz çizgidir.' },
+          { term: 'Dik Açı', definition: 'Ölçüsü tam olarak 90° olan açıdır.' },
+          { term: 'Yarıçap (r)', definition: 'Çemberin merkezini çember üzerindeki herhangi bir noktaya birleştiren doğru parçasıdır.' }
+        ],
+        aiStudyPrompts: [
+          '5. sınıf Maarif Modeli 1. Tema kapsamında doğru, doğru parçası ve ışını günlük hayattan örneklerle anlat.',
+          'Üçgenin iç açılarının neden 180° olduğunu kağıt kesme etkinliğiyle açıkla.'
+        ]
+      },
+      {
+        id: 'mat-u2',
+        unitNumber: 2,
+        title: '2. Tema: Sayılar ve Nicelikler (1) – Doğal Sayılar',
+        description: 'Çok basamaklı doğal sayılar (milyonlar), bölük ve basamak değeri, sayıların karşılaştırılması ve dört işlem problemleri.',
         semester: 1,
         topics: [
           {
             title: 'Milyonlar ve Bölükler',
-            subtopics: ['9 basamağa kadar sayıların okunuşu', 'Birler, binler ve milyonlar bölüğü', 'Basamak ve basamak değeri farkı']
+            subtopics: ['9 basamağa kadar doğal sayıları okuma ve yazma', 'Birler, binler ve milyonlar bölüğü']
           },
           {
             title: 'Örüntüler ve Sayı İlişkileri',
@@ -172,283 +235,34 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
         ]
       },
       {
-        id: 'mat-u2',
-        unitNumber: 2,
-        title: 'Kesirler ve Kesirlerle İşlemler',
-        description: 'Birim kesirler, tam sayılı ve bileşik kesirler, denk kesirler, genişletme-sadeleştirme, sıralama, kesirlerle toplama ve çıkarma.',
-        semester: 1,
-        topics: [
-          {
-            title: 'Kesir Türleri & Sayı Doğrusu',
-            subtopics: ['Birim kesirlerin karşılaştırılması', 'Bileşik kesri tam sayılı kesre çevirme', 'Sayı doğrusunda kesirleri gösterme']
-          },
-          {
-            title: 'Denk Kesirler & Sıralama',
-            subtopics: ['Sadeleştirme ve genişletme', 'Paydaları eşitleyerek sıralama', 'Yarıma ve bütüne yakınlık stratejisi']
-          },
-          {
-            title: 'Kesirlerle Toplama ve Çıkarma',
-            subtopics: ['Paydaları eşit kesirlerde işlemler', 'Paydaları birbirinin katı olan kesirlerde payda eşitleme', 'Bir doğal sayı ile kesri toplama/çıkarma']
-          }
-        ],
-        kazanimlar: [
-          'MAT.5.1.5. Birim kesirleri sayı doğrusunda gösterir ve sıralar.',
-          'MAT.5.1.6. Tam sayılı kesrin, bir doğal sayı ile bir basit kesrin toplamı olduğunu anlar ve bileşik kesre dönüştürür.',
-          'MAT.5.1.7. Sadeleştirme ve genişletmenin kesrin değerini değiştirmediğini anlar ve denk kesirler oluşturur.',
-          'MAT.5.1.8. Paydaları eşit veya birbiri katı olan kesirlerle toplama ve çıkarma işlemi yapar.'
-        ],
-        video: {
-          title: '5. Sınıf Kesirler - Tam Sayılı, Bileşik Kesir ve Toplama',
-          youtubeId: 'Ml3Jd7L1C-U',
-          duration: '16:15',
-          instructor: 'Zehra Öğretmen (MEB Maarif)',
-          summary: 'Pizza dilimleri ile kesir modelleri, payda eşitleme ve tam sayılı kesirlerde pratik işlem yöntemleri.'
-        },
-        quiz: {
-          title: 'Kesirler Kavram ve İşlem Testi',
-          questions: [
-            {
-              id: 1,
-              question: '17/5 bileşik kesri tam sayılı kesir olarak nasıl yazılır?',
-              options: ['3 tam 2/5', '2 tam 3/5', '3 tam 1/5', '4 tam 1/5'],
-              correctAnswer: 0,
-              explanation: '17 ÷ 5 = 3 (kalan 2). Bölüm tam kısım (3), kalan pay (2), bölen payda (5) olur: 3 tam 2/5.',
-              hint: 'Payı paydaya böl: Bölüm tam kısım, kalan yeni paydır.'
-            },
-            {
-              id: 2,
-              question: '2/3 + 1/6 işleminin sonucu kaçtır?',
-              options: ['3/9', '5/6', '4/6', '1 tam'],
-              correctAnswer: 1,
-              explanation: '2/3 kesrini 2 ile genişletiriz: 4/6. 4/6 + 1/6 = 5/6.',
-              hint: 'Paydaları eşitlemek için 2/3 kesrini 2 ile çarp.'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'Birim Kesir', definition: 'Payı daima 1 olan kesirlerdir (Örn: 1/4, 1/7, 1/12).' },
-          { term: 'Denk Kesir', definition: 'Aynı miktarı temsil eden, genişletilerek veya sadeleştirilerek elde edilen kesirlerdir (2/4 = 1/2).' },
-          { term: 'Bileşik Kesir', definition: 'Payı paydasına eşit veya paydasından büyük olan kesirlerdir (7/5, 4/4).' }
-        ],
-        aiStudyPrompts: [
-          'Kesirlerde payda eşitlemeyi bana pasta dilimi benzetmesiyle anlat.',
-          'Denk kesirler konusunda 5. sınıf seviyesinde 3 problem örneği ver.'
-        ]
-      },
-      {
         id: 'mat-u3',
         unitNumber: 3,
-        title: 'Ondalık Gösterim ve Yüzdeler',
-        description: 'Paydası 10, 100, 1000 olan kesirlerin ondalık yazılışı, basamak adları, virgüllü toplama-çıkarma ve % yüzde sembolü.',
+        title: '3. Tema: Geometrik Nicelikler (Çevre ve Alan)',
+        description: 'Dikdörtgen ve karenin çevre uzunluğu, birimkarelerden alan bağıntısına geçiş ve aynı çevreye sahip farklı alanlar.',
         semester: 1,
         topics: [
           {
-            title: 'Ondalık Gösterim',
-            subtopics: ['Onda birler, yüzde birler ve binde birler basamağı', 'Sayı doğrusunda gösterme ve sıralama']
+            title: 'Çevre Uzunluğu Hesaplama',
+            subtopics: ['Çokgenlerin çevre uzunlukları', 'Dikdörtgen ve karenin çevre ilişkisi']
           },
           {
-            title: 'Ondalık Gösterimlerle Toplama ve Çıkarma',
-            subtopics: ['Virgülleri alt alta getirme kuralı', 'Boş basamaklara 0 yazma ve günlük hayat para problemleri']
-          },
-          {
-            title: 'Yüzdeler (%)',
-            subtopics: ['Paydası 100 olan kesirleri % ile gösterme', 'Kesir, ondalık ve yüzde dönüşümleri', 'Bir çokluğun yüzdesini bulma']
+            title: 'Alan Ölçme ve Dikdörtgenin Alanı',
+            subtopics: ['Birimkarelerle alan tahmin etme', 'Dikdörtgenin alanı = kısa kenar × uzun kenar']
           }
         ],
         kazanimlar: [
-          'MAT.5.1.9. Paydası 10, 100 veya 1000 olan kesirleri ondalık gösterimle yazar ve okur.',
-          'MAT.5.1.10. Ondalık gösterimde basamak değerlerini belirler ve sayı doğrusunda sıralar.',
-          'MAT.5.1.11. Paydası 100 olan kesirleri yüzde sembolü (%) ile gösterir.',
-          'MAT.5.1.12. Bir bütünün kesir, ondalık gösterim ve yüzde ile ifade edilişini birbiriyle ilişkilendirir.'
+          'MAT.5.3.4. Dikdörtgenin çevresi ve alanı arasındaki ilişkiyi belirleyip problemleri çözer.',
+          'MAT.5.3.5. Standart alan ölçme birimleri (cm², m²) ile dikdörtgenin alanını hesaplar.'
         ],
         video: {
-          title: '5. Sınıf Ondalık Gösterim & Yüzdeler Konu Anlatımı',
-          youtubeId: 'A6Fzr71tGKs',
-          duration: '15:20',
-          instructor: 'Buket Hoca (Maarif Modeli)',
-          summary: 'Virgüllü sayılarda toplama çıkarma püf noktaları, yüzde hesaplama taktikleri.'
-        },
-        quiz: {
-          title: 'Ondalık ve Yüzde Hızlı Tarama',
-          questions: [
-            {
-              id: 1,
-              question: '3/4 kesrinin yüzde (%) olarak gösterimi hangisidir?',
-              options: ['%34', '%40', '%75', '%80'],
-              correctAnswer: 2,
-              explanation: '3/4 kesrini 25 ile genişletiriz: (3×25)/(4×25) = 75/100 = %75.',
-              hint: 'Paydayı 100 yapmak için hem payı hem paydayı 25 ile çarp.'
-            },
-            {
-              id: 2,
-              question: '4,75 + 2,6 işleminin sonucu kaçtır?',
-              options: ['7,35', '7,15', '6,35', '7,81'],
-              correctAnswer: 0,
-              explanation: 'Virgüller alt alta getirilir: 4,75 + 2,60 = 7,35.',
-              hint: '2,6 sayısının sonuna 0 ekleyerek 2,60 yapıp topla.'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'Onda Birler Basamağı', definition: 'Virgülden sonraki ilk basamaktır. Değeri 0,1 ile çarpılarak bulunur.' },
-          { term: 'Yüzde (%)', definition: 'Bir bütünü 100 eş parçaya böldüğümüzde kaç parçasını aldığımızı gösteren sembol.' }
-        ],
-        aiStudyPrompts: [
-          'Markette %20 indirim gördüğümde fiyatı kafadan nasıl hesaplarım?',
-          'Kesir, ondalık ve yüzde üçlüsünü özetleyen renkli bir tablo oluştur.'
-        ]
-      },
-      {
-        id: 'mat-u4',
-        unitNumber: 4,
-        title: 'Temel Geometrik Kavramlar ve Çizimler',
-        description: 'Nokta, doğru, doğru parçası, ışın, paralel ve dik doğrular, dar-dik-geniş-doğru açılar, çokgenler ve üçgen çeşitleri.',
-        semester: 2,
-        topics: [
-          {
-            title: 'Doğru, Işın ve Doğru Parçası',
-            subtopics: ['Gösterim sembolleri [AB], [AB, AB', 'Doğruların birbirine göre durumları (paralel, kesişen, dik)']
-          },
-          {
-            title: 'Açılar',
-            subtopics: ['Dar açı (<90°), Dik açı (90°), Geniş açı (>90°), Doğru açı (180°)', 'Açı ölçme ve iletki (açıölçer) kullanımı']
-          },
-          {
-            title: 'Çokgenler & Üçgenler',
-            subtopics: ['Çokgenlerin kenar, köşe ve köşegen özellikleri', 'Açılarına göre üçgenler (dar, dik, geniş açılı)', 'Kenarlarına göre üçgenler (eşkenar, ikizkenar, çeşitkenar)', 'Üçgenin ve dörtgenin iç açıları toplamı']
-          }
-        ],
-        kazanimlar: [
-          'MAT.5.2.1. Doğru, doğru parçası ve ışını açıklar ve sembolle gösterir.',
-          'MAT.5.2.2. Bir doğruya dışındaki veya üzerindeki bir noktadan dikme çizer ve paralel doğrular oluşturur.',
-          'MAT.5.2.3. Açıları dik, dar, geniş ve doğru açı olarak sınıflandırır.',
-          'MAT.5.2.4. Üçgen ve dörtgenlerin iç açılarının ölçüleri toplamını belirler ve verilmeyen açıyı bulur.'
-        ],
-        video: {
-          title: '5. Sınıf Geometri - Temel Kavramlar, Açılar ve Üçgenler',
-          youtubeId: 'WE0eWUSRuK8',
-          duration: '17:50',
-          instructor: 'Selim Hoca',
-          summary: 'Açı çeşitleri, iletki kullanımı ve üçgende iç açılar toplamı (180°) soru çözümleri.'
-        },
-        quiz: {
-          title: 'Geometri ve Açılar Testi',
-          questions: [
-            {
-              id: 1,
-              question: 'Bir üçgenin iki iç açısı 65° ve 45° olduğuna göre üçüncü iç açısı kaç derecedir?',
-              options: ['60°', '70°', '80°', '90°'],
-              correctAnswer: 1,
-              explanation: 'Üçgenin iç açıları toplamı 180° dir. 65 + 45 = 110°. 180 - 110 = 70°.',
-              hint: 'Herhangi bir üçgenin tüm iç açılarının toplamı daima 180° eder.'
-            },
-            {
-              id: 2,
-              question: 'Başlangıç noktası belli olup diğer ucu sonsuza giden geometrik şekle ne ad verilir?',
-              options: ['Doğru parçası', 'Doğru', 'Işın', 'Açı'],
-              correctAnswer: 2,
-              explanation: 'Işın (örneğin fener ışığı veya Güneş ışını) tek yönde sonsuza uzar ve [AB şeklinde gösterilir.',
-              hint: 'Güneş ışınlarını düşün: Güneş başlangıç noktasıdır, ışık uzaya sonsuz yayılır.'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'Işın', definition: 'Başlangıç noktası sabit olup diğer yönde sonsuza uzayan düz çizgi (Örn: [AB).' },
-          { term: 'Eşkenar Üçgen', definition: 'Tüm kenar uzunlukları eşit ve tüm iç açıları 60° olan üçgen.' },
-          { term: 'İç Açı Toplamı', definition: 'Üçgende iç açılar toplamı 180°, dörtgende ise 360° dir.' }
-        ],
-        aiStudyPrompts: [
-          'Üçgen çeşitlerini hem kenarlarına hem açılarına göre karşılaştırmalı anlat.',
-          'Bana 5. sınıf üçgende verilmeyen açıyı bulma ile ilgili bir problem üret.'
-        ]
-      },
-      {
-        id: 'mat-u5',
-        unitNumber: 5,
-        title: 'Veri İşleme ve Analiz',
-        description: 'Araştırma soruları üretme, veri toplama, sıklık tablosu, çetele tablosu ve sütun grafiği çizip yorumlama.',
-        semester: 2,
-        topics: [
-          {
-            title: 'Araştırma Soruları & Tablolar',
-            subtopics: ['Uygun araştırma sorusu oluşturma', 'Verileri çetele ve sıklık tablosunda düzenleme']
-          },
-          {
-            title: 'Sütun Grafiği',
-            subtopics: ['Yatay ve dikey eksenleri adlandırma', 'Sütun grafiğini doğru ölçekle çizme ve verileri yorumlama']
-          }
-        ],
-        kazanimlar: [
-          'MAT.5.2.5. Bir veri grubuna yönelik araştırma soruları üretir ve veri toplar.',
-          'MAT.5.2.6. Toplanan verileri sıklık tablosu ve sütun grafiği ile gösterir ve yorumlar.'
-        ],
-        video: {
-          title: '5. Sınıf Veri Toplama, Sıklık Tablosu ve Sütun Grafiği',
-          youtubeId: '7S8ZXeii_cU',
-          duration: '13:40',
-          instructor: 'Mehmet Hoca',
-          summary: 'Grafik okuma, en çok ve en az değerleri analiz etme teknikleri.'
-        },
-        quiz: {
-          title: 'Veri ve Grafik Okuma Testi',
-          questions: [
-            {
-              id: 1,
-              question: 'Hangisi uygun bir araştırma sorusudur?',
-              options: [
-                'Ayşe en çok hangi rengi sever?',
-                'Okulumuz 5. sınıf öğrencilerinin en sevdiği spor dalı hangisidir?',
-                'Benim yaşım kaçtır?',
-                'Ankara Türkiye\'nin başkenti midir?'
-              ],
-              correctAnswer: 1,
-              explanation: 'Araştırma sorusu tek bir kişiye değil, bir gruba yönelik olmalı ve birden fazla farklı veri üretmelidir.',
-              hint: 'Tek bir cevabı olan sorular değil, bir gruptan çeşitlilik toplayan soru araştırma sorusudur.'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'Sıklık Tablosu', definition: 'Verilerin sayılarla gösterildiği tablodur.' },
-          { term: 'Çetele Tablosu', definition: 'Verilerin beşli çizgi gruplarıyla tutulduğu tablodur.' }
-        ],
-        aiStudyPrompts: [
-          'Okulumuzdaki geri dönüşüm bilincini ölçmek için 3 tane iyi araştırma sorusu öner.'
-        ]
-      },
-      {
-        id: 'mat-u6',
-        unitNumber: 6,
-        title: 'Uzunluk ve Zaman Ölçme & Alan',
-        description: 'Metre, kilometre, santimetre ve milimetre dönüşümleri; çevre uzunluğu; saat, dakika, saniye hesaplamaları ve dikdörtgenin alanı.',
-        semester: 2,
-        topics: [
-          {
-            title: 'Uzunluk Ölçüleri',
-            subtopics: ['km, m, dm, cm, mm basamak basamak dönüşümleri', 'Gerçek hayat çevre hesaplamaları']
-          },
-          {
-            title: 'Zaman Ölçüleri',
-            subtopics: ['Saat-dakika-saniye dönüşümleri', 'Yıl, ay, hafta, gün ilişkisi', 'Süre hesaplama problemleri']
-          },
-          {
-            title: 'Alan Ölçme',
-            subtopics: ['Birimkarelerle alan bulma', 'Dikdörtgen ve karenin alanı (kısa kenar × uzun kenar)']
-          }
-        ],
-        kazanimlar: [
-          'MAT.5.2.7. Uzunluk ölçme birimlerini birbirine dönüştürür ve çevre problemlerini çözer.',
-          'MAT.5.2.8. Zaman ölçme birimlerini birbiriyle ilişkilendirir ve geçen süreyi hesaplar.',
-          'MAT.5.2.9. Dikdörtgenin alanını bağıntı kullanarak hesaplar ve santimetrekare / metrekare ile ifade eder.'
-        ],
-        video: {
-          title: '5. Sınıf Uzunluk ve Zaman Ölçme - Alan Hesaplama',
+          title: '5. Sınıf Maarif Modeli - 3. Tema: Geometrik Nicelikler (Çevre & Alan)',
           youtubeId: 'E4NTUyDAoVg',
           duration: '16:00',
           instructor: 'Buket Hoca',
-          summary: 'Birim dönüşümleri merdiveni ve dikdörtgenin alanı formülü.'
+          summary: 'Çevre ve alan kavramlarının farkı ve dikdörtgenin alanı formülü.'
         },
         quiz: {
-          title: 'Ölçme & Alan Tarama Testi',
+          title: '3. Tema: Geometrik Nicelikler Testi',
           questions: [
             {
               id: 1,
@@ -456,118 +270,315 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
               options: ['32', '60', '16', '120'],
               correctAnswer: 1,
               explanation: 'Dikdörtgenin alanı = Kısa kenar × Uzun kenar = 6 × 10 = 60 cm².',
-              hint: 'Çevre değil alan soruluyor: İki kenarı birbiriyle çarp.'
+              hint: 'Alan için iki komşu kenarı çarp.'
             }
           ]
         },
         flashcards: [
           { term: 'Dikdörtgenin Alanı', definition: 'Kısa kenar ile uzun kenarın çarpımıdır (A = a × b).' },
-          { term: 'Çevre', definition: 'Bir geometrik şeklin tüm dış kenarlarının toplam uzunluğudur.' }
+          { term: 'Çevre Uzunluğu', definition: 'Şeklin tüm dış kenar uzunluklarının toplamıdır.' }
         ],
         aiStudyPrompts: [
-          'Uzunluk ölçüleri basamaklarını aklımda tutmam için pratik bir yöntem anlat.'
+          'Çevresi 24 cm olan farklı dikdörtgenlerin alanlarının nasıl değiştiğini örneklerle açıkla.'
+        ]
+      },
+      {
+        id: 'mat-u4',
+        unitNumber: 4,
+        title: '4. Tema: Sayılar ve Nicelikler (2) – Kesirler, Ondalık ve Yüzde',
+        description: 'Kesirlerin farklı gösterimleri, tam sayılı ve bileşik kesirler, denk kesirler, ondalık gösterim ve yüzde (%) ilişkileri.',
+        semester: 1,
+        topics: [
+          {
+            title: 'Kesir Gösterimleri ve Sıralama',
+            subtopics: ['Birim kesir, tam sayılı ve bileşik kesirler', 'Sadeleştirme, genişletme ve sayı doğrusunda gösterim']
+          },
+          {
+            title: 'Ondalık Gösterim ve Yüzde (%) Dönüşümleri',
+            subtopics: ['Paydası 10, 100, 1000 olan kesirlerin ondalık yazılışı', 'Kesir – Ondalık – Yüzde eşdeğerliği']
+          }
+        ],
+        kazanimlar: [
+          'MAT.5.1.5. Kesirlerin farklı gösterimlerini (tam sayılı, bileşik, ondalık, yüzde) birbiriyle ilişkilendirir.',
+          'MAT.5.1.6. Kesirleri, ondalık gösterimleri ve yüzdeleri sayı doğrusunda sıralayıp karşılaştırır.'
+        ],
+        video: {
+          title: '5. Sınıf Maarif Modeli - 4. Tema: Kesir, Ondalık ve Yüzde İlişkisi',
+          youtubeId: 'A6Fzr71tGKs',
+          duration: '15:20',
+          instructor: 'Zehra Öğretmen (MEB Maarif)',
+          summary: 'Kesir, ondalık gösterim ve yüzde kavramlarının aynı çokluğu nasıl temsil ettiğini öğren.'
+        },
+        quiz: {
+          title: '4. Tema: Kesir, Ondalık ve Yüzde Testi',
+          questions: [
+            {
+              id: 1,
+              question: '3/4 kesrinin ondalık ve yüzde (%) olarak karşılığı hangisidir?',
+              options: ['0,34 ve %34', '0,75 ve %75', '0,40 ve %40', '0,80 ve %80'],
+              correctAnswer: 1,
+              explanation: '3/4 = 75/100 = 0,75 = %75.',
+              hint: 'Paydayı 25 ile genişleterek 100 yap.'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'Denk Gösterimler', definition: 'Örneğin 1/2 = 0,5 = %50 aynı miktarın farklı yazım biçimleridir.' },
+          { term: 'Yüzde (%)', definition: 'Paydası 100 olan kesirlerin yüzde sembolüyle ifade edilmesidir.' }
+        ],
+        aiStudyPrompts: [
+          '1/4, 2/5 ve 3/10 kesirlerini hem ondalık hem yüzde olarak nasıl dönüştürürüz?'
+        ]
+      },
+      {
+        id: 'mat-u5',
+        unitNumber: 5,
+        title: '5. Tema: İstatistiksel Araştırma Süreci',
+        description: 'İstatistiksel araştırma sorusu oluşturma, veri toplama, çetele ve sıklık tablosu, nokta ve sütun grafiği ile yorumlama.',
+        semester: 2,
+        topics: [
+          {
+            title: 'Araştırma Sorusu & Veri Toplama',
+            subtopics: ['Değişkenlik içeren araştırma sorusu yazma', 'Veri toplama ve çetele/sıklık tablosu oluşturma']
+          },
+          {
+            title: 'Sütun Grafiği ve Nokta Grafiği',
+            subtopics: ['Uygun ölçek belirleyerek grafik çizme', 'Grafik verilerinden çıkarım yapma']
+          }
+        ],
+        kazanimlar: [
+          'MAT.5.4.1. İstatistiksel araştırma gerektiren durumları belirleyip araştırma sorusu üretir.',
+          'MAT.5.4.2. Toplanan verileri tablo, nokta grafiği ve sütun grafiği ile görselleştirip yorumlar.'
+        ],
+        video: {
+          title: '5. Sınıf Maarif Modeli - 5. Tema: İstatistiksel Araştırma Süreci',
+          youtubeId: '7S8ZXeii_cU',
+          duration: '13:40',
+          instructor: 'Mehmet Hoca',
+          summary: 'Araştırma sorusu kuralları ve sütun grafiği yorumlama teknikleri.'
+        },
+        quiz: {
+          title: '5. Tema: İstatistiksel Araştırma Testi',
+          questions: [
+            {
+              id: 1,
+              question: 'Hangisi istatistiksel bir araştırma sorusudur?',
+              options: [
+                'Ali kaç yaşındadır?',
+                '5-A sınıfı öğrencilerinin en sevdiği spor dalları nelerdir?',
+                'Türkiye’nin başkenti neresidir?',
+                'Güneş hangi yönden doğar?'
+              ],
+              correctAnswer: 1,
+              explanation: 'İstatistiksel araştırma sorusu bir gruba yöneltilir ve farklı yanıtlar (çeşitlilik) toplar.',
+              hint: 'Tek bir cevabı olan değil, gruptan farklı veriler toplayan soruyu seç.'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'Sıklık Tablosu', definition: 'Her bir kategoriye ait veri sayısının rakamlarla gösterildiği tablodur.' },
+          { term: 'Sütun Grafiği', definition: 'Kategorik verileri eşit genişlikte sütunların yükseklikleriyle karşılaştıran grafiktir.' }
+        ],
+        aiStudyPrompts: [
+          'Okul kantini için iyi bir istatistiksel araştırma sorusu ve 4 adımlık veri toplama planı öner.'
+        ]
+      },
+      {
+        id: 'mat-u6',
+        unitNumber: 6,
+        title: '6. Tema: İşlemlerle Cebirsel Düşünme',
+        description: 'Eşitlik kavramı, işlem önceliği, sayı ve şekil örüntüleri, bilinmeyen yerine sembol kullanma ve cebirsel akıl yürütme.',
+        semester: 2,
+        topics: [
+          {
+            title: 'Eşitlik, İşlem Önceliği ve Özellikler',
+            subtopics: ['Eşitliğin korunumu ve denge modeli', 'Parantezli işlemlerde işlem sırası']
+          },
+          {
+            title: 'Örüntüler ve Sembollerle Akıl Yürütme',
+            subtopics: ['Sayı ve şekil örüntülerinin genel kuralını sözel ifade etme', 'Verilmeyen sayıyı şekil/harfle bulma']
+          }
+        ],
+        kazanimlar: [
+          'MAT.5.2.1. Eşitliğin korunumunu ve işlem önceliğini kullanarak sayısal ifadeleri çözer.',
+          'MAT.5.2.2. Sayı ve şekil örüntülerinin ilişkisini sözel ve sembolik olarak ifade eder.'
+        ],
+        video: {
+          title: '5. Sınıf Maarif Modeli - 6. Tema: İşlemlerle Cebirsel Düşünme',
+          youtubeId: 'NZQCvqCBt5g',
+          duration: '15:10',
+          instructor: 'Selim Hoca',
+          summary: 'Terazi dengesiyle eşitlik, örüntü kuralı çıkarma ve işlem önceliği.'
+        },
+        quiz: {
+          title: '6. Tema: Cebirsel Düşünme Testi',
+          questions: [
+            {
+              id: 1,
+              question: '14 + 3 × (10 - 4) = ▲ olduğuna göre ▲ sayısı kaçtır?',
+              options: ['32', '102', '68', '48'],
+              correctAnswer: 0,
+              explanation: 'Önce parantez içi: 10 - 4 = 6. Sonra çarpma: 3 × 6 = 18. Toplama: 14 + 18 = 32.',
+              hint: 'Parantez -> Çarpma -> Toplama sırasını izle.'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'İşlem Önceliği', definition: '1. Üslü ifadeler, 2. Parantez içi, 3. Çarpma/Bölme, 4. Toplama/Çıkarma.' },
+          { term: 'Örüntü Kuralı', definition: 'Ardışık terimler arasındaki sabit değişim ilişkisidir.' }
+        ],
+        aiStudyPrompts: [
+          'Terazi benzetmesiyle "eşitliğin iki yanına aynı sayı eklenirse eşitlik bozulmaz" ilkesini anlat.'
+        ]
+      },
+      {
+        id: 'mat-u7',
+        unitNumber: 7,
+        title: '7. Tema: Veriden Olasılığa',
+        description: 'Olayların gerçekleşme durumlarını tahmin etme: imkansız olay (0), az olasılıklı, eşit olasılıklı, çok olasılıklı ve kesin olay (1).',
+        semester: 2,
+        topics: [
+          {
+            title: 'Olasılık Spektrumu (0 ile 1 Arası)',
+            subtopics: ['İmkansız olay (0) ve Kesin olay (1)', 'Az olasılıklı, eşit olasılıklı ve çok olasılıklı durumlar']
+          },
+          {
+            title: 'Deneysel ve Kuramsal Tahmin',
+            subtopics: ['Madeni para ve zar atma deneyleri', 'Veri sıklığına göre olasılık sıralaması']
+          }
+        ],
+        kazanimlar: [
+          'MAT.5.5.1. Günlük yaşamdaki olayların gerçekleşme olasılıklarını "imkansız, az, eşit, çok, kesin" kavramlarıyla sınıflandırır.',
+          'MAT.5.5.2. Bir olayın olasılık değerini 0 ile 1 arasında (0 ve 1 dahil) konumlandırır.'
+        ],
+        video: {
+          title: '5. Sınıf Maarif Modeli - 7. Tema: Veriden Olasılığa',
+          youtubeId: '7S8ZXeii_cU',
+          duration: '12:40',
+          instructor: 'Buket Hoca',
+          summary: 'İmkansız ve kesin olaylar, 0-1 olasılık doğrusu üzerinde olayları karşılaştırma.'
+        },
+        quiz: {
+          title: '7. Tema: Veriden Olasılığa Testi',
+          questions: [
+            {
+              id: 1,
+              question: 'İçinde 5 kırmızı, 1 mavi top bulunan bir torbadan rastgele çekilen topun sarı olma olasılığı nedir?',
+              options: ['Az olasılıklı', 'Eşit olasılıklı', 'İmkansız olay (0)', 'Kesin olay (1)'],
+              correctAnswer: 2,
+              explanation: 'Torbada hiç sarı top olmadığı için sarı top çekilmesi imkansız olaydır ve olasılığı 0 dır.',
+              hint: 'Torbada bulunmayan bir rengin gelme şansı nedir?'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'İmkansız Olay', definition: 'Gerçekleşmesi mümkün olmayan olaydır; olasılık değeri 0 dır.' },
+          { term: 'Kesin Olay', definition: 'Her durumda mutlaka gerçekleşen olaydır; olasılık değeri 1 dir.' }
+        ],
+        aiStudyPrompts: [
+          '5. sınıf Maarif Modeli 7. Tema için günlük hayattan imkansız, eşit ve kesin olaylara 3 örnek ver.'
         ]
       }
     ],
     termExams: [
       {
         id: 'mat-exam-1',
-        title: '5. Sınıf Matematik 1. Dönem 1. Yazılı Sınavı',
+        title: '5. Sınıf Matematik 1. Dönem 1. Yazılı Sınavı (1. & 2. Tema)',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB 1. Senaryo (Açık Uçlu ve Çözüm Aşamalı Sorular)',
+        scenario: 'MEB 1. Senaryo (Geometrik Şekiller ve Doğal Sayılar)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
           {
             id: 1,
-            question: '"78 205 019" doğal sayısının okunuşunu yazınız ve binler bölüğündeki sayının basamak değerleri toplamını belirtiniz.',
+            question: 'Doğru, doğru parçası ve ışını sembolle göstererek günlük hayattan birer örnek veriniz.',
             type: 'acik_uclu',
-            correctAnswer: 'Yetmiş sekiz milyon iki yüz beş bin on dokuz. Binler bölüğü değeri: 205 000.',
-            solution: 'Okunuşu: Yetmiş sekiz milyon iki yüz beş bin on dokuz. Binler bölüğündeki sayı 205 tir, basamak değeri 205.000 dir.',
+            correctAnswer: 'Doğru: AB (iki yönde sonsuz yol), Doğru parçası: [AB] (cetvel kenarı), Işın: [AB (fener ışığı).',
+            solution: 'Doğru iki ucu sınırsız, doğru parçası iki ucu sınırlı, ışın tek ucu sınırlı diğer ucu sonsuzdur.',
+            points: 20,
+            kazanimKodu: 'MAT.5.3.1'
+          },
+          {
+            id: 2,
+            question: 'Bir üçgenin iki iç açısının ölçüsü 48° ve 72° olduğuna göre üçüncü iç açısı kaç derecedir? Bu üçgen açılarına göre hangi türdür?',
+            type: 'acik_uclu',
+            correctAnswer: '60° dir. Tüm açıları 90° den küçük olduğu için dar açılı üçgendir.',
+            solution: '48 + 72 = 120°. 180 - 120 = 60°. Üç açısı da < 90° olduğundan dar açılı üçgendir.',
+            points: 20,
+            kazanimKodu: 'MAT.5.3.2'
+          },
+          {
+            id: 3,
+            question: '"342 085 614" doğal sayısının okunuşunu yazınız ve milyonlar, binler, birler bölüğündeki sayıları ayrı ayrı gösteriniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Üç yüz kırk iki milyon seksen beş bin altı yüz on dört. Milyonlar: 342, Binler: 085, Birler: 614.',
+            solution: 'Sayı sağdan sola üçerli bölünerek milyonlar (342), binler (085) ve birler (614) bölüklerine ayrılır.',
             points: 20,
             kazanimKodu: 'MAT.5.1.1'
           },
           {
-            id: 2,
-            question: '5³ + 4² - 3³ işleminin sonucunu işlem adımlarını göstererek bulunuz.',
-            type: 'acik_uclu',
-            correctAnswer: '114',
-            solution: '5³ = 125. 4² = 16. 3³ = 27. 125 + 16 = 141. 141 - 27 = 114.',
-            points: 20,
-            kazanimKodu: 'MAT.5.1.4'
-          },
-          {
-            id: 3,
+            id: 4,
             question: 'Bir okul gezisine katılan 380 öğrenci için 24 kişilik servis araçları kiralanacaktır. Tüm öğrencilerin gidebilmesi için en az kaç servis aracı gerekir?',
             type: 'acik_uclu',
             correctAnswer: '16 servis aracı',
-            solution: '380 ÷ 24 = 15 (kalan 20). 15 araç dolar, kalan 20 öğrenci için de 1 araç gerekir: 15 + 1 = 16 araç.',
+            solution: '380 ÷ 24 = 15 (kalan 20). Kalan 20 öğrenci için de 1 araç kiralanır: 15 + 1 = 16 araç.',
             points: 20,
             kazanimKodu: 'MAT.5.1.3'
           },
           {
-            id: 4,
-            question: '23/4 bileşik kesrini tam sayılı kesre çevirip sayı doğrusunda hangi iki ardışık doğal sayı arasında olduğunu yazınız.',
-            type: 'acik_uclu',
-            correctAnswer: '5 tam 3/4. 5 ile 6 arasındadır.',
-            solution: '23 ÷ 4 = 5 tam (kalan 3) -> 5 tam 3/4. Bu kesir 5 ile 6 doğal sayıları arasındadır.',
-            points: 20,
-            kazanimKodu: 'MAT.5.1.6'
-          },
-          {
             id: 5,
-            question: '3/5 + 7/15 işlemini paydaları eşitleyerek çözünüz.',
+            question: 'Yarıçapı 6 cm olan bir çemberin çap uzunluğu kaç cm dir? Çember ile daire arasındaki farkı yazınız.',
             type: 'acik_uclu',
-            correctAnswer: '16/15 (veya 1 tam 1/15)',
-            solution: '3/5 kesri 3 ile genişletilir: 9/15. 9/15 + 7/15 = 16/15 = 1 tam 1/15.',
+            correctAnswer: 'Çap = 12 cm dir. Çemberin içi boştur (halka), dairenin içi doludur (madeni para).',
+            solution: 'Çap yarıçapın 2 katıdır (2 × 6 = 12 cm).',
             points: 20,
-            kazanimKodu: 'MAT.5.1.8'
+            kazanimKodu: 'MAT.5.3.3'
           }
         ]
       },
       {
         id: 'mat-exam-2',
-        title: '5. Sınıf Matematik 1. Dönem 2. Yazılı Sınavı',
+        title: '5. Sınıf Matematik 1. Dönem 2. Yazılı Sınavı (1.–4. Temalar)',
         term: '1. Dönem 2. Yazılı',
-        scenario: 'MEB 2. Senaryo (Ortak Sınav Formatı)',
+        scenario: 'MEB 2. Senaryo (Geometrik Nicelikler, Kesir-Ondalık-Yüzde)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
           {
             id: 1,
-            question: 'Bir kırtasiyeci 120 TL olan bir kitabın %25 indirimli fiyatını kaç TL olarak satar?',
+            question: 'Kısa kenarı 8 cm, uzun kenarı 15 cm olan dikdörtgenin çevre uzunluğunu ve alanını ayrı ayrı hesaplayınız.',
             type: 'acik_uclu',
-            correctAnswer: '90 TL',
-            solution: '%25 = 1/4 demektir. 120 ÷ 4 = 30 TL indirim. 120 - 30 = 90 TL.',
+            correctAnswer: 'Çevre = 46 cm, Alan = 120 cm².',
+            solution: 'Çevre = 2 × (8 + 15) = 46 cm. Alan = 8 × 15 = 120 cm².',
             points: 25,
-            kazanimKodu: 'MAT.5.1.12'
+            kazanimKodu: 'MAT.5.3.4'
           },
           {
             id: 2,
-            question: '14,8 - 6,35 işlemini virgüle dikkat ederek çözünüz.',
+            question: 'Çevresi 36 cm olan bir karenin bir kenar uzunluğu kaç cm dir ve alanı kaç cm² dir?',
             type: 'acik_uclu',
-            correctAnswer: '8,45',
-            solution: '14,80 - 6,35 = 8,45.',
+            correctAnswer: 'Kenar = 9 cm, Alan = 81 cm².',
+            solution: 'Karenin 4 eşit kenarı vardır: 36 ÷ 4 = 9 cm. Alan = 9 × 9 = 81 cm².',
             points: 25,
-            kazanimKodu: 'MAT.5.1.10'
+            kazanimKodu: 'MAT.5.3.5'
           },
           {
             id: 3,
-            question: '3 tam 1/2 kesri ile 2 tam 1/4 kesrinin toplamı kaçtır?',
+            question: '3/4, 0,65 ve %70 sayılarını kesir veya yüzdeye dönüştürerek küçükten büyüğe sıralayınız.',
             type: 'acik_uclu',
-            correctAnswer: '5 tam 3/4 (veya 23/4)',
-            solution: 'Tam kısımlar: 3 + 2 = 5. Kesirler: 1/2 (2 ile genişletilir 2/4) + 1/4 = 3/4. Toplam: 5 tam 3/4.',
+            correctAnswer: '0,65 (%65) < %70 < 3/4 (%75)',
+            solution: '3/4 = 75/100 = %75; 0,65 = %65. Sıralama: 0,65 < %70 < 3/4.',
             points: 25,
-            kazanimKodu: 'MAT.5.1.8'
+            kazanimKodu: 'MAT.5.1.5'
           },
           {
             id: 4,
-            question: '4/25 kesrinin ondalık gösterimini ve yüzde sembolüyle yazılışını gösteriniz.',
+            question: 'Etiket fiyatı 200 TL olan bir okul çantası %20 indirimle kaç TL ye satılır? İşlem basamaklarını yazınız.',
             type: 'acik_uclu',
-            correctAnswer: 'Ondalık: 0,16. Yüzde: %16.',
-            solution: '4/25 kesrini 4 ile genişletiriz: 16/100 -> 0,16 -> %16.',
+            correctAnswer: '160 TL',
+            solution: '%20 = 1/5 tir. 200 ÷ 5 = 40 TL indirim. 200 - 40 = 160 TL.',
             points: 25,
-            kazanimKodu: 'MAT.5.1.11'
+            kazanimKodu: 'MAT.5.1.6'
           }
         ]
       }
@@ -587,415 +598,373 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
       badge: 'bg-emerald-600 text-white',
       accent: 'text-emerald-600 dark:text-emerald-400',
     },
-    description: 'Güneş, Dünya ve Ay; Canlılar Dünyası; Kuvvetin Ölçülmesi; Madde ve Değişim; Işığın Yayılması; Elektrik Devreleri.',
+    description: 'Gökyüzündeki Komşularımız ve Biz; Kuvveti Tanıyalım; Canlıların Yapısına Yolculuk; Işığın Dünyası; Maddenin Doğası; Yaşamımızdaki Elektrik; Sürdürülebilir Yaşam.',
     mebWeeklyHours: 4,
     totalUnitsCount: 7,
     units: [
       {
         id: 'fen-u1',
         unitNumber: 1,
-        title: 'Güneş, Dünya ve Ay',
-        description: 'Güneş’in yapısı ve özellikleri, Ay’ın yapısı ve evreleri (Yeniay, İlkdördün, Dolunay, Sondördün), Güneş-Dünya-Ay hareketleri.',
+        title: '1. Ünite: Gökyüzündeki Komşularımız ve Biz',
+        description: 'Güneş’in yapısı ve dönme hareketi; Ay’ın özellikleri, hareketleri ve evreleri; Güneş, Dünya ve Ay arasındaki büyüklük-uzaklık ilişkisi.',
         semester: 1,
         topics: [
           {
             title: 'Güneş’in Yapısı ve Özellikleri',
-            subtopics: ['Güneş’in gaz yapısı (Hidrojen & Helyum)', 'Güneş lekeleri ve kendi etrafında dönme hareketi (batıdan doğuya)']
+            subtopics: ['Güneş’in gaz yapısı (Hidrojen & Helyum) ve ısı-ışık kaynağı oluşu', 'Güneş lekeleri ve kendi etrafında batıdan doğuya dönme hareketi']
           },
           {
             title: 'Ay’ın Yapısı ve Özellikleri',
-            subtopics: ['Ay’ın atmosferi (yok denecek kadar ince)', 'Kraterler ve yüzey şekilleri', 'Gece-gündüz sıcaklık farkının aşırı yüksek olması']
+            subtopics: ['Ay’ın atmosferinin yok denecek kadar ince olması', 'Kraterler, toz tabakası ve aşırı gece-gündüz sıcaklık farkı']
           },
           {
-            title: 'Ay’ın Evreleri & Hareketleri',
-            subtopics: ['Ana evreler: Yeniay, İlk Dördün, Dolunay, Son Dördün', 'Ara evreler: Hilal, Şişkin Ay', 'Ay’ın kendi etrafında ve Dünya etrafında dönme süresinin eşit olması (~29.5 gün) ve hep aynı yüzünü görmemiz']
+            title: 'Ay’ın Evreleri & Güneş-Dünya-Ay İlişkisi',
+            subtopics: ['Ana evreler: Yeniay, İlk Dördün, Dolunay, Son Dördün', 'Ara evreler: Hilal ve Şişkin Ay', 'Ay’ın hep aynı yüzünün görülme nedeni']
           }
         ],
         kazanimlar: [
-          'FEN.5.1.1.1. Güneş’in yapısı ve dönme hareketini açıklar.',
-          'FEN.5.1.2.1. Ay’ın özelliklerini, atmosfer durumunu ve yüzey şekillerini açıklar.',
-          'FEN.5.1.3.1. Ay’ın ana ve ara evrelerini model üzerinde gösterir ve takvimle ilişkilendirir.',
-          'FEN.5.1.4.1. Güneş, Dünya ve Ay’ın birbirine göre hareketlerini temsil eden bir model tasarlar.'
+          'FB.5.1.1.1. Güneş’in yapısını ve dönme hareketini açıklar.',
+          'FB.5.1.2.1. Ay’ın özelliklerini, hareketlerini ve evrelerini model üzerinde gösterir.',
+          'FB.5.1.3.1. Güneş, Dünya ve Ay’ın birbirine göre hareketlerini temsil eden model oluşturur.'
         ],
         video: {
-          title: '5. Sınıf Fen Bilimleri - Güneş, Dünya ve Ay Evreleri',
+          title: '5. Sınıf Fen Maarif Modeli - Gökyüzündeki Komşularımız ve Biz',
           youtubeId: 'UIuqgb6YUjE',
           duration: '14:30',
           instructor: 'Elif Öğretmen (MEB Maarif)',
-          summary: 'Ay’ın ana evreleri neden oluşur? Neden Ay’ın hep aynı yüzünü görürüz?'
+          summary: 'Güneş, Dünya ve Ay’ın özellikleri, evreleri ve hep aynı yüzünü görmemizin bilimsel nedeni.'
         },
         quiz: {
-          title: 'Güneş, Dünya ve Ay Testi',
+          title: 'Gökyüzündeki Komşularımız Testi',
           questions: [
             {
               id: 1,
               question: 'Dünya’dan bakıldığında Ay’ın daima aynı yüzünün görülmesinin temel sebebi nedir?',
               options: [
                 'Ay’ın kendi ışığını üretmesi',
-                'Ay’ın kendi etrafında dönme süresi ile Dünya etrafında dolanma süresinin birbirine eşit olması',
+                'Ay’ın kendi etrafında dönme süresi ile Dünya etrafında dolanma süresinin eşit olması',
                 'Güneş’in Ay’ı sürekli aydınlatması',
                 'Ay’ın atmosferinin olmaması'
               ],
               correctAnswer: 1,
-              explanation: 'Ay’ın kendi etrafında dönme süresi (~27.3 gün) Dünya etrafında dolanma süresine eşit olduğundan Dünya’dan hep aynı yüzü görünür.',
-              hint: 'Dönme ve dolanma sürelerinin senkronize olduğunu hatırla.'
+              explanation: 'Ay’ın kendi etrafında dönme süresi Dünya etrafında dolanma süresine eşit olduğundan Dünya’dan hep aynı yüzü görünür.',
+              hint: 'Dönme ve dolanma sürelerinin eşitliğini hatırla.'
             },
             {
               id: 2,
-              question: 'Ay’ın Güneş ile Dünya arasına girdiği ve Dünya’dan bakıldığında Ay’ın karanlık yüzünün görüldüğü evre hangisidir?',
+              question: 'Ay’ın Güneş ile Dünya arasına girdiği ve karanlık yüzünün Dünya’ya baktığı ana evre hangisidir?',
               options: ['Dolunay', 'İlk Dördün', 'Yeniay', 'Son Dördün'],
               correctAnswer: 2,
               explanation: 'Yeniay evresinde Ay, Dünya ile Güneş arasındadır ve Dünya’ya bakan yüzü ışık almaz.',
-              hint: 'Gökyüzünde Ay’ın hiç görünmediği başlangıç evresidir.'
+              hint: 'Gökyüzünde Ay’ın görünmediği başlangıç evresidir.'
             }
           ]
         },
         flashcards: [
-          { term: 'Krater', definition: 'Ay’ın yüzeyine gök taşlarının çarpması sonucu oluşan dev çukurlardır.' },
-          { term: 'Yeniay', definition: 'Ay’ın Dünya’ya bakan yüzünün karanlık olduğu, gökyüzünde görünmediği ana evredir.' },
-          { term: 'Dolunay', definition: 'Ay’ın Dünya’ya bakan yüzünün tamamen aydınlık ve yuvarlak görüldüğü ana evredir.' }
+          { term: 'Krater', definition: 'Ay’ın yüzeyine gök taşlarının çarpması sonucu oluşan çukurlardır.' },
+          { term: 'Yeniay', definition: 'Ay’ın Dünya’ya bakan yüzünün karanlık olduğu ana evredir.' },
+          { term: 'Dolunay', definition: 'Ay’ın Dünya’ya bakan yüzünün tamamen aydınlık görüldüğü ana evredir.' }
         ],
         aiStudyPrompts: [
-          'Neden Ay’da rüzgar, yağmur veya hava olayları görülmez? 5. sınıf diliyle açıkla.',
-          'Ay’ın 4 ana evresini sırasıyla ve aralarındaki 1 haftalık süreyi gösteren bir özet yaz.'
+          'Neden Ay’da rüzgar ve yağmur görülmez? 5. sınıf Maarif Modeli seviyesinde açıkla.'
         ]
       },
       {
         id: 'fen-u2',
         unitNumber: 2,
-        title: 'Canlılar Dünyası',
-        description: 'Mikroskobik canlılar, mantarlar, bitkiler (çiçekli ve çiçeksiz), hayvanlar (omurgalı ve omurgasızlar).',
+        title: '2. Ünite: Kuvveti Tanıyalım',
+        description: 'Kuvvetin ölçülmesi (dinamometre), kütle ve ağırlık kavramları, sürtünme kuvveti, hava ve su direnci.',
         semester: 1,
         topics: [
           {
-            title: 'Canlıların Sınıflandırılması',
-            subtopics: ['Neden sınıflandırma yaparız?', 'Canlılar 4 ana grupta incelenir']
+            title: 'Kuvvet, Dinamometre ve Kütle-Ağırlık',
+            subtopics: ['Kuvvetin birimi Newton (N) ve dinamometre yapısı', 'Kütle (değişmeyen madde miktarı) ve Ağırlık (yerçekimi kuvveti) farkı']
           },
           {
-            title: 'Mikroskobik Canlılar & Mantarlar',
-            subtopics: ['Bakteriler, amip, öglena, terliksi hayvan', 'Yararlı bakteriler (yoğurt, peynir, turşu yapımı) ve zararlı bakteriler', 'Mantarlar: Küf, maya, şapkalı ve parazit mantarlar (mantarlar bitki DEĞİLDİR)']
-          },
-          {
-            title: 'Bitkiler & Hayvanlar',
-            subtopics: ['Çiçeksiz bitkiler (eğrelti otu, kara yosunu) & Çiçekli bitkiler (kök, gövde, yaprak, çiçek)', 'Omurgasız hayvanlar (solucan, böcekler, denizanası)', 'Omurgalı hayvanlar: Balıklar, Kurbağalar, Sürüngenler, Kuşlar, Memeliler (doğurarak besleyenler, yavru bakımı)']
+            title: 'Sürtünme Kuvveti, Hava ve Su Direnci',
+            subtopics: ['Pürüzlü ve kaygan yüzeylerde sürtünme', 'Sürtünmeyi artırma ve azaltma yöntemleri', 'Taşıtların aerodinamik tasarımları ve paraşüt']
           }
         ],
         kazanimlar: [
-          'FEN.5.2.1.1. Mikroskop yardımıyla mikroskobik canlıları gözlemler ve önemini kavrar.',
-          'FEN.5.2.1.2. Mantarların bitki olmadığını, kendi besinini üretemediğini ve çeşitlerini açıklar.',
-          'FEN.5.2.1.3. Bitkileri çiçekli ve çiçeksiz olarak sınıflandırır, kısımlarının görevlerini belirtir.',
-          'FEN.5.2.1.4. Hayvanları omurgalı ve omurgasız olarak sınıflandırır, omurgalıların özelliklerini karşılaştırır.'
+          'FB.5.2.1.1. Kuvveti dinamometre ile ölçer ve kütle ile ağırlık arasındaki farkı açıklar.',
+          'FB.5.2.2.1. Sürtünme kuvvetinin çeşitli ortamlardaki etkilerini günlük yaşamdan örneklerle açıklar.'
         ],
         video: {
-          title: '5. Sınıf Fen - Canlılar Dünyası: Mantarlar, Bitkiler ve Hayvanlar',
-          youtubeId: 'djBPNiW0zD8',
-          duration: '18:10',
-          instructor: 'Sinan Hoca',
-          summary: 'Mantarlar neden bitki değildir? Memeli hayvanların ayırt edici özellikleri.'
+          title: '5. Sınıf Fen Maarif Modeli - 2. Ünite: Kuvveti Tanıyalım',
+          youtubeId: '2qWjJVIUkjI',
+          duration: '15:40',
+          instructor: 'Elif Öğretmen',
+          summary: 'Dinamometre hesapları, kütle-ağırlık ayrımı ve sürtünme kuvveti.'
         },
         quiz: {
-          title: 'Canlılar Dünyası Testi',
+          title: 'Kuvveti Tanıyalım Testi',
           questions: [
             {
               id: 1,
-              question: 'Hangisi bir "memeli hayvan" özelliği gösterir ve yavrularını sütle besler?',
-              options: ['Penguen', 'Yunus ve Balina', 'Timsah', 'Kartal'],
+              question: '10 bölmeli bir dinamometre en fazla 50 N kuvvet ölçmektedir. Yayın 3 bölme uzamasını sağlayan cismin ağırlığı kaç N’dur?',
+              options: ['10 N', '15 N', '20 N', '30 N'],
               correctAnswer: 1,
-              explanation: 'Yunus ve balina suda yaşamalarına rağmen balık değil, memelidir; akciğer solunumu yapar ve yavrularını sütle beslerler.',
-              hint: 'Suda yaşasalar da balık olmayan canlıları hatırla.'
-            },
-            {
-              id: 2,
-              question: 'Mantarlar hakkında verilen bilgilerden hangisi DOĞRUDUR?',
-              options: [
-                'Kendi besinini fotosentezle üretirler.',
-                'Kök, gövde ve çiçekleri vardır.',
-                'Bitki değillerdir, hazır besinlerle beslenirler.',
-                'Tüm mantarlar zehirlidir ve yenmez.'
-              ],
-              correctAnswer: 2,
-              explanation: 'Mantarlar klorofil içermez, fotosentez yapamazlar; bu yüzden bitki sınıfında değillerdir.',
-              hint: 'Mantarların yeşil klorofili olmadığını düşün.'
+              explanation: 'Her bölme 50 ÷ 10 = 5 N ölçer. 3 bölme = 3 × 5 = 15 N.',
+              hint: 'Önce 1 bölmenin değerini bul.'
             }
           ]
         },
         flashcards: [
-          { term: 'Klorofil', definition: 'Bitkilerde yeşil rengi veren ve güneş ışığı ile fotosentez yapmayı sağlayan pigmenttir.' },
-          { term: 'Maya Mantarı', definition: 'Hamurun kabarmasında ve fermantasyonda kullanılan yararlı mikroskobik mantar türüdür.' },
-          { term: 'Omurgalı Hayvanlar', definition: 'Vücudunda kemik veya kıkırdaktan yapılmış bir iskelet sistemi bulunan canlılardır.' }
+          { term: 'Dinamometre', definition: 'Yayların esneklik özelliğinden yararlanarak kuvveti ölçen alettir.' },
+          { term: 'Kütle vs Ağırlık', definition: 'Kütle her yerde sabittir (kg); ağırlık yerçekimine bağlıdır (Newton).' }
         ],
         aiStudyPrompts: [
-          'Balina ve penguenin sınıflandırma farkını 5. sınıf seviyesinde açıkla.',
-          'Çiçekli bir bitkinin 4 temel organının görevlerini maddeler halinde yaz.'
+          'Dünya’da 60 kg kütlesi olan bir astronotun Ay’daki kütlesi ve ağırlığı nasıl değişir?'
         ]
       },
       {
         id: 'fen-u3',
         unitNumber: 3,
-        title: 'Kuvvetin Ölçülmesi ve Sürtünme',
-        description: 'Kuvvet kavramı, dinamometre yapısı ve kullanımı, sürtünme kuvveti, hava ve su direnci.',
+        title: '3. Ünite: Canlıların Yapısına Yolculuk',
+        description: 'Hücre ve temel kısımları (hücre zarı, sitoplazma, çekirdek), bitki-hayvan hücresi farkları, canlıların sınıflandırılması ve destek-hareket sistemi.',
         semester: 1,
         topics: [
           {
-            title: 'Kuvvet ve Dinamometre',
-            subtopics: ['Kuvvetin birimi Newton (N)', 'Esnek cisimler (yaylar) ve yayın uzama miktarı ilişkisi']
+            title: 'Hücre ve Canlılığın Temel Birimi',
+            subtopics: ['Hücre zarı, sitoplazma ve çekirdeğin görevleri', 'Bitki ve hayvan hücresi farkları (hücre duvarı, kloroplast)']
           },
           {
-            title: 'Sürtünme Kuvveti',
-            subtopics: ['Hareketi engelleyici yönü', 'Pürüzlü ve kaygan yüzeyler', 'Sürtünmeyi artırma ve azaltma yolları (kış lastikleri, yağlama)']
-          },
-          {
-            title: 'Hava ve Su Direnci',
-            subtopics: ['Paraşüt tasarımı (hava direncini artırma)', 'Uçak ve gemilerin sivri burun tasarımları (direnci azaltma)']
+            title: 'Canlıların Çeşitliliği & Destek-Hareket',
+            subtopics: ['Mikroskobik canlılar, mantarlar, bitkiler ve hayvanlar (omurgalı/omurgasız)', 'İskelet, kemik çeşitleri, eklemler ve kaslar']
           }
         ],
         kazanimlar: [
-          'FEN.5.3.1.1. Kuvvetin büyüklüğünü dinamometre ile ölçer ve birimini belirtir.',
-          'FEN.5.3.2.1. Sürtünme kuvvetinin çeşitli ortamlardaki etkilerini deneyerek açıklar.',
-          'FEN.5.3.2.2. Günlük yaşamda sürtünmeyi artırma ve azaltmaya yönelik örnekler verir.'
+          'FB.5.3.1.1. Hücrenin temel kısımlarını ve bitki-hayvan hücresi arasındaki farkları karşılaştırır.',
+          'FB.5.3.2.1. Destek ve hareket sistemini oluşturan yapıları (kemik, eklem, kas) açıklar.'
         ],
         video: {
-          title: '5. Sınıf Fen - Kuvvet, Dinamometre ve Sürtünme Kuvveti',
-          youtubeId: '2qWjJVIUkjI',
-          duration: '15:40',
-          instructor: 'Elif Öğretmen',
-          summary: 'Dinamometrede yay uzaması hesaplama, hava ve su direncinin taşıtlardaki önemi.'
+          title: '5. Sınıf Fen Maarif Modeli - Canlıların Yapısına Yolculuk (Hücre & Sistemler)',
+          youtubeId: 'djBPNiW0zD8',
+          duration: '18:10',
+          instructor: 'Sinan Hoca',
+          summary: 'Hücre organelleri, mikroskobik canlılar ve destek-hareket sistemi.'
         },
         quiz: {
-          title: 'Kuvvet ve Sürtünme Testi',
+          title: 'Canlıların Yapısı Testi',
           questions: [
             {
               id: 1,
-              question: '10 bölmeli bir dinamometre en fazla 50 N kuvvet ölçebilmektedir. Yayın 3 bölme uzamasını sağlayan cismin ağırlığı kaç N’dur?',
-              options: ['10 N', '15 N', '20 N', '30 N'],
+              question: 'Bitki hücresinde bulunup hayvan hücresinde BULUNMAYAN yapılar hangileridir?',
+              options: [
+                'Çekirdek ve hücre zarı',
+                'Hücre duvarı (çeperi) ve kloroplast',
+                'Sitoplazma ve çekirdek',
+                'Hücre zarı ve mitokondri'
+              ],
               correctAnswer: 1,
-              explanation: 'Her bir bölme: 50 ÷ 10 = 5 N değerindedir. 3 bölme uzama = 3 × 5 = 15 N.',
-              hint: 'Önce tek bir bölmenin kaç Newton ölçtüğünü bul.'
+              explanation: 'Bitki hücrelerine şekil ve dayanıklılık veren hücre duvarı ile fotosentez yapan kloroplast hayvan hücresinde yoktur.',
+              hint: 'Bitkilerin kendi besinini üretmesini ve sert gövdeli olmasını sağlayan yapılar.'
             }
           ]
         },
         flashcards: [
-          { term: 'Dinamometre', definition: 'İçindeki sarmal yayın esneklik özelliğinden yararlanılarak kuvveti ölçen alettir.' },
-          { term: 'Newton (N)', definition: 'Kuvvetin uluslararası birimidir.' },
-          { term: 'Sürtünme Kuvveti', definition: 'Temas halindeki yüzeyler arasında cismin hareketini zorlaştıran kuvvettir.' }
+          { term: 'Çekirdek', definition: 'Hücrenin yönetim ve kalıtım merkezidir.' },
+          { term: 'Kloroplast', definition: 'Bitki hücrelerinde fotosentez yaparak besin ve oksijen üreten organeldir.' }
         ],
         aiStudyPrompts: [
-          'Neden yağmurlu havada araba frenleri daha zor tutar? Sürtünme kuvvetiyle açıkla.'
+          'Bir hücreyi okul binasına benzeterek çekirdek, hücre zarı ve sitoplazmanın görevlerini anlat.'
         ]
       },
       {
         id: 'fen-u4',
         unitNumber: 4,
-        title: 'Madde ve Değişim',
-        description: 'Hal değişimleri (erime, donma, buharlaşma, yoğuşma, kaynama, süblimleşme, kırağılaşma); Ayırt edici özellikler; Isı ve sıcaklık; Genleşme ve büzülme.',
+        title: '4. Ünite: Işığın Dünyası',
+        description: 'Işığın doğrusal yayılması, maddelerin ışık geçirgenliği (saydam, yarı saydam, opak) ve tam gölge oluşumu.',
         semester: 2,
         topics: [
           {
-            title: 'Maddenin Hal Değişimleri',
-            subtopics: ['Isı alarak gerçekleşenler: Erime, Buharlaşma, Süblimleşme', 'Isı vererek gerçekleşenler: Donma, Yoğuşma, Kırağılaşma', 'Kaynama ve buharlaşma farkı']
-          },
-          {
-            title: 'Ayırt Edici Özellikler',
-            subtopics: ['Erime noktası, donma noktası, kaynama noktası', 'Saf maddelerde hal değişimi süresince sıcaklığın sabit kalması']
-          },
-          {
-            title: 'Isı ve Sıcaklık',
-            subtopics: ['Isı bir enerjidir (Joule/Kalori), Sıcaklık bir ölçümdür (Derece/°C)', 'Isı alışverişi sıcak maddeden soğuk maddeye doğrudur']
-          },
-          {
-            title: 'Genleşme ve Büzülme',
-            subtopics: ['Isınan maddelerin hacminin artması (genleşme)', 'Soğuyan maddelerin hacminin küçülmesi (büzülme)', 'Tren rayları ve elektrik tellerindeki genleşme payı']
-          }
-        ],
-        kazanimlar: [
-          'FEN.5.4.1.1. Maddelerin ısı etkisiyle hal değiştirebileceğini deneyle gösterir.',
-          'FEN.5.4.2.1. Saf maddelerin ayırt edici özelliklerini (erime, donma ve kaynama noktaları) açıklar.',
-          'FEN.5.4.3.1. Isı ve sıcaklık arasındaki temel farkları açıklar.',
-          'FEN.5.4.4.1. Isı etkisiyle maddelerin genleşip büzüldüğünü günlük hayat örnekleriyle açıklar.'
-        ],
-        video: {
-          title: '5. Sınıf Fen - Madde ve Hal Değişimi, Isı ve Sıcaklık',
-          youtubeId: '7hVI_SD_Ciw',
-          duration: '16:50',
-          instructor: 'Sinan Hoca',
-          summary: 'Buharlaşma ile kaynama arasındaki 4 fark, termometre ve kalorimetre ayrımı.'
-        },
-        quiz: {
-          title: 'Madde ve Değişim Testi',
-          questions: [
-            {
-              id: 1,
-              question: 'Buharlaşma ve kaynama ile ilgili hangisi YANLIŞTIR?',
-              options: [
-                'Buharlaşma her sıcaklıkta olur, kaynama belirli bir sıcaklıkta gerçekleşir.',
-                'Kaynama sıvının her yerinde olur, buharlaşma sadece yüzeyde gerçekleşir.',
-                'Kaynama sırasında sıvının sıcaklığı sürekli artar.',
-                'Kaynama hızlı ve kabarcıklı bir olaydır.'
-              ],
-              correctAnswer: 2,
-              explanation: 'Saf maddeler kaynarken sıcaklıkları SABİT kalır, artmaz.',
-              hint: 'Hal değişimi anında saf maddelerin sıcaklığı değişmez.'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'Süblimleşme', definition: 'Katı bir maddenin ısı alarak sıvılaşmadan doğrudan gaz hale geçmesidir (Örn: Naftalin, kuru buz).' },
-          { term: 'Kırağılaşma', definition: 'Gaz halindeki maddenin ısı vererek aniden katı hale geçmesidir (Örn: Soğuk kış sabahlarında çimlerin üzerindeki beyaz buz taneleri).' },
-          { term: 'Genleşme', definition: 'Maddenin ısı alarak hacminin büyümesidir.' }
-        ],
-        aiStudyPrompts: [
-          'Isı ile sıcaklık arasındaki 3 temel farkı bir tablo halinde açıkla.'
-        ]
-      },
-      {
-        id: 'fen-u5',
-        unitNumber: 5,
-        title: 'Işığın Yayılması',
-        description: 'Işığın doğrusal yayılması, ışığın yansıması (düzgün ve dağınık), yansıma kanunları, maddelerin ışığı geçirmesi (saydam, yarı saydam, opak), tam gölge.',
-        semester: 2,
-        topics: [
-          {
-            title: 'Işığın Yayılması ve Yansıması',
-            subtopics: ['Işık her yöne doğrusal yayılır', 'Gelen ışın, yansıyan ışın ve yüzey normali', 'Geliş açısı = Yansıma açısı kuralı']
-          },
-          {
-            title: 'Maddelerin Işık Geçirgenliği',
-            subtopics: ['Saydam (cam, hava)', 'Yarı saydam (buzlu cam, yağlı kağıt)', 'Opak (tahta, taş, metal)']
+            title: 'Işığın Yayılması & Madde Etkileşimi',
+            subtopics: ['Işığın her yönde doğrusal yayılması', 'Saydam, yarı saydam ve opak maddeler']
           },
           {
             title: 'Tam Gölge Oluşumu',
-            subtopics: ['Işık kaynağının veya cismin yaklaşması/uzaklaşmasında gölgenin büyümesi ve küçülmesi']
+            subtopics: ['Işık kaynağı veya cisim hareket ettirildiğinde tam gölge boyutunun değişimi']
           }
         ],
         kazanimlar: [
-          'FEN.5.5.1.1. Işığın doğrusal yollarla yayıldığını açıklar.',
-          'FEN.5.5.2.1. Işığın yansımasını açıklar ve yansıma kanunlarını uygular.',
-          'FEN.5.5.3.1. Maddeleri ışığı geçirme durumlarına göre sınıflandırır.',
-          'FEN.5.5.4.1. Tam gölgenin nasıl oluştuğunu ve gölge boyutunu etkileyen değişkenleri açıklar.'
+          'FB.5.4.1.1. Işığın her yönde doğrusal yayıldığını ve maddelerle etkileşimini gözlemler.',
+          'FB.5.4.2.1. Tam gölge oluşumunu ve gölge büyüklüğünü etkileyen değişkenleri açıklar.'
         ],
         video: {
-          title: '5. Sınıf Fen - Işığın Yansıması ve Tam Gölge',
+          title: '5. Sınıf Fen Maarif Modeli - 4. Ünite: Işığın Dünyası',
           youtubeId: 'RQ4zyb0R-gk',
           duration: '15:10',
           instructor: 'Elif Öğretmen',
-          summary: 'Düzgün ve dağınık yansıma, gölge deneyleri ve açı hesapları.'
+          summary: 'Saydam-opak ayrımı ve tam gölge büyüklüğü deneyleri.'
         },
         quiz: {
-          title: 'Işık ve Gölge Testi',
+          title: 'Işığın Dünyası Testi',
           questions: [
             {
               id: 1,
               question: 'Işık kaynağına yaklaştırılan opak bir cismin perdedeki tam gölgesi nasıl değişir?',
               options: ['Küçülür', 'Büyür', 'Değişmez', 'Kaybolur'],
               correctAnswer: 1,
-              explanation: 'Cisim ışık kaynağına yaklaştıkça daha fazla ışık demetini engeller ve gölgesi büyür.',
-              hint: 'Elini el fenerine yaklaştırdığında duvardaki gölgenin ne olduğuna dikkat et.'
+              explanation: 'Opak cisim ışık kaynağına yaklaştıkça daha geniş ışık demetini engeller ve gölge büyür.',
+              hint: 'Elini fenerin önüne yaklaştırdığında duvardaki gölge büyür mü küçülür mü?'
             }
           ]
         },
         flashcards: [
-          { term: 'Yüzey Normali (N)', definition: 'Yansıtıcı yüzeye dik (90°) çizilen hayali doğrudur.' },
-          { term: 'Opak Madde', definition: 'Işığı hiç geçirmeyen ve arkasında tam gölge oluşturan maddedir.' }
+          { term: 'Opak Madde', definition: 'Işığı hiç geçirmeyen ve arkasında tam gölge oluşturan maddedir.' },
+          { term: 'Yarı Saydam', definition: 'Işığın bir kısmını geçiren maddelerdir (buzlu cam, yağlı kağıt).' }
         ],
         aiStudyPrompts: [
-          'Güneş saatinin çalışma mantığını gölge boyuyla ilişkilendirerek anlat.'
+          'Gölge oyunu (Karagöz-Hacivat) perdesinde figürleri büyütmek için ışıkla nasıl oynanır?'
+        ]
+      },
+      {
+        id: 'fen-u5',
+        unitNumber: 5,
+        title: '5. Ünite: Maddenin Doğası',
+        description: 'Maddenin tanecikli yapısı (katı, sıvı, gaz), ısı ve sıcaklık, hal değişimleri, ısı iletimi ve ısı yalıtımı.',
+        semester: 2,
+        topics: [
+          {
+            title: 'Maddenin Tanecikli Yapısı ve Hal Değişimi',
+            subtopics: ['Katı, sıvı ve gaz taneciklerinin hareketi', 'Erime, donma, buharlaşma, yoğuşma, süblimleşme']
+          },
+          {
+            title: 'Isı İletimi ve Yalıtımı',
+            subtopics: ['Isı iletkeni (metaller) ve ısı yalıtkanı (ahşap, strafor, plastik) maddeler', 'Binalarda ısı yalıtımı ve enerji tasarrufu']
+          }
+        ],
+        kazanimlar: [
+          'FB.5.5.1.1. Maddenin tanecikli, boşluklu ve hareketli yapısını açıklar.',
+          'FB.5.5.2.1. Maddeleri ısı iletkenliği ve yalıtkanlığı bakımından sınıflandırıp yalıtım tasarlar.'
+        ],
+        video: {
+          title: '5. Sınıf Fen Maarif Modeli - 5. Ünite: Maddenin Doğası',
+          youtubeId: '7hVI_SD_Ciw',
+          duration: '16:50',
+          instructor: 'Sinan Hoca',
+          summary: 'Maddenin tanecikli yapısı, ısı iletkenleri ve binalarda ısı yalıtımı.'
+        },
+        quiz: {
+          title: 'Maddenin Doğası Testi',
+          questions: [
+            {
+              id: 1,
+              question: 'Tencere kulplarının plastik veya ahşaptan, gövdesinin ise çelikten yapılmasının sebebi nedir?',
+              options: [
+                'Çeliğin ısı yalıtkanı olması',
+                'Plastiğin ısı yalıtkanı, çeliğin ise iyi bir ısı iletkeni olması',
+                'Plastiğin daha ağır olması',
+                'Çeliğin ısıyı hiç geçirmemesi'
+              ],
+              correctAnswer: 1,
+              explanation: 'Çelik ısıyı yemeğe hızla iletir (iletken), plastik kulp ise elimizi yakmamak için ısıyı iletmez (yalıtkan).',
+              hint: 'Elimizin yanmaması için kulbun ısıyı geçirmemesi gerekir.'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'Isı Yalıtkanı', definition: 'Isı akışını zorlaştıran maddelerdir (strafor köpük, taş yünü, ahşap).' },
+          { term: 'Süblimleşme', definition: 'Katı maddenin ısı alarak doğrudan gaz hale geçmesidir (naftalin).' }
+        ],
+        aiStudyPrompts: [
+          'Katı, sıvı ve gaz taneciklerinin hareketlerini sınıf arkadaşlarınla oynayabileceğin bir oyuna benzet.'
         ]
       },
       {
         id: 'fen-u6',
         unitNumber: 6,
-        title: 'İnsan ve Çevre',
-        description: 'Biyoçeşitlilik, çevre kirliliği (hava, su, toprak), çevre koruma bilinci, yıkıcı doğa olayları (deprem, heyelan, sel, fırtına).',
+        title: '6. Ünite: Yaşamımızdaki Elektrik',
+        description: 'Basit elektrik devresi elemanları ve sembolleri, devre şeması çizimi, ampul parlaklığını etkileyen değişkenler.',
         semester: 2,
         topics: [
           {
-            title: 'Biyoçeşitlilik',
-            subtopics: ['Ülkemizdeki zengin türler', 'Nesli tükenmiş ve tükenme tehlikesi altındaki canlılar (kelaynak, kardelen, Anadolu parsı)']
+            title: 'Devre Elemanları ve Sembolleri',
+            subtopics: ['Pil, ampul, anahtar, bağlantı kablosu sembolleri', 'Devre şeması çizme ve okuma']
           },
           {
-            title: 'Yıkıcı Doğa Olayları',
-            subtopics: ['Deprem, heyelan, sel, volkanik patlamalar, kasırga', 'Deprem öncesi, anı ve sonrasında yapılması gerekenler (Çök-Kapan-Tutun)']
+            title: 'Ampul Parlaklığı ve Değişkenler',
+            subtopics: ['Pil ve ampul sayısının parlaklığa etkisi', 'Bağımlı, bağımsız ve kontrol edilen değişkenler']
           }
         ],
         kazanimlar: [
-          'FEN.5.6.1.1. Biyoçeşitliliğin doğal yaşam için önemini açıklar.',
-          'FEN.5.6.2.1. İnsan faaliyetlerinin çevreye olumsuz etkilerini ve çözüm önerilerini tartışır.',
-          'FEN.5.6.3.1. Yıkıcı doğa olaylarından korunma yollarını açıklar.'
+          'FB.5.6.1.1. Elektrik devresi elemanlarını sembolleriyle gösterir ve devre şeması çizer.',
+          'FB.5.6.2.1. Ampul parlaklığını etkileyen değişkenleri deneyerek belirler.'
         ],
         video: {
-          title: '5. Sınıf Fen - Biyoçeşitlilik ve Doğal Afetlerden Korunma',
-          youtubeId: 'zwVWzQwL5LA',
-          duration: '14:20',
-          instructor: 'Sinan Hoca',
-          summary: 'Türkiye’nin endemik türleri ve deprem bilinci.'
+          title: '5. Sınıf Fen Maarif Modeli - 6. Ünite: Yaşamımızdaki Elektrik',
+          youtubeId: 'HGUv94J5dhw',
+          duration: '15:50',
+          instructor: 'Elif Öğretmen',
+          summary: 'Devre sembolleri ve kontrollü deneylerde değişken analizi.'
         },
         quiz: {
-          title: 'Çevre ve Doğa Olayları Testi',
+          title: 'Yaşamımızdaki Elektrik Testi',
           questions: [
             {
               id: 1,
-              question: 'Eğimli arazilerde toprağın büyük kütleler halinde aşağıya kayması olayına ne ad verilir?',
-              options: ['Erozyon', 'Heyelan (Toprak kayması)', 'Sel', 'Deprem'],
+              question: 'Ampul sayısı sabit tutulup devredeki pil sayısı artırılırsa ampul parlaklığı nasıl değişir?',
+              options: ['Azalır', 'Artar', 'Değişmez', 'Söner'],
               correctAnswer: 1,
-              explanation: 'Aşırı yağış ve eğim nedeniyle toprağın aniden kayması heyelandır.',
-              hint: 'Karadeniz bölgesinde dik yamaçlarda sıkça görülür.'
+              explanation: 'Pil sayısı arttıkça devreye verilen elektrik enerjisi artar ve ampul daha parlak yanar.',
+              hint: 'Daha çok pil = daha fazla enerji.'
             }
           ]
         },
         flashcards: [
-          { term: 'Biyoçeşitlilik', definition: 'Bir bölgedeki tüm canlı türlerinin (bitki, hayvan, mantar, mikroskobik canlı) zenginliği ve çeşitliliğidir.' },
-          { term: 'Endemik Tür', definition: 'Sadece dünyanın belirli bir bölgesinde yaşayan özel canlı türüdür.' }
+          { term: 'Bağımsız Değişken', definition: 'Deneyde araştırmacının kendi isteğiyle değiştirdiği etkendir (Örn: pil sayısı).' },
+          { term: 'Bağımlı Değişken', definition: 'Yapılan değişime bağlı olarak gözlenen sonuçtur (Örn: ampul parlaklığı).' }
         ],
         aiStudyPrompts: [
-          'Deprem anında evde güvenli bir hayat üçgeni nasıl oluşturulur? 5. sınıf öğrencisine açıkla.'
+          'Devre kurarken ampulün yanmamasının 4 olası nedenini listele.'
         ]
       },
       {
         id: 'fen-u7',
         unitNumber: 7,
-        title: 'Elektrik Devre Elemanları',
-        description: 'Devre elemanları sembolleri (pil, ampul, anahtar, bağlantı kablosu), devre şeması çizimi, lamba parlaklığını etkileyen değişkenler (bağımlı, bağımsız, kontrol edilen değişken).',
+        title: '7. Ünite: Sürdürülebilir Yaşam ve Geri Dönüşüm',
+        description: 'Evsel atıklar ve geri dönüşüm (kağıt, cam, plastik, metal, pil), sıfır atık bilinci, biyoçeşitlilik ve kaynak tasarrufu.',
         semester: 2,
         topics: [
           {
-            title: 'Devre Elemanlarının Sembolleri',
-            subtopics: ['Pil (+ ve - uçlar), ampul (daire içinde çarpı), anahtar (açık/kapalı), iletken kablo']
+            title: 'Sıfır Atık ve Geri Dönüşüm',
+            subtopics: ['Geri dönüştürülebilen ve dönüştürülemeyen atıklar', 'Atıkların ayrıştırılması ve ekonomiye katkısı']
           },
           {
-            title: 'Lamba Parlaklığı ve Değişkenler',
-            subtopics: ['Pil sayısı artarsa parlaklık artar', 'Ampul sayısı artarsa parlaklık azalır', 'Bağımsız değişken, bağımlı değişken ve sabit tutulan kontrol değişkeni kavramı']
+            title: 'Sürdürülebilirlik ve Biyoçeşitlilik',
+            subtopics: ['Su ve enerji tasarrufu', 'Doğal yaşamı ve endemik türleri koruma']
           }
         ],
         kazanimlar: [
-          'FEN.5.7.1.1. Bir elektrik devresindeki elemanları sembolleriyle gösterir ve şemasını çizer.',
-          'FEN.5.7.2.1. Basit bir elektrik devresinde lamba parlaklığını etkileyen değişkenleri deneyle belirler.'
+          'FB.5.7.1.1. Evsel atıklarda geri dönüştürülebilen ve dönüştürülemeyen maddeleri ayırt eder.',
+          'FB.5.7.2.1. Kaynakların tasarruflu kullanımının sürdürülebilir yaşama katkısını değerlendirir.'
         ],
         video: {
-          title: '5. Sınıf Fen - Elektrik Devre Elemanları ve Lamba Parlaklığı',
-          youtubeId: 'HGUv94J5dhw',
-          duration: '15:50',
-          instructor: 'Elif Öğretmen',
-          summary: 'Bağımlı ve bağımsız değişkenleri ayırt etme rehberi.'
+          title: '5. Sınıf Fen Maarif Modeli - 7. Ünite: Sürdürülebilir Yaşam ve Geri Dönüşüm',
+          youtubeId: 'zwVWzQwL5LA',
+          duration: '14:20',
+          instructor: 'Sinan Hoca',
+          summary: 'Sıfır atık projesi, atık pil toplama ve sürdürülebilir çevre bilinci.'
         },
         quiz: {
-          title: 'Elektrik Devreleri Testi',
+          title: 'Sürdürülebilir Yaşam Testi',
           questions: [
             {
               id: 1,
-              question: 'Basit bir devrede ampul sayısı sabit tutulup pil sayısı artırılırsa lamba parlaklığı nasıl değişir?',
-              options: ['Azalır', 'Artar', 'Değişmez', 'Ampul patlar ve söner'],
-              correctAnswer: 1,
-              explanation: 'Pil devreye enerji sağlar. Ampul sayısı sabitken pil sayısı artarsa ampulün parlaklığı artar.',
-              hint: 'Daha çok pil daha çok enerji demektir.'
+              question: 'Aşağıdakilerden hangisi geri dönüşüm kutularına ATILMAMALIDIR?',
+              options: ['Boş cam şişe', 'Atık kağıt ve karton', 'Yemek artıkları ve meyve kabukları', 'Alüminyum içecek kutusu'],
+              correctAnswer: 2,
+              explanation: 'Yemek artıkları organik atıktır (kompost yapılabilir); kağıt, cam, metal ve plastik geri dönüşüm kutularına atılır.',
+              hint: 'Organik gıda atığını bul.'
             }
           ]
         },
         flashcards: [
-          { term: 'Bağımsız Değişken', definition: 'Deneyde bizim bilerek değiştirdiğimiz faktördür (Örn: Eklenen pil sayısı).' },
-          { term: 'Bağımlı Değişken', definition: 'Bağımsız değişkene bağlı olarak değişen sonuçtur (Örn: Lamba parlaklığı).' }
+          { term: 'Sürdürülebilir Yaşam', definition: 'Doğal kaynakları gelecek nesillerin hakkını koruyarak dengeli ve tasarruflu kullanmaktır.' },
+          { term: 'Geri Dönüşüm', definition: 'Kullanım dışı kalan atık malzemelerin işlemden geçirilerek yeniden üretime kazandırılmasıdır.' }
         ],
         aiStudyPrompts: [
-          'Bağımlı, bağımsız ve kontrol edilen değişkeni 5. sınıf öğrencisine eğlenceli bir deney hikayesiyle anlat.'
+          'Okulumuzda uygulayabileceğimiz yaratıcı bir Sıfır Atık projesi tasarla.'
         ]
       }
     ],
@@ -1004,7 +973,7 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
         id: 'fen-exam-1',
         title: '5. Sınıf Fen Bilimleri 1. Dönem 1. Yazılı Sınavı',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB 1. Senaryo (Açık Uçlu Maarif Soruları)',
+        scenario: 'MEB 1. Senaryo (1. & 2. Ünite Açık Uçlu Sorular)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
@@ -1012,37 +981,83 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
             id: 1,
             question: 'Ay’ın ana evrelerini oluşum sırasına göre yazınız ve her evrede Ay’ın Dünya’dan nasıl göründüğünü kısaca açıklayınız.',
             type: 'acik_uclu',
-            correctAnswer: '1. Yeniay, 2. İlk Dördün, 3. Dolunay, 4. Son Dördün.',
-            solution: 'Sıralama: 1. Yeniay (karanlık), 2. İlk Dördün (D harfi şeklinde sağ yarısı aydınlık), 3. Dolunay (tamamen aydınlık), 4. Son Dördün (ters D şeklinde sol yarısı aydınlık).',
+            correctAnswer: '1. Yeniay (karanlık), 2. İlk Dördün (sağ yarısı aydınlık D), 3. Dolunay (tamamen aydınlık), 4. Son Dördün (sol yarısı aydınlık ters D).',
+            solution: 'Sıralama: Yeniay -> İlk Dördün -> Dolunay -> Son Dördün. Ana evreler arasında yaklaşık 1 hafta süre vardır.',
             points: 25,
-            kazanimKodu: 'FEN.5.1.3.1'
+            kazanimKodu: 'FB.5.1.2.1'
           },
           {
             id: 2,
-            question: 'Mantarların bitki OLMADIĞINI kanıtlayan en önemli 2 özelliği yazınız.',
+            question: 'Güneş’in şekli ve kendi etrafındaki dönme yönü hakkında bilgi verip, Ay’da neden rüzgar ve yağmur gibi hava olaylarının görülmediğini yazınız.',
             type: 'acik_uclu',
-            correctAnswer: '1. Fotosentez yapamazlar (klorofilleri yoktur). 2. Kendi besinlerini üretemezler, hazır besin alırlar.',
-            solution: 'Mantarlarda klorofil pigmenti bulunmaz, bu yüzden kendi besinini güneş ışığıyla üretemez ve hazır organik maddelerle beslenirler.',
+            correctAnswer: 'Güneş küre şeklindedir ve batıdan doğuya doğru döner. Ay’da atmosfer yok denecek kadar az olduğu için hava olayları görülmez.',
+            solution: 'Hava olaylarının oluşması için atmosfer gerekir; Ay’da atmosfer olmadığı için rüzgar veya yağış gerçekleşmez.',
             points: 25,
-            kazanimKodu: 'FEN.5.2.1.2'
+            kazanimKodu: 'FB.5.1.1.1'
           },
           {
             id: 3,
             question: 'Kışın arabalara kar lastiği takılmasının ve ayakkabı tabanlarının tırtıklı yapılmasının sürtünme kuvvetiyle olan ilişkisini açıklayınız.',
             type: 'acik_uclu',
-            correctAnswer: 'Sürtünme kuvvetini artırarak kaymayı önlemek ve güvenli hareket sağlamak içindir.',
-            solution: 'Pürüzlü yüzeyler sürtünme kuvvetini artırır. Böylece araçların ve insanların buzlu/karlı yollarda kayması önlenir.',
+            correctAnswer: 'Pürüzlü yüzeyler sürtünme kuvvetini artırarak buzlu ve karlı zeminde kaymayı önler.',
+            solution: 'Sürtünme kuvveti yüzeyin pürüzlülüğüne bağlıdır; tırtıklı ve dişli yüzeyler tutunmayı artırır.',
             points: 25,
-            kazanimKodu: 'FEN.5.3.2.2'
+            kazanimKodu: 'FB.5.2.2.1'
           },
           {
             id: 4,
-            question: 'Kuşlar ve memeliler arasındaki 2 temel farkı yazınız.',
+            question: 'Kütle ile ağırlık arasındaki iki temel farkı yazınız.',
             type: 'acik_uclu',
-            correctAnswer: 'Kuşlar yumurtayla çoğalır ve vücutları tüylerle kaplıdır. Memeliler doğurarak çoğalır, yavrularını sütle besler ve vücutları kıllarla kaplıdır.',
-            solution: 'Üreme ve yavru bakımı açısından: Kuşlar yumurtlar; memeliler doğurur ve sütle besler.',
+            correctAnswer: '1. Kütle değişmeyen madde miktarıdır, ağırlık ise yerçekimi kuvvetidir. 2. Kütle eşit kollu terazi (kg/g) ile, ağırlık dinamometre (Newton) ile ölçülür.',
+            solution: 'Kütle evrenin her yerinde sabit kalırken ağırlık bulunulan gök cismine göre değişir.',
             points: 25,
-            kazanimKodu: 'FEN.5.2.1.4'
+            kazanimKodu: 'FB.5.2.1.1'
+          }
+        ]
+      },
+      {
+        id: 'fen-exam-2',
+        title: '5. Sınıf Fen Bilimleri 1. Dönem 2. Yazılı Sınavı',
+        term: '1. Dönem 2. Yazılı',
+        scenario: 'MEB 2. Senaryo (1., 2. & 3. Ünite Ortak Sınav)',
+        durationMinutes: 40,
+        totalPoints: 100,
+        questions: [
+          {
+            id: 1,
+            question: 'Bir bitki hücresi ile hayvan hücresini karşılaştırarak sadece bitki hücresinde bulunan iki yapıyı ve görevlerini yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Hücre duvarı (bitkiye sertlik ve şekil verir) ve Kloroplast (fotosentez ile besin üretir).',
+            solution: 'Hayvan hücrelerinde hücre duvarı ve kloroplast bulunmaz; şekilleri daha yuvarlaktır.',
+            points: 25,
+            kazanimKodu: 'FB.5.3.1.1'
+          },
+          {
+            id: 2,
+            question: 'Hücrenin 3 temel kısmını yazarak yönetim merkezinin hangisi olduğunu belirtiniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Hücre zarı, sitoplazma ve çekirdek. Yönetim merkezi çekirdektir.',
+            solution: 'Çekirdek hücredeki yaşamsal faaliyetleri yönetir ve kalıtsal bilgileri taşır.',
+            points: 25,
+            kazanimKodu: 'FB.5.3.1.1'
+          },
+          {
+            id: 3,
+            question: 'Destek ve hareket sistemimizde yer alan kemik çeşitlerine birer örnek verip, eklemlerin görevini açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Uzun kemik: Uyluk/kaval kemiği. Kısa kemik: El/ayak bilek kemikleri. Yassı kemik: Kafatası/kaburga. Eklemler kemikleri birbirine bağlar ve hareketi sağlar.',
+            solution: 'Oynar, yarı oynar ve oynamaz eklemler iskeletin hareket kabiliyetini belirler.',
+            points: 25,
+            kazanimKodu: 'FB.5.3.2.1'
+          },
+          {
+            id: 4,
+            question: '10 bölmeli ve en fazla 100 N ölçebilen bir dinamometreye asılan X cismi yayı 4 bölme uzatmaktadır. Bu cismin ağırlığı kaç Newtondur? İşlemini gösteriniz.',
+            type: 'acik_uclu',
+            correctAnswer: '40 N',
+            solution: 'Bir bölmenin değeri: 100 ÷ 10 = 10 N. 4 bölme uzama: 4 × 10 = 40 N.',
+            points: 25,
+            kazanimKodu: 'FB.5.2.1.1'
           }
         ]
       }
@@ -1062,15 +1077,15 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
       badge: 'bg-rose-600 text-white',
       accent: 'text-rose-600 dark:text-rose-400',
     },
-    description: 'Erdemler, Millî Kültür, Atatürk, Birey ve Toplum; Sözcükte ve Cümlede Anlam; Paragraf; Kök ve Ekler; Noktalama.',
+    description: 'Oyun Dünyası, Atatürk’ü Tanımak, Duygularımı Tanıyorum, Geleneklerimiz, İletişim ve Sosyal İlişkiler, Sağlıklı Yaşıyorum temaları.',
     mebWeeklyHours: 6,
     totalUnitsCount: 6,
     units: [
       {
         id: 'turkce-u1',
         unitNumber: 1,
-        title: 'Erdemler (Sözcükte Anlam & Kök-Ek)',
-        description: 'Gerçek, mecaz ve terim anlam; eş ve zıt anlamlı kelimeler; isim kökü ve fiil kökü; yapım ve çekim ekleri.',
+        title: '1. Tema: Oyun Dünyası',
+        description: 'Sözcükte anlam (gerçek, mecaz, terim), eş ve zıt anlamlı kelimeler, dinleme ve konuşma stratejileri, oyun kültürü metinleri.',
         semester: 1,
         topics: [
           {
@@ -1078,24 +1093,23 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
             subtopics: ['Gerçek anlam (ilk akla gelen)', 'Mecaz anlam (benzetmeyle kazanılan yeni anlam)', 'Terim anlam (bilim, sanat, spor dalına özgü)']
           },
           {
-            title: 'Kök ve Ek Bilgisi',
-            subtopics: ['İsim kökü (-mak/-mek almaz) ve Fiil kökü (-mak/-mek alır)', 'Yapım ekleri (yeni kelime türetenler: -lık, -cı, -siz, -gi)', 'Çekim ekleri (çoğul -lar, hal ekleri -i, -e, -de, -den)']
+            title: 'Eş, Zıt ve Eş Sesli Kelimeler',
+            subtopics: ['Bağlama göre sözcük anlamı tahmin etme', 'Sözlük ve deyim kullanımı']
           }
         ],
         kazanimlar: [
-          'T.5.1.1. Kelimelerin gerçek, mecaz ve terim anlamlarını ayırt eder.',
-          'T.5.1.2. Kelimenin kökünü bulur, yapım ve çekim eklerini ayırt eder.',
-          'T.5.1.3. Erdemler temasında dürüstlük ve sevgi konulu bilgilendirici metin yazar.'
+          'T.5.1.1. Kelimelerin gerçek, mecaz ve terim anlamlarını metin bağlamında ayırt eder.',
+          'T.5.1.2. Dinlediği/okuduğu oyun temalı metinlerden çıkarım yapar ve özetler.'
         ],
         video: {
-          title: '5. Sınıf Türkçe - Sözcükte Anlam ve Kök-Ek Bilgisi',
+          title: '5. Sınıf Türkçe Maarif Modeli - 1. Tema: Oyun Dünyası',
           youtubeId: '4MZzZ7cPZUo',
           duration: '16:00',
           instructor: 'Dilek Öğretmen',
-          summary: 'Kök bulma formülü ve mecaz anlamı cümleden yakalama taktikleri.'
+          summary: 'Maarif Modeli 1. Tema: Sözcükte anlam derinliği ve metin bağlamından anlam çıkarma.'
         },
         quiz: {
-          title: 'Sözcükte Anlam ve Ekler Testi',
+          title: '1. Tema: Oyun Dünyası Testi',
           questions: [
             {
               id: 1,
@@ -1103,277 +1117,257 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
               options: ['Gerçek anlam', 'Mecaz anlam', 'Terim anlam', 'Yan anlam'],
               correctAnswer: 1,
               explanation: 'Burada "sıcak" kelimesi ısı anlamında değil, "samimi ve içten" anlamında mecaz olarak kullanılmıştır.',
-              hint: 'Fiziksel sıcaklık mı kastedilmiş, yoksa içten bir davranış mı?'
-            },
-            {
-              id: 2,
-              question: 'Hangisi bir "fiil kökü"dür?',
-              options: ['Göz', 'Yol', 'Koş-', 'Su'],
-              correctAnswer: 2,
-              explanation: '"Koş-" köküne mastar eki (-mak/-mek) gelir: "Koşmak" bir eylem bildirir.',
-              hint: '-mak / -mek eki alabiliyor mu dene.'
+              hint: 'Fiziksel ısı mı yoksa içten bir davranış mı?'
             }
           ]
         },
         flashcards: [
-          { term: 'Yapım Eki', definition: 'Eklendiği sözcüğün anlamını değiştiren ve yeni bir sözcük türeten ektir (Örn: Göz -> Gözlük).' },
-          { term: 'Terim Anlam', definition: 'Bir bilim, sanat, meslek veya spor dalıyla ilgili özel kavramları karşılayan sözcüklerdir (Örn: Açı, nota, hücre).' }
+          { term: 'Mecaz Anlam', definition: 'Bir kelimenin gerçek anlamından tamamen uzaklaşarak kazandığı yeni ve soyut anlamdır.' },
+          { term: 'Terim Anlam', definition: 'Bilim, sanat, meslek veya oyun/spor dalıyla ilgili özel kavramlardır (Örn: köşe vuruşu, nota).' }
         ],
         aiStudyPrompts: [
-          '5. sınıf öğrencisi için "kitaplık" kelimesinin kökünü ve ekini adım adım tahlil et.'
+          '"Açık" sözcüğünü gerçek, mecaz ve terim anlamında üç ayrı cümlede kullan.'
         ]
       },
       {
         id: 'turkce-u2',
         unitNumber: 2,
-        title: 'Millî Kültürümüz (Cümlede Anlam & Atasözleri)',
-        description: 'Neden-sonuç, amaç-sonuç ve koşul-sonuç cümleleri; öznel ve nesnel yargılar; atasözü ve deyimler.',
+        title: '2. Tema: Atatürk’ü Tanımak',
+        description: 'Millî Mücadele ve Atatürk metinleri; isim ve fiil kökleri, yapım ve çekim ekleri; büyük harflerin yazımı.',
+        semester: 1,
+        topics: [
+          {
+            title: 'Kök ve Ek Bilgisi',
+            subtopics: ['İsim kökü (-mak/-mek almaz) ve Fiil kökü (-mak/-mek alır)', 'Yapım ekleri (-lık, -cı, -siz) ve Çekim ekleri (-lar, hal ekleri)']
+          },
+          {
+            title: 'Büyük Harflerin Kullanımı',
+            subtopics: ['Özel adlar, unvanlar, kurum ve bayram adları', 'Tarihlerin doğru yazımı']
+          }
+        ],
+        kazanimlar: [
+          'T.5.2.1. Sözcüklerin köklerini bulur, yapım ve çekim eklerinin işlevini açıklar.',
+          'T.5.2.2. Atatürk ve Millî Mücadele temalı bilgilendirici metinlerde ana fikri belirler.'
+        ],
+        video: {
+          title: '5. Sınıf Türkçe Maarif Modeli - 2. Tema: Atatürk’ü Tanımak & Kök-Ek',
+          youtubeId: 'dfE_ABwFhyM',
+          duration: '15:30',
+          instructor: 'Hakan Hoca',
+          summary: 'Kök-ek ayrımı ve özel isimlerde yazım kuralları.'
+        },
+        quiz: {
+          title: '2. Tema: Kök ve Ekler Testi',
+          questions: [
+            {
+              id: 1,
+              question: 'Aşağıdaki kelimelerden hangisinin kökü bir "fiil kökü"dür?',
+              options: ['Gözlük', 'Silgi', 'Evler', 'Suluk'],
+              correctAnswer: 1,
+              explanation: '"Silgi" kelimesinin kökü "sil-" fiilidir ("silmek" anlamlıdır); diğerleri isim köküdür.',
+              hint: '-mak / -mek mastar ekini köke getirerek dene.'
+            }
+          ]
+        },
+        flashcards: [
+          { term: 'Yapım Eki', definition: 'Eklendiği sözcüğün anlamını veya türünü değiştirerek yeni sözcük türeten ektir.' },
+          { term: 'Çekim Eki', definition: 'Sözcüğün anlamını değiştirmeyen, cümledeki görevini belirleyen ektir.' }
+        ],
+        aiStudyPrompts: [
+          '"Kitaplıklarımız" kelimesinin kökünü ve aldığı ekleri sırasıyla çözümle.'
+        ]
+      },
+      {
+        id: 'turkce-u3',
+        unitNumber: 3,
+        title: '3. Tema: Duygularımı Tanıyorum',
+        description: 'Cümlede anlam ilişkileri (neden-sonuç, amaç-sonuç, koşul-sonuç), öznel ve nesnel yargılar, empati ve duygu anlatımı.',
         semester: 1,
         topics: [
           {
             title: 'Cümlede Anlam İlişkileri',
-            subtopics: ['Neden-Sonuç (Gerekçe) cümleleri', 'Amaç-Sonuç (Hedef) cümleleri', 'Koşul-Sonuç (-se/-sa) cümleleri']
-          },
-          {
-            title: 'Öznel ve Nesnel Anlatım',
-            subtopics: ['Kişisel görüş içeren öznel yargılar', 'Kanıtlanabilir bilimsel nesnel yargılar']
+            subtopics: ['Neden-Sonuç, Amaç-Sonuç ve Koşul-Sonuç cümleleri', 'Öznel ve Nesnel yargılar']
           }
         ],
         kazanimlar: [
-          'T.5.2.1. Cümleler arasındaki neden-sonuç, amaç-sonuç ve koşul ilişkilerini belirler.',
-          'T.5.2.2. Öznel ve nesnel yargıları birbirinden ayırt eder.',
-          'T.5.2.3. Deyim ve atasözlerinin metnin anlamına katkısını kavrar.'
+          'T.5.3.1. Cümleler arasındaki neden-sonuç, amaç-sonuç ve koşul ilişkilerini belirler.',
+          'T.5.3.2. Öznel ve nesnel yargıları birbirinden ayırt eder.'
         ],
         video: {
-          title: '5. Sınıf Türkçe - Neden-Sonuç, Amaç-Sonuç ve Öznel-Nesnel',
+          title: '5. Sınıf Türkçe Maarif Modeli - 3. Tema: Duygularımı Tanıyorum',
           youtubeId: '7BecTq1bsiE',
-          duration: '15:30',
+          duration: '15:20',
           instructor: 'Dilek Öğretmen',
-          summary: '"Amacıyla" taktiği ile neden-sonuç ve amaç-sonuç ayrımı.'
+          summary: 'Neden-sonuç ile amaç-sonuç arasındaki fark ve duyguları doğru ifade etme.'
         },
         quiz: {
-          title: 'Cümlede Anlam Testi',
+          title: '3. Tema: Cümlede Anlam Testi',
           questions: [
             {
               id: 1,
               question: 'Hangisi bir "amaç-sonuç" cümlesidir?',
               options: [
                 'Yağmur yağdığı için ıslandık.',
-                'Sınavı kazanmak için gece gündüz çalıştı.',
+                'Başarılı olmak için düzenli kitap okuyor.',
                 'Geç kaldığından derse giremedi.',
-                'Hava soğuk olduğu için montunu giydi.'
+                'Hava soğuk olduğundan montunu giydi.'
               ],
               correctAnswer: 1,
-              explanation: '"Sınavı kazanmak amacıyla gece gündüz çalıştı" şeklinde ifade edilebildiği için amaç-sonuçtur.',
-              hint: '"... amacıyla" ifadesini yerine koyarak dene.'
+              explanation: '"Başarılı olmak amacıyla..." şeklinde ifade edilebildiği için amaç-sonuç cümlesidir.',
+              hint: '"... amacıyla" ifadesini yerine koy.'
             }
           ]
         },
         flashcards: [
-          { term: 'Öznel Yargı', definition: 'Kişiden kişiye değişen, kanıtlanamayan beğeni ve düşüncelerdir (Örn: En güzel mevsim ilkbahardır).' },
-          { term: 'Nesnel Yargı', definition: 'Herkes tarafından kabul edilen ve kanıtlanabilir doğrulardır (Örn: Türkiye’nin başkenti Ankara’dır).' }
+          { term: 'Öznel Yargı', definition: 'Kişisel duygu ve beğeni içeren, kanıtlanamayan yargılardır.' },
+          { term: 'Nesnel Yargı', definition: 'Kanıtlanabilen ve herkesçe aynı kabul edilen gerçeklerdir.' }
         ],
         aiStudyPrompts: [
-          'Neden-sonuç ve amaç-sonuç arasındaki farkı anlatan pratik bir ipucu ver.'
-        ]
-      },
-      {
-        id: 'turkce-u3',
-        unitNumber: 3,
-        title: 'Millî Mücadele ve Atatürk (Metin Türleri & Noktalama)',
-        description: 'Metin türleri (hikaye, fabl, masal, şiir, anı, mektup); Noktalama işaretleri (nokta, virgül, noktalı virgül, iki nokta, tırnak, ünlem).',
-        semester: 1,
-        topics: [
-          {
-            title: 'Metin Türleri ve Unsurları',
-            subtopics: ['Hikaye unsurları: Olay, yer, zaman, kişi', 'Fabl (hayvan masalları) ve Masal özellikleri']
-          },
-          {
-            title: 'Noktalama İşaretleri & Yazım Kuralları',
-            subtopics: ['Virgülün görevleri (sıralama, hitap)', 'Büyük harflerin kullanıldığı yerler', 'de/da ve ki bağlacının yazımı']
-          }
-        ],
-        kazanimlar: [
-          'T.5.3.1. Metnin ana fikrini, konusunu ve yardımcı fikirlerini belirler.',
-          'T.5.3.2. Noktalama işaretlerini işlevlerine uygun şekilde kullanır.',
-          'T.5.3.3. Yazım kurallarını (bağlaçlar, soru eki -mi, büyük harfler) doğru uygular.'
-        ],
-        video: {
-          title: '5. Sınıf Türkçe - Noktalama İşaretleri ve Yazım Kuralları',
-          youtubeId: 'dfE_ABwFhyM',
-          duration: '17:00',
-          instructor: 'Hakan Hoca',
-          summary: 'de/da bağlacı nasıl ayrı yazılır? Virgülün en çok karıştırılan yerleri.'
-        },
-        quiz: {
-          title: 'Noktalama ve Yazım Testi',
-          questions: [
-            {
-              id: 1,
-              question: 'Hangisinde "de/da" yazımında bir YANLIŞLIK yapılmıştır?',
-              options: [
-                'Evde kimse yoktu.',
-                'Sen de bizimle gel.',
-                'Kitap ta masanın üzerindeydi.',
-                'Bahçede oynadık.'
-              ],
-              correctAnswer: 2,
-              explanation: 'Bağlaç olan "de/da" asla "te/ta" şeklinde yazılmaz ve ayrı yazılmalıdır: "Kitap da masanın üzerindeydi."',
-              hint: 'Bağlaç olan de/da cümleden çıkarıldığında anlam bozulmaz.'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'Bağlaç Olan de/da', definition: 'Cümleden çıkarıldığında cümlenin anlamı bozulmaz, daima ayrı yazılır ve asla te/ta olmaz.' },
-          { term: 'Ana Fikir', definition: 'Yazarın okuyucuya vermek istediği asıl ders veya temel iletidir.' }
-        ],
-        aiStudyPrompts: [
-          'Bana içinde hem virgül hem iki nokta hem de tırnak işareti geçen örnek bir diyalog paragrafı yaz.'
+          'Duygularımızı anlatan bir metinde neden-sonuç ve amaç-sonuç cümlelerini nasıl ayırt ederiz?'
         ]
       },
       {
         id: 'turkce-u4',
         unitNumber: 4,
-        title: 'Doğa ve Evren (Paragrafta Anlam & Ana Düşünce)',
-        description: 'Paragrafın yapısı (giriş, gelişme, sonuç), ana düşünce ve yardımcı düşünceler, başlık belirleme, çevre ve doğa sevgisi.',
+        title: '4. Tema: Geleneklerimiz',
+        description: 'Atasözleri ve deyimler, hikaye unsurları (olay, yer, zaman, kişi), noktalama işaretleri ve bağlaçların yazımı.',
         semester: 2,
         topics: [
           {
-            title: 'Paragrafta Anlam ve Yapı',
-            subtopics: ['Giriş, gelişme ve sonuç bölümleri', 'Ana fikir (ana düşünce) ve yardımcı fikirler', 'Paragrafa en uygun başlığı bulma']
+            title: 'Atasözleri, Deyimler & Hikaye Unsurları',
+            subtopics: ['Deyim ve atasözlerinin metne katkısı', 'Olay, yer, zaman ve şahıs kadrosu']
           },
           {
-            title: 'Metin İnceleme ve Çıkarım Yapma',
-            subtopics: ['Metne dayalı soruları yanıtlama', 'Örtülü anlam ve yazarın bakış açısı']
+            title: 'Noktalama İşaretleri & Yazım Kuralları',
+            subtopics: ['Virgül, iki nokta, tırnak işareti', 'de/da, ki bağlaçları ve mı/mi soru eki']
           }
         ],
         kazanimlar: [
-          'T.5.4.1. Okuduğu metnin ana fikrini ve yardımcı fikirlerini belirler.',
-          'T.5.4.2. Paragrafın bölümleri arasındaki mantıksal bağı kavrar.',
-          'T.5.4.3. Çevre bilinci ve doğa sevgisini anlatan bir deneme yazar.'
+          'T.5.4.1. Deyim ve atasözlerini anlamına uygun şekilde metinlerde kullanır.',
+          'T.5.4.2. Noktalama işaretlerini ve yazım kurallarını doğru uygular.'
         ],
         video: {
-          title: '5. Sınıf Türkçe - Paragrafta Ana Düşünce ve Başlık Bulma Taktikleri',
-          youtubeId: 'Zix3xIgWdzU',
-          duration: '15:20',
-          instructor: 'Dilek Öğretmen',
-          summary: 'Paragraf sorularını hızlı ve hatasız çözme yöntemleri, ilk ve son cümle taktiği.'
+          title: '5. Sınıf Türkçe Maarif Modeli - 4. Tema: Geleneklerimiz & Noktalama',
+          youtubeId: 'dfE_ABwFhyM',
+          duration: '16:10',
+          instructor: 'Hakan Hoca',
+          summary: 'Atasözleri, hikaye unsurları ve noktalama kuralları.'
         },
         quiz: {
-          title: 'Paragrafta Anlam Testi',
+          title: '4. Tema: Geleneklerimiz & Yazım Testi',
           questions: [
             {
               id: 1,
-              question: 'Bir paragrafta yazarın okuyucuya iletmek istediği en temel mesaj veya öğüt nedir?',
-              options: ['Konu', 'Ana düşünce', 'Başlık', 'Örnekleme'],
-              correctAnswer: 1,
-              explanation: 'Yazarın okuyucuya aktarmak istediği temel düşünceye veya derse ana düşünce (ana fikir) denir.',
-              hint: 'Yazarın asıl vermek istediği mesaj.'
+              question: 'Hangisinde "de/da" yazımında YANLIŞLIK yapılmıştır?',
+              options: ['Evde kimse yoktu.', 'Sen de bizimle gel.', 'Kitap ta masadaydı.', 'Bahçede oynadık.'],
+              correctAnswer: 2,
+              explanation: 'Bağlaç olan "de/da" asla "te/ta" olmaz ve ayrı yazılır: "Kitap da masadaydı."',
+              hint: 'Bağlaç olan de/da ünsüz benzeşmesine uğramaz.'
             }
           ]
         },
         flashcards: [
-          { term: 'Ana Düşünce', definition: 'Yazarın okuyucuya vermek istediği temel mesaj veya asıl iletidir.' },
-          { term: 'Yardımcı Fikir', definition: 'Ana düşünceyi destekleyen, açıklayan ve örneklendiren ikincil fikirlerdir.' }
+          { term: 'Bağlaç Olan de/da', definition: 'Cümleden çıkarıldığında anlam bozulmaz ve daima ayrı yazılır.' },
+          { term: 'Atasözü', definition: 'Ataların uzun deneyimlerinden doğan, öğüt verici kalıplaşmış sözlerdir.' }
         ],
         aiStudyPrompts: [
-          'Bana 5. sınıf seviyesinde doğa sevgisini anlatan 4 cümlelik bir metin yaz ve ana fikrini sor.'
+          'Geleneklerimizle ilgili 3 atasözü ve bu atasözlerinin anlamlarını açıkla.'
         ]
       },
       {
         id: 'turkce-u5',
         unitNumber: 5,
-        title: 'Bilim ve Teknoloji (Söz Sanatları & Deyimler)',
-        description: 'Söz sanatları (benzetme - teşbih, kişileştirme - teşhis), deyimler ve atasözleri, bilgilendirici metin okuryazarlığı.',
+        title: '5. Tema: İletişim ve Sosyal İlişkiler',
+        description: 'Paragrafın yapısı (giriş, gelişme, sonuç), ana düşünce ve yardımcı düşünceler, söz sanatları (benzetme, kişileştirme).',
         semester: 2,
         topics: [
           {
-            title: 'Söz Sanatları',
-            subtopics: ['Benzetme (Teşbih): gibi, sanki, andırıyor', 'Kişileştirme (Teşhis): İnsana ait özelliklerin cansız varlıklara verilmesi']
+            title: 'Paragrafta Anlam ve Ana Düşünce',
+            subtopics: ['Paragrafa başlık bulma ve konu-ana fikir ayrımı', 'Yardımcı düşünceleri belirleme']
           },
           {
-            title: 'Deyimler ve Atasözleri',
-            subtopics: ['Deyimlerin kalıplaşmış yapısı', 'Atasözlerinin öğüt verici ve evrensel niteliği']
+            title: 'Söz Sanatları',
+            subtopics: ['Benzetme (Teşbih) ve Kişileştirme (Teşhis)']
           }
         ],
         kazanimlar: [
-          'T.5.5.1. Metinlerdeki benzetme ve kişileştirme sanatlarını tespit eder.',
-          'T.5.5.2. Deyim ve atasözlerini anlamına uygun şekilde kendi cümlelerinde kullanır.'
+          'T.5.5.1. Okuduğu metnin konusunu, ana fikrini ve yardımcı fikirlerini belirler.',
+          'T.5.5.2. Metinlerdeki benzetme ve kişileştirme söz sanatlarını tespit eder.'
         ],
         video: {
-          title: '5. Sınıf Türkçe - Benzetme ve Kişileştirme Sanatları',
-          youtubeId: 'GoIbFEFHiAc',
-          duration: '14:40',
-          instructor: 'Hakan Hoca',
-          summary: 'Benzetmenin unsurları (benzeyen, benzetilen) ve şiirlerde kişileştirme.'
+          title: '5. Sınıf Türkçe Maarif Modeli - 5. Tema: İletişim & Paragraf Teknikleri',
+          youtubeId: 'Zix3xIgWdzU',
+          duration: '15:20',
+          instructor: 'Dilek Öğretmen',
+          summary: 'Paragrafta ana düşünce bulma ve benzetme-kişileştirme sanatları.'
         },
         quiz: {
-          title: 'Söz Sanatları Testi',
+          title: '5. Tema: Paragraf ve Söz Sanatları Testi',
           questions: [
             {
               id: 1,
-              question: '"Rüzgar neşeyle şarkı söylüyor, ağaçlar kollarını sallıyordu." cümlesinde hangi söz sanatı vardır?',
+              question: '"Rüzgar neşeyle şarkı söylüyor, ağaçlar selam veriyordu." cümlesinde hangi söz sanatı vardır?',
               options: ['Kişileştirme', 'Abartma', 'Karşıtlık', 'Konuşturma'],
               correctAnswer: 0,
-              explanation: 'Rüzgara ve ağaçlara şarkı söyleme ve el sallama gibi insani özellikler verildiği için kişileştirme yapılmıştır.',
-              hint: 'İnsana ait özellik cansız varlığa verilmiş.'
+              explanation: 'İnsana ait şarkı söyleme ve selam verme özellikleri doğadaki varlıklara verilmiştir.',
+              hint: 'İnsan dışı varlığa insani özellik verilmiş.'
             }
           ]
         },
         flashcards: [
-          { term: 'Benzetme (Teşbih)', definition: 'Aralarında ilgi bulunan iki şeyden zayıf olanın güçlü olana benzetilmesidir (Örn: Aslan gibi kuvvetli çocuk).' },
-          { term: 'Kişileştirme (Teşhis)', definition: 'İnsan dışındaki varlıklara insani özelliklerin yüklenmesidir (Örn: Hüzünlü bulutlar ağlıyordu).' }
+          { term: 'Ana Düşünce', definition: 'Yazarın okuyucuya vermek istediği temel mesaj veya asıl derstir.' },
+          { term: 'Kişileştirme', definition: 'İnsan dışındaki varlıklara insana özgü özellikler verilmesidir.' }
         ],
         aiStudyPrompts: [
-          'Bana hem benzetme hem kişileştirme içeren 2 farklı örnek cümle kur.'
+          'Konu ile ana fikir arasındaki farkı tek bir örnekle göster.'
         ]
       },
       {
         id: 'turkce-u6',
         unitNumber: 6,
-        title: 'Sağlık ve Spor (Metin Türleri & Yazım Kuralları)',
-        description: 'Şiirde dize ve kıta, kafiye ve redif, bilgilendirici metin yazma, sayıların ve kısaltmaların yazımı.',
+        title: '6. Tema: Sağlıklı Yaşıyorum',
+        description: 'Bilgilendirici metin okuryazarlığı, şiirde ana duygu, sayıların ve kısaltmaların yazımı.',
         semester: 2,
         topics: [
           {
-            title: 'Şiir İnceleme',
-            subtopics: ['Dize (mısra) ve Dörtlük (kıta)', 'Duygu ve tema belirleme, ses uyumları']
+            title: 'Şiir İnceleme ve Bilgilendirici Metinler',
+            subtopics: ['Dize, dörtlük ve ana duygu (tema)', 'Metin türlerini karşılaştırma']
           },
           {
-            title: 'Yazım Kuralları (Sayılar & Kısaltmalar)',
-            subtopics: ['Sayıların yazılışı (üçer üçer, 15 Mayıs)', 'Büyük harfle yapılan kısaltmalara gelen ekler (TDK’nin, MEB’e)']
+            title: 'Sayıların ve Kısaltmaların Yazımı',
+            subtopics: ['Üleştirme sayıları yazıyla yazılır (üçer)', 'Kısaltmalara gelen ekler (MEB’e, TDK’nin)']
           }
         ],
         kazanimlar: [
-          'T.5.6.1. Şiir okur, ana duygusunu (tema) belirler.',
-          'T.5.6.2. Kısaltmaların ve sayıların yazım kurallarına uygun yazar.'
+          'T.5.6.1. Şiirin ana duygusunu belirler ve bilgilendirici metin yazar.',
+          'T.5.6.2. Sayıların ve kısaltmaların yazım kurallarını doğru uygular.'
         ],
         video: {
-          title: '5. Sınıf Türkçe - Sayıların ve Kısaltmaların Yazımı',
+          title: '5. Sınıf Türkçe Maarif Modeli - 6. Tema: Sağlıklı Yaşıyorum & Yazım',
           youtubeId: 'DhU0BCl_v9Y',
           duration: '13:50',
           instructor: 'Dilek Öğretmen',
-          summary: 'Kısaltmalara ek getirirken açılışına göre mi okunuşuna göre mi ek getirilir?'
+          summary: 'Kısaltmalar, sayılar ve sağlıklı yaşam metinleri incelemesi.'
         },
         quiz: {
-          title: 'Yazım Kuralları Testi',
+          title: '6. Tema: Sağlıklı Yaşıyorum Testi',
           questions: [
             {
               id: 1,
-              question: 'Hangisinin yazımı DOĞRUDUR?',
+              question: 'Aşağıdaki kısaltmalardan hangisinin yazımı DOĞRUDUR?',
               options: ['THY’na', 'MEB’e', 'TDK’ya', 'TBMM’ne'],
               correctAnswer: 1,
-              explanation: 'Büyük harfli kısaltmalarda ek kısaltmanın son harfinin okunuşuna göre gelir: MEB’e doğrudur.',
-              hint: 'Kısaltmanın son harfinin Türkçe okunuşunu düşün.'
+              explanation: 'Büyük harfli kısaltmalarda ek son harfin okunuşuna göre getirilir: MEB’e doğrudur.',
+              hint: 'Kısaltmayı harf harf okuyup eki getir.'
             }
           ]
         },
         flashcards: [
-          { term: 'Kısaltmaların Yazımı', definition: 'Büyük harfle yapılan kısaltmalara getirilen eklerde kısaltmanın son harfinin okunuşu esas alınır (TDK’nin, MEB’e).' },
-          { term: 'Şiirin Teması', definition: 'Şiirde hakim olan temel duygu veya histir (Örn: Yaşama sevinci, vatan sevgisi).' }
+          { term: 'Kısaltmaların Yazımı', definition: 'Ek kısaltmanın son harfinin okunuşuna göre getirilir (TDK’nin, MEB’e).' },
+          { term: 'Üleştirme Sayıları', definition: 'Rakamla değil mutlaka yazıyla yazılır (ikişer, beşer).' }
         ],
         aiStudyPrompts: [
-          '5. sınıf öğrencisine sporun önemini anlatan iki kıtalık neşeli bir şiir yaz.'
+          'Sağlıklı beslenme ve spor konulu 2 kıtalık bir şiir yaz ve ana duygusunu belirt.'
         ]
       }
     ],
@@ -1382,18 +1376,18 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
         id: 'turkce-exam-1',
         title: '5. Sınıf Türkçe 1. Dönem 1. Yazılı Sınavı',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB 1. Senaryo (Metin Anlama ve Açık Uçlu Dil Bilgisi)',
+        scenario: 'MEB 1. Senaryo (1. & 2. Tema Açık Uçlu Metin ve Dil Bilgisi)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
           {
             id: 1,
-            question: 'Verilen metnin konusunu ve ana fikrini yazınız.',
+            question: 'Verilen kısa metinden hareketle: "Arkadaşlık, sadece oyun oynarken değil zor günde de birbirinin elini tutmaktır." cümlesinin vermek istediği ana fikri yazınız.',
             type: 'acik_uclu',
-            correctAnswer: 'Konu: Arkadaşlık ve dürüstlük. Ana fikir: Gerçek dostluk zor zamanlarda dürüst kalabilmektir.',
-            solution: 'Metnin üzerinde durduğu genel durum konu, verilmek istenen ders ise ana fikirdir.',
+            correctAnswer: 'Gerçek arkadaşlık hem sevinçli hem zor zamanlarda dayanışma ve destek göstermektir.',
+            solution: 'Ana fikir, metnin okuyucuya verdiği temel yaşam dersidir.',
             points: 25,
-            kazanimKodu: 'T.5.3.1'
+            kazanimKodu: 'T.5.1.2'
           },
           {
             id: 2,
@@ -1402,23 +1396,69 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
             correctAnswer: 'Kök: Göz (İsim kökü). -lük (Yapım eki), -çü (Yapım eki).',
             solution: 'Göz (kök) -> Gözlük (yeni anlam: yapım eki) -> Gözlükçü (meslek yapan kişi: yapım eki).',
             points: 25,
-            kazanimKodu: 'T.5.1.2'
+            kazanimKodu: 'T.5.2.1'
           },
           {
             id: 3,
             question: '"Ağır" sözcüğünü biri gerçek, diğeri mecaz anlamda olacak şekilde iki farklı cümlede kullanınız.',
             type: 'acik_uclu',
             correctAnswer: 'Gerçek: Bu çanta çok ağırdı, taşımakta zorlandım. Mecaz: Arkadaşının ağır sözleri kalbini çok kırdı.',
-            solution: 'Gerçek anlam fiziksel ağırlık; mecaz anlam ise kırıcı/dokunaklı laftır.',
+            solution: 'Gerçek anlam fiziksel ağırlık; mecaz anlam ise kırıcı/dokunaklı sözdür.',
             points: 25,
             kazanimKodu: 'T.5.1.1'
           },
           {
             id: 4,
-            question: 'İçinde bir amaç-sonuç ilişkisi bulunan özgün bir cümle kurunuz.',
+            question: 'Sözlü iletişimde terim anlamlı sözcüklerin kullanıldığı bir spor veya bilim cümlesi yazıp terim olan kelimeyi işaretleyiniz.',
             type: 'acik_uclu',
-            correctAnswer: 'Kardeşine doğum günü hediyesi almak için harçlıklarını biriktirdi.',
-            solution: 'Hediyeyi almak amacıyla harçlık biriktirme hedefini bildirir.',
+            correctAnswer: 'Örnek: Hakem penaltı noktasını gösterdi. (Terim: penaltı) / Üçgenin iç açıları 180 derecedir. (Terim: üçgen, açı).',
+            solution: 'Terim anlam bir bilim, sanat veya spor dalına özgü özel kavramlardır.',
+            points: 25,
+            kazanimKodu: 'T.5.1.1'
+          }
+        ]
+      },
+      {
+        id: 'turkce-exam-2',
+        title: '5. Sınıf Türkçe 1. Dönem 2. Yazılı Sınavı',
+        term: '1. Dönem 2. Yazılı',
+        scenario: 'MEB 2. Senaryo (1., 2. & 3. Tema Ortak Sınav)',
+        durationMinutes: 40,
+        totalPoints: 100,
+        questions: [
+          {
+            id: 1,
+            question: 'İçinde amaç-sonuç ilişkisi bulunan özgün bir cümle yazınız ve amacını belirtiniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Kardeşine sürpriz yapmak için harçlıklarını biriktirdi. (Amaç: kardeşine sürpriz yapmak).',
+            solution: '"... amacıyla" ifadesi yerleştirilebiliyorsa cümle amaç-sonuç bildirir.',
+            points: 25,
+            kazanimKodu: 'T.5.3.1'
+          },
+          {
+            id: 2,
+            question: 'Aşağıdaki cümlelerden hangisinin öznel, hangisinin nesnel olduğunu gerekçesiyle yazınız:\na) Türkiye’nin en kalabalık şehri İstanbul’dur.\nb) İlkbahar yılın en huzurlu mevsimidir.',
+            type: 'acik_uclu',
+            correctAnswer: 'a) Nesneldir çünkü nüfus verileriyle kanıtlanabilir. b) Özneldir çünkü kişiden kişiye değişen beğeni içerir.',
+            solution: 'Kanıtlanabilen doğrular nesnel, kişisel görüşler özneldir.',
+            points: 25,
+            kazanimKodu: 'T.5.3.2'
+          },
+          {
+            id: 3,
+            question: '"29 ekim 1923 de cumhuriyet ilan edildi." cümlesindeki yazım ve noktalama hatalarını düzelterek yeniden yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: '29 Ekim 1923’te Cumhuriyet ilan edildi.',
+            solution: 'Belirli tarih bildiren ay adları (Ekim) büyük yazılır, 1923’te kesme işareti ve sertleşme uygulanır, Cumhuriyet özel/tarihi olay adı olduğu için büyük harfle başlar.',
+            points: 25,
+            kazanimKodu: 'T.5.2.2'
+          },
+          {
+            id: 4,
+            question: '"Kitapçılar" ve "Kitaplar" kelimelerindeki eklerin türünü (yapım eki / çekim eki) karşılaştırarak açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Kitapçılar: -çı yapım ekidir (yeni meslek anlamı türetir), -lar çekim ekidir. Kitaplar: -lar çoğul çekim ekidir, anlam değişmez.',
+            solution: 'Yapım eki yeni kelime türetir, çekim eki sözcüğün temel anlamını değiştirmez.',
             points: 25,
             kazanimKodu: 'T.5.2.1'
           }
@@ -1440,57 +1480,57 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
       badge: 'bg-amber-600 text-white',
       accent: 'text-amber-600 dark:text-amber-400',
     },
-    description: 'Birlikte Yaşamak; Anadolu ve Mezopotamya Medeniyetleri; Bölgelerimiz ve İklim; Üretim, Dağıtım ve Tüketim; Etkin Vatandaşlık.',
+    description: 'Birlikte Yaşamak, Evimiz Dünya, Ortak Mirasımız, Yaşayan Demokrasimiz, Hayatımızdaki Ekonomi, Teknoloji ve Sosyal Bilimler öğrenme alanları.',
     mebWeeklyHours: 3,
-    totalUnitsCount: 7,
+    totalUnitsCount: 6,
     units: [
       {
         id: 'sos-u1',
         unitNumber: 1,
-        title: 'Birlikte Yaşamak & Haklarımız',
-        description: 'Sosyal rollerimiz, hak ve sorumluluklarımız, çocuk hakları sözleşmesi, sivil toplum kuruluşları ve gruplar.',
+        title: '1. Öğrenme Alanı: Birlikte Yaşamak',
+        description: 'Sosyal gruplar ve rollerimiz, hak ve sorumluluklar, yardımlaşma ve dayanışma, kültürel değerlere saygı.',
         semester: 1,
         topics: [
           {
-            title: 'Rollerimiz ve Haklarımız',
-            subtopics: ['Ailede evlat, okulda öğrenci, takımda kaleci rolü', 'Hak (sahip olduğumuz yetkiler) ve Sorumluluk (üzerimize düşen görevler)']
+            title: 'Rollerimiz, Hak ve Sorumluluklarımız',
+            subtopics: ['Ailede, okulda ve arkadaş çevresinde üstlendiğimiz roller', 'Hak ve sorumlulukların birbirini tamamlaması']
           },
           {
-            title: 'Çocuk Hakları',
-            subtopics: ['BM Çocuk Hakları Sözleşmesi', 'Yaşama, eğitim, sağlık ve oyun oynama hakkı']
+            title: 'Toplumsal Dayanışma & Kültürümüz',
+            subtopics: ['Kültürel özelliklere saygı ve birliktelik', 'Yardımlaşma ve gönüllülük çalışmaları']
           }
         ],
         kazanimlar: [
-          'SB.5.1.1. İçinde bulunduğu gruplardaki rollerini ve bu rollere uygun hak ve sorumluluklarını açıklar.',
-          'SB.5.1.2. Çocuk haklarının önemini ve ihlali durumunda yapılabilecekleri değerlendirir.'
+          'SB.5.1.1. Dahil olduğu gruplar ve bu gruplardaki rollerine göre hak ve sorumluluklarını analiz eder.',
+          'SB.5.1.2. Toplumsal birliktelik ve kültürel değerlere saygı bilinci geliştirir.'
         ],
         video: {
-          title: '5. Sınıf Sosyal Bilgiler - Haklarımız, Sorumluluklarımız ve Çocuk Hakları',
+          title: '5. Sınıf Sosyal Bilgiler Maarif Modeli - 1. Öğrenme Alanı: Birlikte Yaşamak',
           youtubeId: 'GcmB96gr4pc',
           duration: '14:45',
           instructor: 'Kemal Hoca',
-          summary: 'Sosyal katılım, çocuk meclisleri ve rollerin değişimi.'
+          summary: 'Maarif Modeli: Rollerimiz, haklarımız, sorumluluklarımız ve dayanışma.'
         },
         quiz: {
-          title: 'Hak ve Sorumluluk Testi',
+          title: '1. Öğrenme Alanı: Birlikte Yaşamak Testi',
           questions: [
             {
               id: 1,
-              question: 'Hangisi bir "sorumluluk" örneğidir?',
+              question: 'Aşağıdakilerden hangisi bir öğrencinin okul grubundaki "sorumluluk" örneğidir?',
               options: [
-                'Hastalandığımızda doktora gitmek',
-                'Okula gidip eğitim almak',
-                'Odamızı toplu ve temiz tutmak',
-                'Parkta güvenle oyun oynamak'
+                'Okul bahçesinde güvenle oyun oynamak',
+                'Ders araç gereçlerini düzenli hazırlamak',
+                'Sağlık hizmetlerinden yararlanmak',
+                'Kütüphaneden kitap ödünç alma hakkına sahip olmak'
               ],
-              correctAnswer: 2,
-              explanation: 'Odamızı toplamak bizim üzerimize düşen bir ödev/sorumluluktur; diğerleri ise anayasal haklarımızdır.',
-              hint: 'Görev olan seçeneği bul.'
+              correctAnswer: 1,
+              explanation: 'Araç gereçlerini düzenli tutmak sorumluluktur; diğerleri ise sahip olduğumuz haklardır.',
+              hint: 'Üzerimize düşen görevi seç.'
             }
           ]
         },
         flashcards: [
-          { term: 'Rol', definition: 'Bir kimsenin içinde bulunduğu grupta üzerine düşen görev ve konumdur.' },
+          { term: 'Sosyal Rol', definition: 'Bir kimsenin içinde bulunduğu grupta üzerine düşen görev ve konumdur.' },
           { term: 'Sorumluluk', definition: 'Kişinin kendi davranışlarının ve görevlerinin sonuçlarını üstlenmesidir.' }
         ],
         aiStudyPrompts: [
@@ -1500,299 +1540,241 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
       {
         id: 'sos-u2',
         unitNumber: 2,
-        title: 'Tarihe Yolculuk: Anadolu ve Mezopotamya Medeniyetleri',
-        description: 'Anadolu Medeniyetleri (Hititler, Frigler, Lidyalılar, Urartular, İyonlar) ve Mezopotamya Medeniyetleri (Sümerler, Babiller, Asurlar); Tarihî mirasımız.',
+        title: '2. Öğrenme Alanı: Evimiz Dünya',
+        description: 'Yaşadığımız ilin göreceli konumu, doğal ve beşeri çevre özellikleri, afetlere hazırlık ve Türkiye’nin komşuları.',
         semester: 1,
         topics: [
           {
-            title: 'Mezopotamya Medeniyetleri',
-            subtopics: ['Sümerler: Yazının icadı (çivi yazısı), Ziggurat tapınakları, tekerlek', 'Babiller: Hammurabi Kanunları, Asma Bahçeleri', 'Asurlar: İlk kütüphane (Ninova), Anadolu’ya yazıyı getiren tüccarlar']
+            title: 'Göreceli Konum ve Doğal-Beşeri Çevre',
+            subtopics: ['Yaşadığımız ilin coğrafi konumu ve fiziki harita renkleri', 'Doğal unsurlar ve beşeri yapılar']
           },
           {
-            title: 'Anadolu Medeniyetleri',
-            subtopics: ['Hititler: Başkent Hattuşa, Pankuş meclisi, ilk yazılı antlaşma Kadeş', 'Frigler: Başkent Gordion, Tarım koruma yasaları, Fibula çengelli iğne', 'Lidyalılar: Parayı icat edenler, Kral Yolu', 'Urartular: Başkent Tuşpa (Van), Şamran su kanalları, taş işçiliği', 'İyonlar: Efes, Milet, özgür düşünce, bilim insanları (Tales, Pisagor)']
+            title: 'Doğal Afetler ve Komşularımız',
+            subtopics: ['Deprem, sel, heyelan afetlerinden korunma bilinci', 'Türkiye’nin kara sınır komşuları']
           }
         ],
         kazanimlar: [
-          'SB.5.2.1. Anadolu ve Mezopotamya medeniyetlerinin insanlık tarihine katkılarını açıklar.',
-          'SB.5.2.2. Çevresindeki doğal varlıklar ile tarihî mekân ve nesneleri tanır ve koruma bilinci geliştirir.'
+          'SB.5.2.1. Yaşadığı ilin göreceli konumunu ve doğal/beşeri çevre özelliklerini açıklar.',
+          'SB.5.2.2. Yaşadığı çevrede görülebilecek afetlere karşı alınabilecek önlemleri belirler.'
         ],
         video: {
-          title: '5. Sınıf Sosyal - Anadolu ve Mezopotamya Medeniyetleri Kodlama Tekniği',
-          youtubeId: 'QZTi2mBcsmw',
-          duration: '18:30',
+          title: '5. Sınıf Sosyal Bilgiler Maarif Modeli - 2. Öğrenme Alanı: Evimiz Dünya',
+          youtubeId: 'sfiZkMB6qg8',
+          duration: '16:15',
           instructor: 'Kemal Hoca',
-          summary: 'Hititler, Lidyalılar ve Sümerlerin en kritik buluşlarını hafıza çivileriyle ezberleme.'
+          summary: 'Göreceli konum, harita renkleri ve afet bilinci.'
         },
         quiz: {
-          title: 'İlk Çağ Medeniyetleri Testi',
+          title: '2. Öğrenme Alanı: Evimiz Dünya Testi',
           questions: [
             {
               id: 1,
-              question: 'Ticareti kolaylaştırmak amacıyla parayı icat eden ve Sardes’ten başlayan ünlü "Kral Yolu"nu yapan Anadolu uygarlığı hangisidir?',
-              options: ['Hititler', 'Frigler', 'Lidyalılar', 'Urartular'],
-              correctAnswer: 2,
-              explanation: 'Lidyalılar takas usulüne son verip parayı icat etmiş ve zengin bir ticaret devleti olmuşlardır.',
-              hint: 'Parayı kim buldu?'
-            },
-            {
-              id: 2,
-              question: 'Çivi yazısını icat ederek tarihi çağları başlatan ve Ziggurat adı verilen çok katlı tapınaklar inşa eden Mezopotamya uygarlığı hangisidir?',
-              options: ['Babiller', 'Sümerler', 'Asurlar', 'İyonlar'],
+              question: 'Fiziki bir haritada kahverengi renk tonlarının koyulaşması neyi ifade eder?',
+              options: ['Orman yoğunluğunu', 'Yükseltinin (dağların) arttığını', 'Nüfus yoğunluğunu', 'Yağış miktarını'],
               correctAnswer: 1,
-              explanation: 'Sümerler M.Ö. 3200 civarında çivi yazısını bulmuş ve Zigguratların üst katını rasathane (gözlemevi) olarak kullanmışlardır.',
-              hint: 'Yazıyı icat eden medeniyet.'
+              explanation: 'Fiziki haritada renkler deniz seviyesinden yükseltiyi gösterir; koyu kahverengi en yüksek dağlık alanlardır.',
+              hint: 'Fiziki haritada renkler yükseltiyi gösterir.'
             }
           ]
         },
         flashcards: [
-          { term: 'Ziggurat', definition: 'Sümerler tarafından yapılan; alt katı depo, orta katı okul ve ibadethane, en üst katı ise gözlemevi olarak kullanılan çok katlı tapınaktır.' },
-          { term: 'Kadeş Antlaşması', definition: 'Hititler ile Mısırlılar arasında imzalanan tarihin bilinen ilk yazılı barış antlaşmasıdır.' },
-          { term: 'Fibula', definition: 'Frigler tarafından yapılan ve günümüzdeki çengelli iğnenin atası sayılan madeni takıdır.' }
+          { term: 'Göreceli Konum', definition: 'Bir yerin kıtalara, denizlere, boğazlara, dağlara ve komşu ülkelere göre bulunduğu konumdur.' },
+          { term: 'Afet Bilinci', definition: 'Deprem, sel ve heyelan öncesinde hazırlıklı olma ve doğru davranışları bilmektir.' }
         ],
         aiStudyPrompts: [
-          'Anadolu medeniyetlerini (Hitit, Frig, Lidya, Urartu, İyon) akılda tutmak için eğlenceli bir şifreleme hikayesi anlat.'
+          'Yaşadığın şehrin göreceli konumunu 3 cümleyle tarif et.'
         ]
       },
       {
         id: 'sos-u3',
         unitNumber: 3,
-        title: 'Evimiz Dünya: Doğal Varlıklarımız, Tarihî Eserler ve Harita',
-        description: 'Doğal varlıklar (Peri Bacaları, Pamukkale), tarihî mekanlar ve yapıtlar, harita unsurları (ölçek, lejant), iklim türleri ve bitki örtüsü.',
+        title: '3. Öğrenme Alanı: Ortak Mirasımız',
+        description: 'Anadolu ve Mezopotamya medeniyetleri (Sümer, Hitit, Frig, Lidya, İyon, Urartu), somut ve somut olmayan ortak kültürel mirasımız.',
         semester: 1,
         topics: [
           {
-            title: 'Doğal Varlıklar ve Tarihî Zenginliklerimiz',
-            subtopics: ['Doğal varlık (insan eli değmeden oluşan: şelale, göl, traverten)', 'Tarihî eser, nesne ve mekân farkı (saray, cami, kılıç, antik kent)']
+            title: 'Anadolu ve Mezopotamya Medeniyetleri',
+            subtopics: ['Sümerler (çivi yazısı, tekerlek, Ziggurat)', 'Hititler (Hattuşa, Kadeş Antlaşması), Frigler (tarım yasaları), Lidyalılar (para), İyonlar (bilim), Urartular (su kanalları)']
           },
           {
-            title: 'Harita Bilgisi ve İklimlerimiz',
-            subtopics: ['Fiziki harita renkleri (Yeşil: alçak yerler, Kahverengi: yüksek dağlar)', 'Karadeniz, Akdeniz ve Karasal iklim özellikleri ve bitki örtüleri']
+            title: 'Somut & Somut Olmayan Kültürel Miras',
+            subtopics: ['UNESCO miras alanlarımız (Göbeklitepe, Efes, Hattuşa, Divriği Ulu Camii)', 'Ebru sanatı, halk oyunları, Karagöz-Hacivat']
           }
         ],
         kazanimlar: [
-          'SB.5.3.1. Ülkemizin çeşitli yerlerindeki doğal varlıklar ile tarihî mekânları ayırt eder.',
-          'SB.5.3.2. Harita üzerindeki temel sembolleri ve renkleri doğru yorumlar.',
-          'SB.5.3.3. Türkiye’de görülen iklim tiplerinin insan yaşamına etkilerini analiz eder.'
+          'SB.5.3.1. Anadolu ve Mezopotamya medeniyetlerinin insanlık mirasına katkılarını karşılaştırır.',
+          'SB.5.3.2. Yaşadığı çevredeki ve ülkemizdeki ortak kültürel mirası koruma bilinci geliştirir.'
         ],
         video: {
-          title: '5. Sınıf Sosyal - Doğal Varlıklar, Tarihî Mekanlar ve Harita Renkleri',
-          youtubeId: 'sfiZkMB6qg8',
-          duration: '16:15',
+          title: '5. Sınıf Sosyal Bilgiler Maarif Modeli - 3. Öğrenme Alanı: Ortak Mirasımız',
+          youtubeId: 'QZTi2mBcsmw',
+          duration: '18:30',
           instructor: 'Kemal Hoca',
-          summary: 'Fiziki haritadaki renkler yükseltiyi gösterir; ormanları veya çölleri değil! Şifreler ve örnekler.'
+          summary: 'Mezopotamya-Anadolu medeniyetleri ve ortak miras eserlerimiz.'
         },
         quiz: {
-          title: 'Doğal Varlıklar ve İklim Testi',
+          title: '3. Öğrenme Alanı: Ortak Mirasımız Testi',
           questions: [
             {
               id: 1,
-              question: 'Fiziki bir haritada "kahverengi" renk neyi gösterir?',
-              options: ['Ormanlık alanları', 'Yüksek dağlık bölgeleri', 'Verimli tarım arazilerini', 'Kurak çölleri'],
-              correctAnswer: 1,
-              explanation: 'Fiziki haritada renkler bitki örtüsünü değil, sadece deniz seviyesine göre yükseltiyi gösterir. Kahverengi yüksek yerleri (dağları) temsil eder.',
-              hint: 'Fiziki haritada renkler yükseltiyi belirtir.'
+              question: 'Tarihte parayı icat ederek takas ekonomisine son veren Anadolu uygarlığı hangisidir?',
+              options: ['Hititler', 'Frigler', 'Lidyalılar', 'Urartular'],
+              correctAnswer: 2,
+              explanation: 'Lidyalılar parayı icat etmiş ve Sardes’ten başlayan Kral Yolu’nu kullanmışlardır.',
+              hint: 'Parayı bulan Anadolu uygarlığı.'
             }
           ]
         },
         flashcards: [
-          { term: 'Fiziki Harita Renkleri', definition: 'Yalnızca yükselti basamaklarını gösterir: Yeşil (0-500m), Sarı (500-1000m), Kahverengi (1000m üzeri dağlar).' },
-          { term: 'Doğal Varlık', definition: 'Doğada insan eli değmeden, kendiliğinden oluşmuş yeryüzü şekilleridir (Pamukkale travertenleri, Manavgat şelalesi).' }
+          { term: 'Ziggurat', definition: 'Sümerlerin alt katını depo, orta katını okul-tapınak, üst katını gözlemevi olarak kullandıkları yapıdır.' },
+          { term: 'Ortak Miras', definition: 'Tüm insanlığa ait olup korunması gereken tarihî eser, doğal güzellik ve kültürel değerlerdir.' }
         ],
         aiStudyPrompts: [
-          'Fiziki haritada yeşil ve kahverengi renklerin neden orman ya da toprak demek olmadığını açıklayan kısa bir diyalog yaz.'
+          'Anadolu ve Mezopotamya medeniyetlerinin en önemli 1’er icadını özetle.'
         ]
       },
       {
         id: 'sos-u4',
         unitNumber: 4,
-        title: 'Yaşayan Demokrasimiz ve Vatandaşlık (Etkin Vatandaşlık)',
-        description: 'Çocuk Haklarına Dair Sözleşme, sivil toplum kuruluşları (STK), merkezi ve yerel yönetim organları (Valilik, Kaymakamlık, Belediye, Muhtarlık).',
+        title: '4. Öğrenme Alanı: Yaşayan Demokrasimiz',
+        description: 'Demokrasi ve cumhuriyet ilkeleri, etkin vatandaşlık, temel hak ve özgürlükler, merkezi ve yerel yönetimler (Vali, Kaymakam, Belediye, Muhtar).',
         semester: 2,
         topics: [
           {
-            title: 'Çocuk Hakları ve Katılım',
-            subtopics: ['Yaşama, eğitim, sağlık ve korunma hakları', 'Görüşlerini serbestçe ifade etme ve dinlenme hakkı']
+            title: 'Demokrasi Kültürü ve Etkin Vatandaşlık',
+            subtopics: ['Eşitlik, özgürlük, katılım ve çoğulculuk ilkeleri', 'Çocuk hakları ve toplumsal katılım']
           },
           {
-            title: 'Yönetim Birimlerimiz & Sivil Toplum',
-            subtopics: ['Merkezi yönetim: Bakanlıklar, Valilik (il), Kaymakamlık (ilçe)', 'Yerel yönetim: Belediye Başkanı, Muhtar', 'STK’lar: Kızılay, Yeşilay, TEMA']
+            title: 'Yönetim Birimlerimiz ve STK’lar',
+            subtopics: ['Vali, Kaymakam, Belediye Başkanı ve Muhtarın görevleri', 'TEMA, Kızılay, Yeşilay gibi sivil toplum kuruluşları']
           }
         ],
         kazanimlar: [
-          'SB.5.4.1. Çocuk haklarının kullanımına ve ihlallerine yönelik örnekleri inceler.',
-          'SB.5.4.2. Yaşadığı yerdeki merkezi ve yerel yönetim birimlerinin görevlerini açıklar.'
+          'SB.5.4.1. Demokrasinin temel ilkelerini cumhuriyet yönetimi ve etkin vatandaşlıkla ilişkilendirir.',
+          'SB.5.4.2. Yerel ve merkezi yönetim birimlerinin vatandaşa sunduğu hizmetleri açıklar.'
         ],
         video: {
-          title: '5. Sınıf Sosyal - Çocuk Hakları ve Yerel Yönetimler',
+          title: '5. Sınıf Sosyal Bilgiler Maarif Modeli - 4. Öğrenme Alanı: Yaşayan Demokrasimiz',
           youtubeId: 'P9rYcaZJoxM',
           duration: '14:20',
           instructor: 'Kemal Hoca',
-          summary: 'Vali ile Belediye Başkanı arasındaki farklar ve TEMA, Kızılay gibi STK’ların çalışma alanları.'
+          summary: 'Demokrasinin temel nitelikleri ve yönetim birimlerimiz.'
         },
         quiz: {
-          title: 'Etkin Vatandaşlık Testi',
+          title: '4. Öğrenme Alanı: Yaşayan Demokrasimiz Testi',
           questions: [
             {
               id: 1,
-              question: 'İlçede devleti temsil eden ve ilçenin en yetkili mülki idare amiri kimdir?',
+              question: 'İlçede devleti temsil eden en yetkili mülki idare amiri kimdir?',
               options: ['Vali', 'Belediye Başkanı', 'Kaymakam', 'Muhtar'],
               correctAnswer: 2,
-              explanation: 'İlde en yetkili yönetici Vali, ilçede ise Kaymakamdır.',
-              hint: 'İlçe düzeyindeki mülki amir.'
+              explanation: 'İlde Vali, ilçede ise Kaymakam devleti temsil eden en yetkili yöneticidir.',
+              hint: 'İlçe yöneticisi.'
             }
           ]
         },
         flashcards: [
-          { term: 'Vali', definition: 'İçişleri Bakanlığı tarafından ilin başına atanan en yetkili mülki amirdir.' },
-          { term: 'STK (Sivil Toplum Kuruluşu)', definition: 'Gönüllülük esasına dayalı, toplumsal sorunlara çözüm üretmek için çalışan resmi olmayan dernek ve vakıflardır (TEMA, Kızılay).' }
+          { term: 'Etkin Vatandaş', definition: 'Hak ve sorumluluklarını bilen, kurallara uyan, toplumsal sorunlara duyarlı bireydir.' },
+          { term: 'STK', definition: 'Gönüllülük esasına dayalı toplumsal fayda üreten sivil toplum kuruluşlarıdır.' }
         ],
         aiStudyPrompts: [
-          'Vali ve Belediye Başkanı arasındaki 3 temel farkı bir 5. sınıf öğrencisine özetle.'
+          'Okul meclisi seçimlerinin demokrasimizle ne ilgisi olduğunu açıkla.'
         ]
       },
       {
         id: 'sos-u5',
         unitNumber: 5,
-        title: 'Üretim, Dağıtım ve Tüketim (Ekonomik Faaliyetler)',
-        description: 'Bölgelerimizin coğrafi özelliklerine göre ekonomik faaliyetler (tarım, hayvancılık, sanayi, turizm, ticaret), bilinçli tüketici ve bütçe.',
+        title: '5. Öğrenme Alanı: Hayatımızdaki Ekonomi',
+        description: 'Kaynakların verimli kullanımı, aile ve kişisel bütçe planlaması, bilinçli tüketici hakları ve ekonomik faaliyetler.',
         semester: 2,
         topics: [
           {
-            title: 'Bölgelerimiz ve Ekonomik Faaliyetler',
-            subtopics: ['İç Anadolu’da tahıl tarımı ve küçükbaş hayvancılık', 'Doğu Anadolu’da büyükbaş hayvancılık', 'Akdeniz ve Ege’de seracılık ve turizm', 'Marmara’da sanayi, ticaret ve ulaşım']
+            title: 'Kaynakların Verimli Kullanımı & Bütçe',
+            subtopics: ['İhtiyaç ve istek önceliklendirmesi', 'Gelir-gider dengesi ve tasarruf']
           },
           {
-            title: 'Bilinçli Tüketici ve Aile Bütçesi',
-            subtopics: ['İhtiyaç ve istek ayrımı', 'Gelir-gider dengesi, TSE damgası, garanti belgesi ve fatura alma']
+            title: 'Üretim-Dağıtım-Tüketim & Bilinçli Tüketici',
+            subtopics: ['Coğrafi özelliklere göre tarım, hayvancılık, sanayi, turizm', 'TSE damgası, garanti belgesi, fiş/fatura']
           }
         ],
         kazanimlar: [
-          'SB.5.5.1. Yaşadığı çevredeki ekonomik faaliyetlerin coğrafi özelliklerle ilişkisini kurar.',
-          'SB.5.5.2. Bilinçli bir tüketici olarak haklarını korur ve bütçe planlaması yapar.'
+          'SB.5.5.1. Kaynakları verimli kullanma ve bütçe oluşturma becerisi geliştirir.',
+          'SB.5.5.2. Yaşadığı çevredeki ekonomik faaliyetleri ve bilinçli tüketici haklarını değerlendirir.'
         ],
         video: {
-          title: '5. Sınıf Sosyal - Ekonomik Faaliyetler ve Bilinçli Tüketici',
+          title: '5. Sınıf Sosyal Bilgiler Maarif Modeli - 5. Öğrenme Alanı: Hayatımızdaki Ekonomi',
           youtubeId: 'Tzl_6CwF5gE',
           duration: '15:40',
           instructor: 'Kemal Hoca',
-          summary: 'Bölgelere göre ekonomik harita ve alışverişte dikkat edilmesi gereken 5 kural.'
+          summary: 'İhtiyaç-istek dengesi, bütçe ve tüketici hakları.'
         },
         quiz: {
-          title: 'Ekonomi ve Bütçe Testi',
+          title: '5. Öğrenme Alanı: Ekonomi Testi',
           questions: [
             {
               id: 1,
-              question: 'Satın alınan bir ürünün Türk standartlarına uygun ve kaliteli olduğunu gösteren resmi işaret hangisidir?',
+              question: 'Ürünün Türk standartlarına uygun üretildiğini gösteren resmi kalite işareti hangisidir?',
               options: ['CE', 'TSE', 'Barkod', 'ISO'],
               correctAnswer: 1,
-              explanation: 'TSE (Türk Standardları Enstitüsü) damgası ürünün belirlenen standartlara uygun üretildiğini belgeler.',
+              explanation: 'TSE (Türk Standardları Enstitüsü) damgası kalite ve standart güvencesidir.',
               hint: 'Türk Standardları Enstitüsü kısaltması.'
             }
           ]
         },
         flashcards: [
-          { term: 'Bilinçli Tüketici', definition: 'Alışveriş yaparken öncelikle ihtiyaçlarını gözeten, son kullanma tarihine bakan, fiş/fatura alan ve haklarını bilen kişidir.' },
-          { term: 'Bütçe', definition: 'Gelecekteki belirli bir dönem için gelir ve giderlerin tahmin edilerek dengelenmesi planıdır.' }
+          { term: 'Bütçe', definition: 'Belirli bir dönemdeki gelir ve giderleri dengeleyen mali plandır.' },
+          { term: 'Bilinçli Tüketici', definition: 'İhtiyaca göre alışveriş yapan, son kullanma tarihine bakan ve fiş/fatura alan tüketicidir.' }
         ],
         aiStudyPrompts: [
-          'Bir 5. sınıf öğrencisinin haftalık harçlığıyla yapabileceği örnek bir gelir-gider bütçesi tablosu hazırla.'
+          'Haftalık harçlığını yönetmek isteyen 5. sınıf öğrencisi için 4 maddelik bütçe rehberi hazırla.'
         ]
       },
       {
         id: 'sos-u6',
         unitNumber: 6,
-        title: 'Bilim, Teknoloji ve Toplum',
-        description: 'Teknolojinin hayatımıza olumlu ve olumsuz etkileri, internette doğru bilgiye ulaşma, telif hakkı ve patent, bilim insanlarının ortak özellikleri.',
+        title: '6. Öğrenme Alanı: Teknoloji ve Sosyal Bilimler',
+        description: 'Teknolojik gelişmelerin toplumsal yaşama etkisi, doğru ve güvenilir bilgiye erişim, telif hakkı, patent ve bilimsel etik.',
         semester: 2,
         topics: [
           {
-            title: 'Teknolojinin Sosyalleşmeye Etkisi & Medya Okuryazarlığı',
-            subtopics: ['Yüz yüze iletişimin azalması, sanal bağımlılık riski', 'Güvenilir internet kaynakları (.edu, .gov uzantıları) ve bilgi teyidi']
+            title: 'Teknoloji, Toplum ve Medya Okuryazarlığı',
+            subtopics: ['Teknolojinin aile ve iletişim hayatına etkileri', 'Güvenilir kaynaklar (.edu, .gov) ve bilgi doğrulama']
           },
           {
-            title: 'Bilimsel Etik, Telif ve Patent',
-            subtopics: ['Kaynakça gösterme zorunluluğu', 'Buluş yapanın haklarını koruyan patent belgesi', 'Bilim insanlarının meraklı, sorgulayıcı ve kararlı yapısı']
+            title: 'Telif, Patent ve Bilimsel Etik',
+            subtopics: ['Kaynakça gösterme ve intihalden kaçınma', 'Telif hakkı ve buluş patenti']
           }
         ],
         kazanimlar: [
-          'SB.5.6.1. Teknolojik ürünlerin toplumsal ilişkilere ve günlük yaşama etkilerini tartışır.',
-          'SB.5.6.2. Bilimsel ve akademik çalışmalarda etik kurallara ve telif haklarına uyar.'
+          'SB.5.6.1. Teknolojik gelişmelerin toplum ve sosyal ilişkiler üzerindeki etkilerini yorumlar.',
+          'SB.5.6.2. Bilimsel araştırmalarda telif, patent ve kaynakça etik kurallarını uygular.'
         ],
         video: {
-          title: '5. Sınıf Sosyal - Bilim, Telif Hakkı ve İnternette Doğru Bilgi',
+          title: '5. Sınıf Sosyal Bilgiler Maarif Modeli - 6. Öğrenme Alanı: Teknoloji ve Sosyal Bilimler',
           youtubeId: 'GLXzZM7QJ8Y',
           duration: '14:50',
           instructor: 'Kemal Hoca',
-          summary: 'Patent nedir? Ödev yaparken intihal (aşırma) yapmamak için kaynakça nasıl yazılır?'
+          summary: 'Dijital medya okuryazarlığı, telif hakları ve bilimsel etik.'
         },
         quiz: {
-          title: 'Bilim ve Teknoloji Testi',
+          title: '6. Öğrenme Alanı: Teknoloji ve Sosyal Bilimler Testi',
           questions: [
             {
               id: 1,
-              question: 'Bir buluşun sahibine, o buluşu üretme ve satma hakkını belirli bir süre için veren resmi belgeye ne ad verilir?',
-              options: ['Ruhsat', 'Patent', 'Telif Sözleşmesi', 'Sertifika'],
+              question: 'Bir icat sahibine buluşunu üretme ve koruma hakkı veren resmi belge hangisidir?',
+              options: ['Ruhsat', 'Patent', 'Sertifika', 'Fatura'],
               correctAnswer: 1,
-              explanation: 'Buluş sahibinin haklarını tescilleyen resmi belgeye patent denir.',
-              hint: 'İcatların korunması için alınan belge.'
+              explanation: 'Buluş sahibinin haklarını koruyan resmi belgeye patent denir.',
+              hint: 'İcatların tescil belgesi.'
             }
           ]
         },
         flashcards: [
-          { term: 'Patent', definition: 'Bir buluşun veya icadın kullanım hakkının belirli bir süre sadece mucide ait olduğunu kanıtlayan resmi tescil belgesidir.' },
-          { term: 'Telif Hakkı', definition: 'Bir fikir veya sanat eserini meydana getiren kişinin o eser üzerindeki yasal haklarıdır (© sembolü ile gösterilir).' }
+          { term: 'Patent', definition: 'Bir buluşun belirli süre yalnızca mucidine ait olduğunu gösteren resmi tescil belgesidir.' },
+          { term: 'Telif Hakkı', definition: 'Kitap, müzik, yazılım gibi fikir ve sanat eserlerini üreten kişinin yasal hakkıdır.' }
         ],
         aiStudyPrompts: [
-          'Bilim insanlarının sahip olduğu en belirgin 4 kişisel özelliği 5. sınıf öğrencisine açıkla.'
-        ]
-      },
-      {
-        id: 'sos-u7',
-        unitNumber: 7,
-        title: 'Küresel Bağlantılar: Komşularımız ve Dünya Kültürleri',
-        description: 'Türkiye’nin sınır komşuları (Yunanistan, Bulgaristan, Gürcistan, Ermenistan, Nahçıvan/Azerbaycan, İran, Irak, Suriye), dış ticaret (ihracat-ithalat), Türk Cumhuriyetleri.',
-        semester: 2,
-        topics: [
-          {
-            title: 'Sınır Komşularımız ve Sınır Kapıları',
-            subtopics: ['Batı komşularımız: Yunanistan (İpsala), Bulgaristan (Kapıkule)', 'Doğu ve Güney komşularımız: Gürcistan (Sarp), Nahçıvan (Dilucu), İran (Gürbulak), Suriye (Öncüpınar)']
-          },
-          {
-            title: 'Dış Ticaret ve Türk Dünyası',
-            subtopics: ['İhracat (dış satım) ve İthalat (dış alım) dengesi', 'Kardeş Türk Cumhuriyetleri (Azerbaycan, Kazakistan, Özbekistan, Türkmenistan, Kırgızistan)']
-          }
-        ],
-        kazanimlar: [
-          'SB.5.7.1. Türkiye’nin komşuları ile olan ekonomik ve kültürel ilişkilerini kavrar.',
-          'SB.5.7.2. Türk Cumhuriyetleri ve akraba topluluklarla olan ortak kültürel bağları açıklar.'
-        ],
-        video: {
-          title: '5. Sınıf Sosyal - Sınır Komşularımız ve İhracat-İthalat',
-          youtubeId: 'ufA3AIAiaWs',
-          duration: '16:00',
-          instructor: 'Kemal Hoca',
-          summary: 'Türkiye’nin sınır kapıları hafıza haritası ve dış ticaret kavramları.'
-        },
-        quiz: {
-          title: 'Küresel Bağlantılar Testi',
-          questions: [
-            {
-              id: 1,
-              question: 'Bir ülkenin başka bir ülkeye kendi ürettiği malları satmasına ne ad verilir?',
-              options: ['İthalat (Dış alım)', 'İhracat (Dış satım)', 'Gümrük', 'Enflasyon'],
-              correctAnswer: 1,
-              explanation: 'İçeriden dışarıya satmaya ihracat (dış satım), dışarıdan satın almaya ise ithalat denir.',
-              hint: 'Dışa satmak (İhraç etmek).'
-            }
-          ]
-        },
-        flashcards: [
-          { term: 'İhracat', definition: 'Bir ülkenin ürettiği ürünleri yabancı ülkelere satmasıdır (Dış satım).' },
-          { term: 'İthalat', definition: 'Bir ülkenin kendi ülkesinde bulunmayan veya yetersiz olan malları başka ülkelerden satın almasıdır (Dış alım).' }
-        ],
-        aiStudyPrompts: [
-          'Türkiye’nin en işlek sınır kapısı olan Kapıkule’nin hangi ülkeyle sınırımızda olduğunu ve önemini açıkla.'
+          'İnternetten ödev araştırırken bir bilginin doğru olup olmadığını nasıl kontrol ederiz?'
         ]
       }
     ],
@@ -1801,27 +1783,91 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
         id: 'sos-exam-1',
         title: '5. Sınıf Sosyal Bilgiler 1. Dönem 1. Yazılı Sınavı',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB 1. Senaryo (Uygarlıklar ve Haklarımız)',
+        scenario: 'MEB 1. Senaryo (1. & 2. Öğrenme Alanı Açık Uçlu Sorular)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
           {
             id: 1,
-            question: 'Sümerlerin insanlık uygarlığına kazandırdığı en önemli 2 icadı ve bunların önemini yazınız.',
+            question: 'İçinde bulunduğunuz iki farklı grubu (örneğin aile ve okul) yazarak bu gruplardaki rollerinizi ve birer sorumluluğunuzu belirtiniz.',
             type: 'acik_uclu',
-            correctAnswer: '1. Çivi yazısı (Tarihi çağları başlattı). 2. Tekerlek (Ulaşımı ve taşımacılığı geliştirdi).',
-            solution: 'Yazı bilginin nesilden nesile aktarılmasını sağladı; tekerlek ise ticareti hızlandırdı.',
+            correctAnswer: 'Aile grubu: Rolüm çocuk/kardeş, sorumluluğum odamı düzenli tutmak. Okul grubu: Rolüm öğrenci, sorumluluğum derslere hazırlıklı gelmek.',
+            solution: 'Farklı gruplarda farklı roller üstleniriz ve her rol beraberinde hak ve sorumluluk getirir.',
+            points: 25,
+            kazanimKodu: 'SB.5.1.1'
+          },
+          {
+            id: 2,
+            question: 'Yaşadığımız ilin göreceli konumunu tanımlarken hangi coğrafi veya beşeri unsurlardan yararlanırız? İki örnek yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Denizlere, komşu illere, dağlara, ulaşım yollarına veya önemli boğazlara göre konumu belirtilir.',
+            solution: 'Göreceli konum bir yerin çevresindeki önemli yeryüzü şekillerine ve merkezlere göre konumudur.',
             points: 25,
             kazanimKodu: 'SB.5.2.1'
           },
           {
-            id: 2,
-            question: 'Friglerin tarım ve hayvancılığı korumak için çok sert kanunlar yapmasının temel sebebi nedir?',
+            id: 3,
+            question: 'Doğal afetlerden deprem anında evde güvenli davranış biçimi olarak hangi hareket uygulanmalıdır? Kısaca açıklayınız.',
             type: 'acik_uclu',
-            correctAnswer: 'Çünkü Friglerin en temel geçim kaynağı tarım ve hayvancılıktır. Öküz öldüren veya saban kıran kişiye ölüm cezası verilirdi.',
-            solution: 'Coğrafi koşulları gereği temel ekonomi tarıma dayalı olduğu için koruyucu sert yasalar yapmışlardır.',
+            correctAnswer: 'Çök - Kapan - Tutun hareketi uygulanmalıdır. Sağlam bir eşyanın yanında diz çöküp baş ve ense korunmalıdır.',
+            solution: 'Paniğe kapılmadan merdiven ve asansörden uzak durulmalı, Çök-Kapan-Tutun pozisyonu alınmalıdır.',
+            points: 25,
+            kazanimKodu: 'SB.5.2.2'
+          },
+          {
+            id: 4,
+            question: 'Fiziki haritada yeşil, sarı ve kahverengi renklerin neyi temsil ettiğini açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Yeşil 0-500 m alçak ovaları, sarı 500-1000 m orta yükseklikteki platoları, kahverengi 1000 m üzeri yüksek dağları gösterir.',
+            solution: 'Fiziki haritalarda renkler bitki örtüsünü değil yükselti basamaklarını ifade eder.',
             points: 25,
             kazanimKodu: 'SB.5.2.1'
+          }
+        ]
+      },
+      {
+        id: 'sos-exam-2',
+        title: '5. Sınıf Sosyal Bilgiler 1. Dönem 2. Yazılı Sınavı',
+        term: '1. Dönem 2. Yazılı',
+        scenario: 'MEB 2. Senaryo (1., 2. & 3. Öğrenme Alanı Ortak Sınav)',
+        durationMinutes: 40,
+        totalPoints: 100,
+        questions: [
+          {
+            id: 1,
+            question: 'Sümerlerin insanlık uygarlığına kazandırdığı en önemli 2 icadı ve bunların tarihsel önemini yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: '1. Çivi yazısı (Tarihi çağları başlattı). 2. Tekerlek (Ulaşımı ve ticareti hızlandırdı).',
+            solution: 'Yazı bilginin kalıcı aktarılmasını sağlamış, tekerlek taşımacılıkta devrim yaratmıştır.',
+            points: 25,
+            kazanimKodu: 'SB.5.3.1'
+          },
+          {
+            id: 2,
+            question: 'Friglerin tarım ve hayvancılığı korumak için çok sert yasalar koymasının temel sebebi nedir?',
+            type: 'acik_uclu',
+            correctAnswer: 'Friglerin en temel geçim kaynağı tarım olduğu için öküz öldüren veya saban kırana ağır cezalar verilmiştir.',
+            solution: 'Ekonomileri tarıma dayalı olduğundan üretim araçlarını yasalarla güvence altına almışlardır.',
+            points: 25,
+            kazanimKodu: 'SB.5.3.1'
+          },
+          {
+            id: 3,
+            question: 'Somut kültürel miras ile somut olmayan kültürel mirasa ülkemizden birer örnek veriniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Somut miras: Göbeklitepe / Efes Antik Kenti / Topkapı Sarayı. Somut olmayan miras: Ebru sanatı / Türk kahvesi geleneği / Karagöz-Hacivat.',
+            solution: 'Elle tutulabilen tarihi yapılar somut, gelenek ve sanatlar somut olmayan kültürel mirastır.',
+            points: 25,
+            kazanimKodu: 'SB.5.3.2'
+          },
+          {
+            id: 4,
+            question: 'Lidyalıların parayı icat etmesi ticareti nasıl kolaylaştırmıştır? Açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Takas usulündeki mal değiştirme zorluğunu ortadan kaldırarak ortak ve standart bir değişim aracı sunmuştur.',
+            solution: 'Para sayesinde alım-satım hızlanmış ve Kral Yolu üzerinden ticaret gelişmiştir.',
+            points: 25,
+            kazanimKodu: 'SB.5.3.1'
           }
         ]
       }
@@ -2367,29 +2413,93 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
     termExams: [
       {
         id: 'ing-exam-1',
-        title: '5th Grade English 1st Term 1st Written Exam (Theme 1 & Theme 2)',
+        title: '5. Sınıf İngilizce 1. Dönem 1. Yazılı (Theme 1 & Theme 2)',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB Scenario 1 (Dialogue & Fill-in-the-blanks)',
+        scenario: 'MEB 1. Senaryo (Dialogue, Countries & Town Places)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
           {
             id: 1,
-            question: 'Fill in the blanks with the correct form:\n"A: Where are you from?\nB: I am from Italy. I am ________ (Italian / Italy). My favorite subject is ________ (Science / English) because I love experiments."',
+            question: 'Fill in the blanks with the correct nationality and subject:\n"A: Where are you from?\nB: I am from Italy. I am ________ (Italian / Italy). My favorite subject is ________ (Science / Music) because I love doing experiments."',
             type: 'acik_uclu',
             correctAnswer: 'Italian / Science',
-            solution: 'Nationality: Italian. Experiments (deneyler) involve Science.',
+            solution: 'Nationality: Italian. Doing experiments relates to Science.',
             points: 25,
             kazanimKodu: 'E.5.1.1'
           },
           {
             id: 2,
-            question: 'Write simple directions from the school to the pharmacy:\n"Go ________ ahead, turn ________ at the corner, it is next to the post office."',
+            question: 'Write simple directions from the school to the pharmacy:\n"Go ________ ahead, turn ________ at the corner. The pharmacy is next to the post office."',
             type: 'acik_uclu',
             correctAnswer: 'straight / left (or right)',
-            solution: '"Go straight ahead" dosdoğru git demektir.',
+            solution: '"Go straight ahead" dosdoğru git, "turn left/right" sola/sağa dön demektir.',
             points: 25,
             kazanimKodu: 'E.5.2.2'
+          },
+          {
+            id: 3,
+            question: 'Match the places with what you do there:\n1. Bakery -> ________\n2. Library -> ________\n3. Pharmacy -> ________',
+            type: 'acik_uclu',
+            correctAnswer: '1. buy bread, 2. read/borrow books, 3. buy medicine.',
+            solution: 'Bakery (fırın), Library (kütüphane), Pharmacy (eczane).',
+            points: 25,
+            kazanimKodu: 'E.5.2.1'
+          },
+          {
+            id: 4,
+            question: 'Introduce yourself in 3 complete English sentences (name, age, country, favorite school subject).',
+            type: 'acik_uclu',
+            correctAnswer: 'Hello! My name is Ali. I am 10 years old and I am from Turkey. My favorite class is Maths.',
+            solution: 'İsim, yaş, ülke/milliyet ve sevilen dersi içeren 3 tam İngilizce cümle.',
+            points: 25,
+            kazanimKodu: 'E.5.1.3'
+          }
+        ]
+      },
+      {
+        id: 'ing-exam-2',
+        title: '5. Sınıf İngilizce 1. Dönem 2. Yazılı (Theme 1–4)',
+        term: '1. Dönem 2. Yazılı',
+        scenario: 'MEB 2. Senaryo (Hobbies, Can/Can’t, Daily Routine & Time)',
+        durationMinutes: 40,
+        totalPoints: 100,
+        questions: [
+          {
+            id: 1,
+            question: 'Write the English meanings of these times:\na) 07:30 -> It is ________________.\nb) 09:15 -> It is ________________.',
+            type: 'acik_uclu',
+            correctAnswer: 'a) half past seven, b) a quarter past nine',
+            solution: 'Buçuk için "half past", çeyrek geçe için "a quarter past" kalıbı kullanılır.',
+            points: 25,
+            kazanimKodu: 'E.5.4.2'
+          },
+          {
+            id: 2,
+            question: 'Write two sentences using "can" and "can’t" about your hobbies and games (e.g. chess, hopscotch, origami).',
+            type: 'acik_uclu',
+            correctAnswer: 'I can play chess very well, but I can’t do origami.',
+            solution: 'Yetenek bildirirken "can", yapamadığımız durumlar için "can’t" kullanılır.',
+            points: 25,
+            kazanimKodu: 'E.5.3.2'
+          },
+          {
+            id: 3,
+            question: 'Put your daily routine in order using sequence words (First, Then, Finally) in 3 short sentences.',
+            type: 'acik_uclu',
+            correctAnswer: 'First, I wake up at 7 o’clock. Then, I have breakfast with my family. Finally, I go to school.',
+            solution: 'First (İlk olarak), Then (Sonra), Finally (Son olarak) bağlaçları doğru sırada kullanılmalıdır.',
+            points: 25,
+            kazanimKodu: 'E.5.4.1'
+          },
+          {
+            id: 4,
+            question: 'Complete the dialogue:\n— "What do you do after school?"\n— "I ________ my homework and ________ basketball with my friends."',
+            type: 'acik_uclu',
+            correctAnswer: 'do / play',
+            solution: 'Ödev yapmak için "do homework", basketbol oynamak için "play basketball" kullanılır.',
+            points: 25,
+            kazanimKodu: 'E.5.3.1'
           }
         ]
       }
@@ -2671,7 +2781,7 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
         id: 'din-exam-1',
         title: '5. Sınıf Din Kültürü 1. Dönem 1. Yazılı Sınavı',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB 1. Senaryo (Açık Uçlu Esma ve Kavram Soruları)',
+        scenario: 'MEB 1. Senaryo (Allah İnancı ve İhlas Suresi)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
@@ -2680,9 +2790,82 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
             question: 'Evrendeki düzen ve uyuma çevremizden 2 somut örnek veriniz.',
             type: 'acik_uclu',
             correctAnswer: '1. Gece ile gündüzün kusursuz bir sırayla ardı ardına gelmesi. 2. Soluduğumuz havadaki oksijen ve karbondioksit dengesinin bitkiler ve hayvanlar arasında korunması.',
-            solution: 'Evrendeki hassas dengeler tesadüf eseri olamaz, yaratıcının iradesini gösterir.',
+            solution: 'Evrendeki hassas dengeler bir düzenin ve yaratıcının varlığının göstergesidir.',
             points: 25,
             kazanimKodu: 'DKAB.5.1.1'
+          },
+          {
+            id: 2,
+            question: 'Allah’ın güzel isimlerinden "Semi", "Basir" ve "Alim" isimlerinin anlamlarını kısaca yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Semi: Her şeyi işiten. Basir: Her şeyi gören. Alim: Her şeyi bilen.',
+            solution: 'Allah’ın subuti ve zati sıfatları her şeyden haberdar olduğunu gösterir.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.1.2'
+          },
+          {
+            id: 3,
+            question: 'Tevhit inancı ne demektir? İhlas Suresi ile ilişkisini bir cümleyle açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Tevhit, Allah’ın bir ve tek olduğuna, eşi ve benzeri bulunmadığına inanmaktır. İhlas Suresi tevhit inancını en özlü biçimde anlatır.',
+            solution: 'İhlas Suresi İslam’ın tevhit ilkesini özetleyen temel suredir.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.1.3'
+          },
+          {
+            id: 4,
+            question: 'Allah’ın "Rahman" ve "Rahim" isimlerinin günlük hayatımızdaki yansımalarına bir örnek veriniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Rahman dünyada tüm canlılara merhamet edip rızık vermesidir; su, hava ve güneş ışığı buna örnektir.',
+            solution: 'Allah’ın yarattığı nimetler merhametinin birer göstergesidir.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.1.2'
+          }
+        ]
+      },
+      {
+        id: 'din-exam-2',
+        title: '5. Sınıf Din Kültürü 1. Dönem 2. Yazılı Sınavı',
+        term: '1. Dönem 2. Yazılı',
+        scenario: 'MEB 2. Senaryo (Allah İnancı, Ramazan ve Oruç)',
+        durationMinutes: 40,
+        totalPoints: 100,
+        questions: [
+          {
+            id: 1,
+            question: 'Ramazan ayında oruç tutarken karşılaştığımız "Sahur", "İmsak" ve "İftar" kavramlarını tanımlayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Sahur: Gece oruca hazırlanmak için yenilen yemek. İmsak: Orucun başladığı tan yeri vakti. İftar: Akşam ezanıyla orucun açıldığı vakit.',
+            solution: 'Bu üç kavram oruç ibadetinin zaman sınırlarını belirler.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.2.2'
+          },
+          {
+            id: 2,
+            question: 'Ramazan ayına özgü kültürel ve dini geleneklerimizden "Teravih", "Mukabele" ve "Mahya" kavramlarını açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Teravih: Ramazan geceleri kılınan namaz. Mukabele: Kur’an’ın karşılıklı okunup takip edilmesi. Mahya: Minareler arasına asılan ışıklı yazılar.',
+            solution: 'Ramazan gelenekleri toplumsal birlikteliği ve yardımlaşmayı güçlendirir.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.2.2'
+          },
+          {
+            id: 3,
+            question: 'Fitre (Fıtır Sadakası) nedir ve toplumsal dayanışmaya nasıl katkı sağlar?',
+            type: 'acik_uclu',
+            correctAnswer: 'Ramazan ayında bayrama kadar ihtiyaç sahiplerine verilen mali yardımdır. Yoksulların da bayram sevincine katılmasını sağlar.',
+            solution: 'Fitre paylaşma ve kardeşlik bağlarını güçlendirir.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.2.1'
+          },
+          {
+            id: 4,
+            question: 'Oruç ibadetinin insana kazandırdığı iki güzel davranışı (örneğin sabır, şükür) kısaca açıklayınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Sabretmeyi öğretir, sahip olduğumuz nimetlerin kıymetini bilerek şükretmemizi sağlar ve ihtiyaç sahiplerinin halini anlamamıza yardımcı olur.',
+            solution: 'Oruç sadece aç kalmak değil, empati ve özdenetim eğitimidir.',
+            points: 25,
+            kazanimKodu: 'DKAB.5.2.1'
           }
         ]
       }
@@ -2958,7 +3141,7 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
         id: 'bilisim-exam-1',
         title: '5. Sınıf Bilişim Teknolojileri 1. Dönem 1. Yazılı Sınavı',
         term: '1. Dönem 1. Yazılı',
-        scenario: 'MEB 1. Senaryo (Donanım ve Güvenlik Açık Uçlu Sorular)',
+        scenario: 'MEB 1. Senaryo (Donanım, Yazılım ve Güvenli İnternet)',
         durationMinutes: 40,
         totalPoints: 100,
         questions: [
@@ -2966,10 +3149,83 @@ export const MAARIF_5_SUBJECTS: Maarif5Subject[] = [
             id: 1,
             question: 'Bilgisayar donanımlarından 2 giriş birimi ve 2 çıkış birimi yazarak görevlerini kısaca belirtiniz.',
             type: 'acik_uclu',
-            correctAnswer: 'Giriş: Klavye (metin girmek), Fare (işaretlemek). Çıkış: Monitör (görüntüyü göstermek), Hoparlör (sesi aktarmak).',
-            solution: 'Klavye/fare veri gönderir; monitör/hoparlör veriyi işitilebilir/görülebilir kılar.',
+            correctAnswer: 'Giriş: Klavye (metin girmek), Fare (işaretlemek). Çıkış: Monitör (görüntü göstermek), Hoparlör (ses aktarmak).',
+            solution: 'Giriş birimleri bilgisayara veri aktarır; çıkış birimleri sonucu kullanıcıya sunar.',
             points: 25,
             kazanimKodu: 'BT.5.1.1'
+          },
+          {
+            id: 2,
+            question: 'Donanım ile yazılım arasındaki farkı bir cümleyle açıklayıp birer örnek veriniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Donanım bilgisayarın elle tutulabilen fiziksel parçalarıdır (örneğin ekran, anakart); yazılım ise donanımın çalışmasını sağlayan programlardır (örneğin işletim sistemi, Scratch).',
+            solution: 'Donanım fiziksel, yazılım mantıksal/programsal yapıdır.',
+            points: 25,
+            kazanimKodu: 'BT.5.1.1'
+          },
+          {
+            id: 3,
+            question: 'Güçlü bir parola oluştururken uyulması gereken en az 3 kuralı yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: '1. En az 8 karakter uzunluğunda olmalıdır. 2. Büyük harf, küçük harf, rakam ve özel sembol (!, ?, #) içermelidir. 3. Doğum tarihi veya ad-soyad gibi kişisel bilgilerden oluşmamalıdır.',
+            solution: 'Karmaşık ve kişisel veri içermeyen şifreler hesap güvenliğini korur.',
+            points: 25,
+            kazanimKodu: 'BT.5.1.2'
+          },
+          {
+            id: 4,
+            question: 'Dijital ayak izi nedir ve internette siber zorbalıkla karşılaştığımızda ne yapmalıyız?',
+            type: 'acik_uclu',
+            correctAnswer: 'Dijital ayak izi internette paylaştığımız veya arattığımız her şeyin bıraktığı dijital izlerdir. Siber zorbalıkta yanıt vermemeli, kanıtı kaydedip ailemize veya öğretmenimize bildirmeliyiz.',
+            solution: 'Güvenli dijital vatandaşlık için kişisel veriler gizli tutulmalıdır.',
+            points: 25,
+            kazanimKodu: 'BT.5.1.3'
+          }
+        ]
+      },
+      {
+        id: 'bilisim-exam-2',
+        title: '5. Sınıf Bilişim Teknolojileri 1. Dönem 2. Yazılı Sınavı',
+        term: '1. Dönem 2. Yazılı',
+        scenario: 'MEB 2. Senaryo (Arama Stratejileri, E-Posta & Bulut)',
+        durationMinutes: 40,
+        totalPoints: 100,
+        questions: [
+          {
+            id: 1,
+            question: 'Arama motorunda tam bir ifadeyi kelimesi kelimesine aratmak için hangi işaret kullanılır? Bir örnekle gösteriniz.',
+            type: 'acik_uclu',
+            correctAnswer: 'Tırnak işareti (" ") kullanılır. Örnek: "Türkiye Yüzyılı Maarif Modeli".',
+            solution: 'Tırnak işareti arama motorunun sadece o tam söz öbeğini içeren sayfaları listelemesini sağlar.',
+            points: 25,
+            kazanimKodu: 'BT.5.3.1'
+          },
+          {
+            id: 2,
+            question: 'Resmî ve güvenilir bilgi ararken ".gov" ve ".edu" site uzantıları bize neyi ifade eder?',
+            type: 'acik_uclu',
+            correctAnswer: '".gov" devlet/resmî kurum sitelerini (MEB vb.), ".edu" ise üniversite ve eğitim kurumlarını ifade eder.',
+            solution: 'Doğru ve teyitli bilgiye ulaşmak için uzantılara dikkat edilmelidir.',
+            points: 25,
+            kazanimKodu: 'BT.5.3.1'
+          },
+          {
+            id: 3,
+            question: 'E-posta gönderirken "Kime (To)", "Konu (Subject)" ve "Ek (Attachment)" bölümlerinin görevlerini yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Kime: Alıcının e-posta adresi yazılır. Konu: Mesajın kısa özeti yazılır. Ek: E-postaya PDF, resim veya belge dosyası eklenir.',
+            solution: 'Doğru ve nazik (netiket kurallarına uygun) e-posta yazımının temel alanlarıdır.',
+            points: 25,
+            kazanimKodu: 'BT.5.3.2'
+          },
+          {
+            id: 4,
+            question: 'Bulut depolama nedir? Öğrencilere sağladığı iki faydayı yazınız.',
+            type: 'acik_uclu',
+            correctAnswer: 'Dosyaların internet üzerindeki güvenli sunucularda saklanmasıdır. 1. İstediğimiz cihazdan dosyaya erişebiliriz. 2. Bilgisayar bozulsa bile dosyalar kaybolmaz ve kolayca paylaşılır.',
+            solution: 'Bulut depolama çalışma dosyalarının yedeklenmesini ve ortak çalışmayı kolaylaştırır.',
+            points: 25,
+            kazanimKodu: 'BT.5.3.2'
           }
         ]
       }

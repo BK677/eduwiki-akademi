@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { askGeminiTeacher } from '../../services/geminiService';
 import { ChatMessage, Subject } from '../../types';
 import { AutoLessonNotebook } from './AutoLessonNotebook';
+import { MathRichText } from '../MathRichText';
 import {
   Send,
   Mic,
@@ -388,8 +389,8 @@ export const LiveClassroom: React.FC = () => {
             </div>
 
             {/* Blackboard content */}
-            <div className="flex-1 font-mono text-xs whitespace-pre-wrap leading-relaxed text-emerald-50 tracking-wide select-text">
-              {boardContent || 'Ders konusu tahtaya yazılmayı bekliyor...'}
+            <div className="flex-1 font-mono text-xs leading-relaxed text-emerald-50 tracking-wide select-text">
+              <MathRichText text={boardContent || 'Ders konusu tahtaya yazılmayı bekliyor...'} />
             </div>
 
             {/* Chalk tray footer */}
@@ -473,7 +474,11 @@ export const LiveClassroom: React.FC = () => {
                         : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 rounded-tl-none'
                     }`}
                   >
-                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                    {isUser ? (
+                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                    ) : (
+                      <MathRichText text={msg.content} />
+                    )}
                     <div
                       className={`mt-1.5 flex items-center justify-between text-[10px] ${
                         isUser ? 'text-blue-100' : 'text-slate-400'

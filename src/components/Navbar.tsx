@@ -1,25 +1,30 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { GradeLevel, AIModelType } from '../types';
+import { AIModelType } from '../types';
 import { SchoolProfileModal } from './profile/SchoolProfileModal';
+import { BrandLogo } from './BrandLogo';
+import { GlobalSearchBar } from './GlobalSearchBar';
+import { PWAInstallButton } from './pwa/PWAInstallButton';
+import { getCachedAccessToken } from '../services/googleAuthService';
 import {
   Sun,
   Moon,
   Sparkles,
-  Flame,
-  Award,
   LogIn,
   LogOut,
   ChevronDown,
   Menu,
   Sliders,
   School,
-  User as UserIcon,
   Maximize2,
   Minimize2,
   Brain,
-  Info,
-  X
+  Bell,
+  ShieldCheck,
+  Calendar,
+  FileCheck,
+  GraduationCap,
+  BookMarked
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -32,107 +37,127 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
     isAuthenticated,
     darkMode,
     toggleDarkMode,
-    gradeLevel,
-    setGradeLevel,
     selectedModel,
     setSelectedModel,
     openAuthModal,
     setIsSettingsOpen,
     logout,
     setActiveTab,
-    activeTab,
     enterFocusMode,
     isFullscreen,
     toggleFullscreen,
+    weeklyTasks,
+    examResults,
+    dueMistakeCount,
   } = useApp();
 
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [schoolModalOpen, setSchoolModalOpen] = useState(false);
 
+  // Real academic notifications derived from live user & classroom state
+  const pendingTasksCount = weeklyTasks.filter((t) => !t.isCompleted).length;
+  const classroomConnected = !!getCachedAccessToken();
+  const academicNotifications = isAuthenticated
+    ? [
+        ...(dueMistakeCount > 0
+          ? [
+              {
+                id: 'notif_mistakes',
+                title: `${dueMistakeCount} Hata Defteri Tekrarı Bekliyor`,
+                desc: 'Aralıklı tekrar zamanı gelen sorularını çözerek +20 XP kazan.',
+                tab: 'mistakes',
+                icon: BookMarked,
+              },
+            ]
+          : []),
+        ...(pendingTasksCount > 0
+          ? [
+              {
+                id: 'notif_tasks',
+                title: `${pendingTasksCount} Tamamlanmamış Haftalık Görev`,
+                desc: 'Haftalık ders planındaki bekleyen görevlerini tamamlayarak XP kazan.',
+                tab: 'schedule',
+                icon: Calendar,
+              },
+            ]
+          : []),
+        {
+          id: 'notif_meb',
+          title:
+            examResults.length > 0
+              ? `${examResults.length} Kayıtlı MEB Yazılı Puanı`
+              : '1. & 2. Dönem Yazılı Provaları Hazır',
+          desc: '5. Sınıf Maarif Modeli açık uçlu yazılı ve sözlü simülasyonuna göz at.',
+          tab: 'meb-exams',
+          icon: FileCheck,
+        },
+        ...(!classroomConnected
+          ? [
+              {
+                id: 'notif_classroom',
+                title: 'Google Classroom Duyurularını Bağla',
+                desc: 'Öğretmen duyurularını özet ekranında görmek için Google ile giriş yap.',
+                tab: 'google-classroom',
+                icon: GraduationCap,
+              },
+            ]
+          : []),
+      ]
+    : [];
+
   const modelLabels: Record<AIModelType, { label: string; short: string }> = {
-    'gemini-3.1-flash-lite': { label: 'Gemini 3.1 Flash Lite', short: '3.1 Lite' },
-    'gemini-3.6-flash-lite': { label: 'Gemini 3.6 Flash Lite', short: '3.6 Lite' },
-    'gemini-3.7-flash-lite': { label: 'Gemini 3.7 Flash Lite', short: '3.7 Lite' },
+    'gemini-4-hydrogen': { label: 'Gemini 4 Hydrogen (Yeni)', short: '4 Hydrogen' },
     'gemini-3.8-flash': { label: 'Gemini 3.8 Flash (Önerilen)', short: '3.8 Flash' },
+    'gemini-3.1-flash-lite': { label: 'Gemini 3.1 Flash Lite', short: '3.1 Lite' },
     'gemini-3.1-pro-preview': { label: 'Gemini 3.1 Pro (Derin)', short: '3.1 Pro' },
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/95">
-      {/* LEFT: Mobile Menu + Brand Logo + School/Grade Badge */}
-      <div className="flex items-center gap-2 sm:gap-4">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 sm:gap-4 border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/95">
+      {/* LEFT ZONE: Mobile Menu + Brand Logo */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {isAuthenticated && (
           <button
             onClick={onToggleSidebar}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden shrink-0"
             aria-label="Menü"
           >
             <Menu className="h-5 w-5" />
           </button>
         )}
 
-        {/* Brand Logo */}
         <div
           onClick={() => setActiveTab('dashboard')}
-          className="flex items-center gap-1.5 cursor-pointer select-none group"
+          className="cursor-pointer group whitespace-nowrap shrink-0"
         >
-          <span className="text-2xl sm:text-2xl font-black tracking-tight text-[#e11d48]">
-            eduwiki
-          </span>
-          <span className="flex h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
-          <span className="hidden md:inline rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            Akademi
-          </span>
+          <BrandLogo variant="header" />
         </div>
-
-        {/* Hakkımızda Link */}
-        <button
-          onClick={() => setActiveTab('about-us')}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition ${
-            activeTab === 'about-us'
-              ? 'bg-rose-50 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 font-black'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-          }`}
-          title="EduWiki Akademi Hakkında, Vizyon & Maarif Modeli"
-        >
-          <Info className="h-3.5 w-3.5" />
-          <span>Hakkımızda</span>
-        </button>
-
-        {/* School & Grade Badge (Clickable to Edit/Switch) */}
-        {isAuthenticated && (
-          <button
-            onClick={() => setSchoolModalOpen(true)}
-            className="hidden xl:flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/90 hover:bg-pink-50 hover:border-pink-300 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700 transition"
-            title="Okul ve Sınıf Bilgilerini Düzenle"
-          >
-            <School className="h-3.5 w-3.5 text-[#e11d48]" />
-            <span className="max-w-[130px] truncate font-bold">
-              {user?.schoolName || 'Cumhuriyet Ortaokulu'}
-            </span>
-            <span className="text-slate-300 dark:text-slate-600">•</span>
-            <span className="text-pink-600 dark:text-pink-400 font-bold">
-              {user?.classGrade || (gradeLevel === 'ilkokul' ? '3. Sınıf' : gradeLevel === 'ortaokul' ? '8. Sınıf' : '12. Sınıf')}
-            </span>
-          </button>
-        )}
       </div>
 
-      {/* RIGHT: Model Selector + Stats + Fullscreen + Focus + Theme + User Menu */}
-      <div className="flex items-center gap-1.5 sm:gap-2 md:gap-2.5">
+      {/* CENTER ZONE: Functional Global Search Bar */}
+      <div className="flex-1 flex justify-end sm:justify-center min-w-0">
+        <GlobalSearchBar variant="app" className="w-auto sm:w-full sm:max-w-md" />
+      </div>
+
+      {/* RIGHT ZONE: PWA Install + Model Selector + Theme + Notifications + User Menu */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <PWAInstallButton compact />
         {/* Compact Gemini Model Selector */}
         <div className="relative">
           <button
             onClick={() => {
               setModelDropdownOpen(!modelDropdownOpen);
               setUserMenuOpen(false);
+              setNotifOpen(false);
             }}
-            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200 transition"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200 transition whitespace-nowrap shrink-0"
+            title="Gemini Yapay Zeka Modeli Seç"
           >
-            <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-            <span className="max-w-[80px] sm:max-w-none truncate">{modelLabels[selectedModel]?.short || '3.8 Flash'}</span>
-            <ChevronDown className="h-3 w-3 opacity-60 hidden sm:inline" />
+            <Sparkles className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+            <span className="hidden md:inline whitespace-nowrap">{modelLabels[selectedModel]?.short || '3.8 Flash'}</span>
+            <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
           </button>
 
           {modelDropdownOpen && (
@@ -161,61 +186,80 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           )}
         </div>
 
-        {/* Combined Streak & XP Badge (When Authenticated) */}
-        {isAuthenticated && user && (
-          <div
-            onClick={() => setActiveTab('badges')}
-            className="hidden lg:flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-50/70 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800/40 transition"
-            title="Gelişim ve Rozetler"
-          >
-            <span className="flex items-center gap-1 text-orange-600 dark:text-orange-400">
-              <Flame className="h-3.5 w-3.5 fill-orange-500" />
-              <span>{user.streakDays}g</span>
-            </span>
-            <span className="text-amber-400">|</span>
-            <span className="flex items-center gap-1 text-amber-700 dark:text-amber-300">
-              <Award className="h-3.5 w-3.5" />
-              <span>{user.xp} XP</span>
-            </span>
-          </div>
-        )}
-
-        {/* Focus Mode Button (Odak Modu - Distraction Free Learning) */}
-        {isAuthenticated && (
-          <button
-            onClick={enterFocusMode}
-            className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 hover:border-indigo-300 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-900/60 transition shadow-2xs"
-            title="Odak Modu: Dikkat dağıtıcı öğeleri gizler ve odaklanma araçlarını açar"
-          >
-            <Brain className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span className="hidden sm:inline">Odak Modu</span>
-          </button>
-        )}
-
-        {/* Browser Fullscreen Button (Tam Ekran Görünüm) */}
-        <button
-          onClick={toggleFullscreen}
-          className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition shadow-2xs"
-          title={isFullscreen ? 'Tam Ekrandan Çık (Esc)' : 'Tam Ekran Görünüm: AI Studio çerçeveleri olmadan tam ekranda görüntüle'}
-          aria-label="Tam Ekran Modu"
-        >
-          {isFullscreen ? (
-            <Minimize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-          ) : (
-            <Maximize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-          )}
-          <span className="hidden md:inline">{isFullscreen ? 'Normal Ekran' : 'Tam Ekran'}</span>
-        </button>
-
         {/* Theme Toggle Button */}
         <button
           onClick={toggleDarkMode}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0"
           aria-label={darkMode ? 'Açık Mod' : 'Koyu Mod'}
           title={darkMode ? 'Açık Moda Geç' : 'Koyu Moda Geç'}
         >
           {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-700" />}
         </button>
+
+        {/* Academic Notification Center (Authenticated Only) */}
+        {isAuthenticated && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setNotifOpen(!notifOpen);
+                setUserMenuOpen(false);
+                setModelDropdownOpen(false);
+              }}
+              aria-label="Akademik Bildirimler"
+              title="Akademik Hatırlatmalar & Bildirimler"
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0"
+            >
+              <Bell className="h-4 w-4" />
+              {academicNotifications.length > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e11d48] px-1 text-[9px] font-black text-white tabular-nums">
+                  {academicNotifications.length}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900 z-50">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    Akademik Hatırlatmalar
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-500 tabular-nums">
+                    Hedef: {user?.dailyGoalMinutes || 45} dk/gün
+                  </span>
+                </div>
+                <div className="py-1.5 space-y-1">
+                  {academicNotifications.map((n) => {
+                    const NIcon = n.icon;
+                    return (
+                      <button
+                        type="button"
+                        key={n.id}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          setActiveTab(n.tab);
+                        }}
+                        className="w-full flex items-start gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                      >
+                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-[#e11d48] dark:bg-rose-950/50 dark:text-rose-300">
+                          <NIcon className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
+                            {n.title}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                            {n.desc}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Authenticated User Menu Dropdown */}
         {isAuthenticated && user ? (
@@ -224,13 +268,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               onClick={() => {
                 setUserMenuOpen(!userMenuOpen);
                 setModelDropdownOpen(false);
+                setNotifOpen(false);
               }}
-              className="flex items-center gap-1.5 rounded-full p-1 border border-slate-200 hover:border-pink-300 dark:border-slate-800 transition"
+              className="flex items-center gap-1 rounded-full p-0.5 border border-slate-200 hover:border-pink-300 dark:border-slate-800 transition shrink-0"
+              aria-label="Kullanıcı Menüsü"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-[#e11d48] to-pink-500 text-base font-black text-white shadow-xs">
                 {user.avatar || '🎓'}
               </div>
-              <ChevronDown className="h-3 w-3 text-slate-500 pr-1" />
+              <ChevronDown className="h-3 w-3 text-slate-500 mr-1" />
             </button>
 
             {userMenuOpen && (
@@ -243,9 +289,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     {user.email}
                   </div>
-                  <div className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/50 px-2 py-0.5 rounded-md">
-                    <School className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{user.schoolName || 'Cumhuriyet Ortaokulu'}</span>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/50 px-2 py-1 rounded-md">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <School className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{user.schoolName || 'Cumhuriyet Ortaokulu'}</span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-amber-700 dark:text-amber-300">{user.xp} XP</span>
                   </div>
                 </div>
 
@@ -265,12 +314,49 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
+                      enterFocusMode();
+                    }}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                  >
+                    <Brain className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                    <span>Odak Modunu Aç</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      toggleFullscreen();
+                    }}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                    )}
+                    <span>{isFullscreen ? 'Normal Ekrana Dön' : 'Tam Ekran Görünüm'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
                       setIsSettingsOpen(true);
                     }}
                     className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <Sliders className="h-4 w-4 text-slate-500" />
                     <span>Derslik Ayarları & API</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setActiveTab('legal');
+                    }}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                    <span>Gizlilik, Şartlar & KVKK</span>
                   </button>
 
                   <button

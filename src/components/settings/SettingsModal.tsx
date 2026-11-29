@@ -86,22 +86,16 @@ export const SettingsModal: React.FC = () => {
 
   const MODELS: { id: AIModelType; name: string; desc: string; badge: string }[] = [
     {
+      id: 'gemini-4-hydrogen',
+      name: 'Gemini 4 Hydrogen (Yeni Nesil)',
+      desc: 'Türkiye Yüzyılı Maarif Modeli açık uçlu değerlendirme ve ders anlatımı için en yeni nesil hızlı akıl yürütme motoru.',
+      badge: 'Yeni Nesil',
+    },
+    {
       id: 'gemini-3.1-flash-lite',
       name: 'Gemini 3.1 Flash Lite',
       desc: 'En düşük gecikme süresi, anlık sesli ve metin yanıtları için optimize edilmiş ultra hafif model.',
       badge: 'Ultra Hızlı',
-    },
-    {
-      id: 'gemini-3.6-flash-lite',
-      name: 'Gemini 3.6 Flash Lite',
-      desc: 'Gelişmiş talimat takibi ve kompakt akıl yürütme sağlayan yeni nesil Flash Lite motoru.',
-      badge: '3.6 Lite',
-    },
-    {
-      id: 'gemini-3.7-flash-lite',
-      name: 'Gemini 3.7 Flash Lite',
-      desc: 'Yüksek verim, çoklu bağlam anlama ve akıcı pedagojik anlatım sunan Flash Lite sürümü.',
-      badge: '3.7 Lite',
     },
     {
       id: 'gemini-3.8-flash',

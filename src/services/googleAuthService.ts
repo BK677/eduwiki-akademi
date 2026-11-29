@@ -1,53 +1,81 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
-  getAuth,
   signInWithPopup,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   User as FirebaseUser,
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { auth as sharedAuth } from './firebase';
 
-// Initialize Firebase App safely without crashing if config is changed or missing
-let app: any = null;
-let authInstance: any = null;
+// Combined OAuth Scopes (userinfo + Google Classroom)
+export const SCOPES: string[] = [
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
+  'https://www.googleapis.com/auth/classroom.addons.student',
+  'https://www.googleapis.com/auth/classroom.addons.teacher',
+  'https://www.googleapis.com/auth/classroom.announcements',
+  'https://www.googleapis.com/auth/classroom.announcements.readonly',
+  'https://www.googleapis.com/auth/classroom.courses',
+  'https://www.googleapis.com/auth/classroom.courses.readonly',
+  'https://www.googleapis.com/auth/classroom.coursework.me',
+  'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
+  'https://www.googleapis.com/auth/classroom.coursework.students',
+  'https://www.googleapis.com/auth/classroom.coursework.students.readonly',
+  'https://www.googleapis.com/auth/classroom.courseworkmaterials',
+  'https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly',
+  'https://www.googleapis.com/auth/classroom.guardianlinks.me.readonly',
+  'https://www.googleapis.com/auth/classroom.guardianlinks.students',
+  'https://www.googleapis.com/auth/classroom.guardianlinks.students.readonly',
+  'https://www.googleapis.com/auth/classroom.profile.emails',
+  'https://www.googleapis.com/auth/classroom.profile.photos',
+  'https://www.googleapis.com/auth/classroom.push-notifications',
+  'https://www.googleapis.com/auth/classroom.rosters',
+  'https://www.googleapis.com/auth/classroom.rosters.readonly',
+  'https://www.googleapis.com/auth/classroom.student-submissions.me.readonly',
+  'https://www.googleapis.com/auth/classroom.student-submissions.students.readonly',
+  'https://www.googleapis.com/auth/classroom.topics',
+  'https://www.googleapis.com/auth/classroom.topics.readonly',
+];
 
-try {
-  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-  authInstance = getAuth(app);
-} catch (e) {
-  console.warn('Firebase Auth optional initialization notice:', e);
-}
+export const auth = sharedAuth;
 
-export const auth = authInstance;
-
-// Provider with required userinfo scopes
+// Configure GoogleAuthProvider with all Classroom & profile scopes
 export const googleProvider = new GoogleAuthProvider();
-googleProvider.addScope('https://www.googleapis.com/auth/userinfo.email');
-googleProvider.addScope('https://www.googleapis.com/auth/userinfo.profile');
+SCOPES.forEach((scope) => {
+  googleProvider.addScope(scope);
+});
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
 
-// In-memory token cache (DO NOT store in localStorage per security guidelines)
+// In-memory token cache (DO NOT store access tokens in localStorage or sessionStorage)
 let cachedAccessToken: string | null = null;
 let isSigningIn = false;
 
 export const getCachedAccessToken = (): string | null => cachedAccessToken;
 
+export const clearCachedAccessToken = (): void => {
+  cachedAccessToken = null;
+};
+
 /**
- * Perform real Google Sign-In via Firebase Auth Popup
+ * Perform Google Sign-In via Firebase Auth Popup and cache OAuth access token in memory
  */
 export async function signInWithGoogleReal(): Promise<{
   firebaseUser: FirebaseUser;
   accessToken: string | null;
 }> {
+  if (!auth) {
+    throw new Error('Firebase Auth başlatılamadı.');
+  }
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, googleProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
-    cachedAccessToken = credential?.accessToken || null;
+    if (!credential?.accessToken) {
+      throw new Error('Google erişim anahtarı (access token) alınamadı.');
+    }
+    cachedAccessToken = credential.accessToken;
     return {
       firebaseUser: result.user,
       accessToken: cachedAccessToken,
@@ -58,21 +86,30 @@ export async function signInWithGoogleReal(): Promise<{
 }
 
 /**
- * Perform real Google Sign-Out
+ * Perform Google Sign-Out and clear in-memory token
  */
 export async function signOutReal(): Promise<void> {
   cachedAccessToken = null;
-  await firebaseSignOut(auth);
+  if (auth) {
+    await firebaseSignOut(auth);
+  }
 }
 
 /**
- * Listen for auth state changes and manage cached token
+ * Listen for auth state changes and manage in-memory cached token
  */
 export function initGoogleAuth(
   onUserChanged?: (user: FirebaseUser | null, token: string | null) => void
 ) {
+  if (!auth) {
+    if (onUserChanged) onUserChanged(null, null);
+    return () => {};
+  }
+
   return onAuthStateChanged(auth, async (user: FirebaseUser | null) => {
     if (!user) {
+      cachedAccessToken = null;
+    } else if (!cachedAccessToken && !isSigningIn) {
       cachedAccessToken = null;
     }
     if (onUserChanged) {

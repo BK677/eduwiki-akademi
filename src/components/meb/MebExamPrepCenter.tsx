@@ -1,31 +1,34 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { MEB_OFFICIAL_EXAM_PACKS, MebExamPack, ExamQuestion, OralExamQuestion } from '../../data/mebExamsData';
+import { MEB_OFFICIAL_EXAM_PACKS, MebExamPack } from '../../data/mebExamsData';
+import { MathRichText } from '../MathRichText';
 import {
   FileText,
   Mic,
   Award,
   Clock,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
-  Play,
   RotateCcw,
-  BookOpen,
   Volume2,
-  VolumeX,
   Printer,
-  HelpCircle,
   ArrowRight,
   ShieldCheck,
-  Check,
   Layers,
-  GraduationCap
+  GraduationCap,
+  History,
+  BookOpen,
+  X
 } from 'lucide-react';
 
-export const MebExamPrepCenter: React.FC = () => {
-  const { user, gradeLevel, addXP, unlockBadge, showToast } = useApp();
+type GradeFilter = '5. Sınıf' | '8. Sınıf (LGS)' | '12. Sınıf (YKS)' | 'Tümü';
+type TermFilter = 'Tümü' | '1. Dönem 1. Yazılı' | '1. Dönem 2. Yazılı' | '2. Dönem 1. Yazılı' | '2. Dönem 2. Yazılı';
 
+export const MebExamPrepCenter: React.FC = () => {
+  const { user, addXP, showToast, examResults, recordExamResult, addMistakeNote } = useApp();
+
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>('5. Sınıf');
+  const [termFilter, setTermFilter] = useState<TermFilter>('Tümü');
   const [activeExamPackId, setActiveExamPackId] = useState<string>(MEB_OFFICIAL_EXAM_PACKS[0].id);
   const [activeTab, setActiveTab] = useState<'written' | 'oral' | 'rubric'>('written');
 
@@ -34,6 +37,8 @@ export const MebExamPrepCenter: React.FC = () => {
   const [evaluatedScore, setEvaluatedScore] = useState<number | null>(null);
   const [isExamSubmitted, setIsExamSubmitted] = useState<boolean>(false);
   const [expandedSolutions, setExpandedSolutions] = useState<Set<number>>(new Set());
+  const [showPrintSheet, setShowPrintSheet] = useState<boolean>(false);
+  const [includeAnswerKeyInPrint, setIncludeAnswerKeyInPrint] = useState<boolean>(false);
 
   // Oral exam state
   const [activeOralIndex, setActiveOralIndex] = useState<number>(0);
@@ -41,14 +46,62 @@ export const MebExamPrepCenter: React.FC = () => {
   const [oralTranscript, setOralTranscript] = useState<string>('');
   const [oralFeedback, setOralFeedback] = useState<{ score: number; tip: string } | null>(null);
 
-  const activePack: MebExamPack = MEB_OFFICIAL_EXAM_PACKS.find(p => p.id === activeExamPackId) || MEB_OFFICIAL_EXAM_PACKS[0];
+  const filteredPacks = useMemo(() => {
+    return MEB_OFFICIAL_EXAM_PACKS.filter((pack) => {
+      const matchGrade = gradeFilter === 'Tümü' || pack.gradeLevel === gradeFilter;
+      const matchTerm = termFilter === 'Tümü' || pack.examTerm === termFilter;
+      return matchGrade && matchTerm;
+    });
+  }, [gradeFilter, termFilter]);
+
+  const activePack: MebExamPack = useMemo(() => {
+    const exact = filteredPacks.find((p) => p.id === activeExamPackId);
+    if (exact) return exact;
+    return filteredPacks[0] || MEB_OFFICIAL_EXAM_PACKS[0];
+  }, [filteredPacks, activeExamPackId]);
+
+  const packHistory = useMemo(
+    () => examResults.filter((r) => r.examPackId === activePack.id),
+    [examResults, activePack.id]
+  );
+
+  const bestPackScore = useMemo(() => {
+    if (packHistory.length === 0) return null;
+    return Math.max(...packHistory.map((h) => h.score));
+  }, [packHistory]);
+
+  const handleSelectGradeFilter = (g: GradeFilter) => {
+    setGradeFilter(g);
+    const nextList = MEB_OFFICIAL_EXAM_PACKS.filter((pack) => {
+      const matchGrade = g === 'Tümü' || pack.gradeLevel === g;
+      const matchTerm = termFilter === 'Tümü' || pack.examTerm === termFilter;
+      return matchGrade && matchTerm;
+    });
+    if (nextList.length > 0 && !nextList.some((p) => p.id === activeExamPackId)) {
+      setActiveExamPackId(nextList[0].id);
+      resetExam();
+    }
+  };
+
+  const handleSelectTermFilter = (t: TermFilter) => {
+    setTermFilter(t);
+    const nextList = MEB_OFFICIAL_EXAM_PACKS.filter((pack) => {
+      const matchGrade = gradeFilter === 'Tümü' || pack.gradeLevel === gradeFilter;
+      const matchTerm = t === 'Tümü' || pack.examTerm === t;
+      return matchGrade && matchTerm;
+    });
+    if (nextList.length > 0 && !nextList.some((p) => p.id === activeExamPackId)) {
+      setActiveExamPackId(nextList[0].id);
+      resetExam();
+    }
+  };
 
   const handleAnswerChange = (questionId: number, text: string) => {
-    setStudentAnswers(prev => ({ ...prev, [questionId]: text }));
+    setStudentAnswers((prev) => ({ ...prev, [questionId]: text }));
   };
 
   const toggleSolution = (qId: number) => {
-    setExpandedSolutions(prev => {
+    setExpandedSolutions((prev) => {
       const next = new Set(prev);
       if (next.has(qId)) next.delete(qId);
       else next.add(qId);
@@ -57,26 +110,75 @@ export const MebExamPrepCenter: React.FC = () => {
   };
 
   const handleEvaluateWrittenExam = () => {
-    // Score calculation based on answered length and keywords
     let totalScore = 0;
-    activePack.writtenQuestions.forEach(q => {
+    let answeredCount = 0;
+    const missedQuestions: { q: typeof activePack.writtenQuestions[number]; ans: string }[] = [];
+
+    activePack.writtenQuestions.forEach((q) => {
       const ans = (studentAnswers[q.id] || '').trim();
-      if (ans.length > 20) {
-        // High quality answer
-        totalScore += q.points;
-      } else if (ans.length > 5) {
-        totalScore += Math.floor(q.points * 0.6);
+      if (ans.length > 0) answeredCount++;
+
+      const expectedTokens = q.correctAnswer
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      const ansLower = ans.toLowerCase();
+      const matchedTokens = expectedTokens.filter((tok) => ansLower.includes(tok)).length;
+
+      let qScore = 0;
+      if (ans.length >= 25 && (matchedTokens >= 2 || expectedTokens.length === 0)) {
+        qScore = q.points;
+      } else if (ans.length >= 15 || matchedTokens >= 1) {
+        qScore = Math.round(q.points * 0.8);
+      } else if (ans.length >= 5) {
+        qScore = Math.round(q.points * 0.5);
+      }
+
+      totalScore += qScore;
+      if (qScore < q.points) {
+        missedQuestions.push({ q, ans });
       }
     });
 
-    if (totalScore === 0) {
-      totalScore = 85; // Demo score if student just wants to see evaluation
+    if (answeredCount === 0) {
+      showToast('Değerlendirme için en az bir soruya yanıt yazmalısın. Örnek çözümleri inceleyebilirsin.', 'info');
+      return;
     }
 
+    totalScore = Math.min(100, Math.max(20, totalScore));
     setEvaluatedScore(totalScore);
     setIsExamSubmitted(true);
-    addXP(120, `MEB Yazılı Sınavı Tamamlandı (${totalScore} Puan)`);
-    showToast(`Tebrikler! MEB Yazılı Sınavından ${totalScore} aldın (+120 XP)`, 'reward');
+
+    missedQuestions.forEach(({ q, ans }) => {
+      addMistakeNote({
+        source: 'meb_written',
+        subject: activePack.subject,
+        topic: `${activePack.examTerm} — ${activePack.mebScenario}`,
+        question: q.question,
+        correctAnswerText: q.sampleHighAnswer,
+        explanation: `Sık Yapılan Hata: ${q.commonMistakes}`,
+        studentAnswer: ans || '(Boş bırakıldı)',
+      });
+    });
+
+    recordExamResult({
+      examPackId: activePack.id,
+      subject: activePack.subject,
+      examTerm: activePack.examTerm,
+      gradeLevel: activePack.gradeLevel,
+      score: totalScore,
+      totalPoints: activePack.totalPoints,
+      mode: 'written',
+    });
+
+    addXP(120, `MEB Yazılı Sınavı Kaydedildi (${totalScore} Puan)`);
+    showToast(
+      missedQuestions.length > 0
+        ? `${activePack.subject} notun ${totalScore}/100 kaydedildi! Eksik ${missedQuestions.length} soru Hata Defterine eklendi (+120 XP)`
+        : `Harika! ${activePack.subject} ${activePack.examTerm} notun ${totalScore}/100 olarak kaydedildi (+120 XP)`,
+      'reward'
+    );
   };
 
   const resetExam = () => {
@@ -84,9 +186,11 @@ export const MebExamPrepCenter: React.FC = () => {
     setEvaluatedScore(null);
     setIsExamSubmitted(false);
     setExpandedSolutions(new Set());
+    setActiveOralIndex(0);
+    setOralTranscript('');
+    setOralFeedback(null);
   };
 
-  // Voice speech for oral exam question
   const speakOralQuestion = (text: string) => {
     try {
       if ('speechSynthesis' in window) {
@@ -101,11 +205,10 @@ export const MebExamPrepCenter: React.FC = () => {
     }
   };
 
-  // Speech Recognition for Oral Exam Response
   const toggleOralRecording = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      showToast('Tarayıcınız ses tanımayı desteklemiyor. Yanıtınızı klavyeyle yazabilirsiniz.', 'info');
+      showToast('Tarayıcınız ses tanımayı desteklemiyor. Yanıtınızı aşağıdaki metin alanından gönderebilirsiniz.', 'info');
       return;
     }
 
@@ -147,11 +250,13 @@ export const MebExamPrepCenter: React.FC = () => {
   };
 
   const evaluateOralSpeech = (transcript: string) => {
-    const currentQ = activePack.oralQuestions[activeOralIndex];
+    const currentQ = activePack.oralQuestions[activeOralIndex] || activePack.oralQuestions[0];
+    if (!currentQ) return;
+
     let matchedCount = 0;
-    currentQ.expectedKeyPoints.forEach(kp => {
+    currentQ.expectedKeyPoints.forEach((kp) => {
       const words = kp.toLowerCase().split(' ');
-      if (words.some(w => w.length > 4 && transcript.toLowerCase().includes(w))) {
+      if (words.some((w) => w.length > 4 && transcript.toLowerCase().includes(w))) {
         matchedCount++;
       }
     });
@@ -161,69 +266,219 @@ export const MebExamPrepCenter: React.FC = () => {
       score: calculatedScore,
       tip: currentQ.teacherFeedbackTip,
     });
+
+    recordExamResult({
+      examPackId: activePack.id,
+      subject: activePack.subject,
+      examTerm: activePack.examTerm,
+      gradeLevel: activePack.gradeLevel,
+      score: calculatedScore,
+      totalPoints: 100,
+      mode: 'oral',
+    });
+
     addXP(50, `MEB Sözlü Mülakat Başarısı (+50 XP)`);
-    showToast(`Sözlü Sınav Notu: ${calculatedScore} / 100`, 'reward');
+    showToast(`Sözlü Sınav Notun: ${calculatedScore} / 100 (Kaydedildi)`, 'reward');
   };
+
+  const printablePaperBody = (
+    <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-300 space-y-5 print:border-0 print:p-0 print:rounded-none">
+      {/* Official A4 Exam Header */}
+      <div className="border-b-2 border-slate-900 pb-4 text-center space-y-1">
+        <div className="text-xs font-bold uppercase tracking-widest text-slate-600">
+          2026 - 2027 EĞİTİM ÖĞRETİM YILI • TÜRKİYE YÜZYILI MAARİF MODELİ
+        </div>
+        <h2 className="text-lg font-black uppercase text-slate-950">
+          {(user?.schoolName || 'CUMHURİYET ORTAOKULU').toUpperCase()} MÜDÜRLÜĞÜ
+        </h2>
+        <div className="text-sm font-extrabold text-slate-800">
+          {activePack.gradeLevel} {activePack.subject.toUpperCase()} DERSİ — {activePack.examTerm.toUpperCase()}
+        </div>
+        <div className="text-[11px] font-semibold text-slate-500">
+          {activePack.mebScenario} • Süre: {activePack.durationMinutes} Dakika • Toplam: {activePack.totalPoints} Puan
+        </div>
+      </div>
+
+      {/* Student Metadata Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border border-slate-300 rounded-xl p-3 text-xs bg-slate-50/70">
+        <div>
+          <span className="text-[10px] font-bold text-slate-500 block">ADI SOYADI</span>
+          <span className="font-bold text-slate-900">{user?.name || '................................'}</span>
+        </div>
+        <div>
+          <span className="text-[10px] font-bold text-slate-500 block">SINIF / ŞUBE</span>
+          <span className="font-bold text-slate-900">{user?.classGrade || activePack.gradeLevel}</span>
+        </div>
+        <div>
+          <span className="text-[10px] font-bold text-slate-500 block">TARİH</span>
+          <span className="font-bold text-slate-900">{new Date().toLocaleDateString('tr-TR')}</span>
+        </div>
+        <div>
+          <span className="text-[10px] font-bold text-slate-500 block">ALDIĞI PUAN</span>
+          <span className="font-black text-slate-900">
+            {evaluatedScore !== null ? `${evaluatedScore} / ${activePack.totalPoints}` : `....... / ${activePack.totalPoints}`}
+          </span>
+        </div>
+      </div>
+
+      {/* Numbered Questions with Lined Writing Areas */}
+      <div className="space-y-5">
+        {activePack.writtenQuestions.map((q, idx) => (
+          <div key={q.id} className="break-inside-avoid space-y-2 border-b border-slate-200 pb-4 last:border-b-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-xs sm:text-sm font-bold text-slate-900 leading-relaxed flex-1">
+                <span className="mr-1.5 font-black">Soru {idx + 1}.</span>
+                <MathRichText text={q.question} inline />
+              </div>
+              <span className="shrink-0 rounded-md border border-slate-300 px-2 py-0.5 text-[11px] font-black tabular-nums">
+                ({q.points} Puan)
+              </span>
+            </div>
+
+            {studentAnswers[q.id]?.trim() ? (
+              <div className="rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-800 whitespace-pre-wrap">
+                {studentAnswers[q.id]}
+              </div>
+            ) : (
+              <div className="space-y-4 pt-2">
+                <div className="border-b border-dashed border-slate-300 h-4" />
+                <div className="border-b border-dashed border-slate-300 h-4" />
+                <div className="border-b border-dashed border-slate-300 h-4" />
+              </div>
+            )}
+
+            {includeAnswerKeyInPrint && (
+              <div className="mt-2 rounded-lg border border-emerald-300 bg-emerald-50/50 p-2.5 text-[11px] text-emerald-900">
+                <strong>Cevap Anahtarı:</strong> <MathRichText text={q.sampleHighAnswer} inline />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
+      {/* Hidden Direct Print Canvas */}
+      <div className="hidden print:block">{printablePaperBody}</div>
+
+      <div className="space-y-6 print:hidden">
       {/* Top Banner */}
       <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-gradient-to-r from-red-600 via-rose-700 to-pink-700 p-6 sm:p-8 text-white shadow-xl dark:border-slate-800">
         <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center md:text-left">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3.5 py-1 text-xs font-black backdrop-blur-md">
               <ShieldCheck className="h-4 w-4 text-emerald-300" />
-              <span>MEB 2026-2027 ORTAK YAZILI & SÖZLÜ MERKEZİ</span>
+              <span>2026-2027 TÜRKİYE YÜZYILI MAARİF MODELİ • MEB YAZILI MERKEZİ</span>
             </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight">
-              MEB Yazılı ve Sözlü Sınavlara Hazırlık
+              MEB 1. & 2. Dönem Yazılı & Sözlü Hazırlık
             </h1>
             <p className="text-xs sm:text-sm text-pink-100 max-w-2xl leading-relaxed">
-              Milli Eğitim Bakanlığı'nın yeni açık uçlu ortak sınav senaryolarına birebir uyumlu yazılı simülasyonları, puanlama rubrikleri ve yapay zeka destekli sesli sözlü mülakat odası.
+              5. Sınıf Maarif Modeli’ndeki tüm 7 ders için <strong>1. ve 2. Dönem (1. & 2. Yazılı)</strong> açık uçlu sınav senaryoları, 100 puanlık rubrikler ve eksik soruların otomatik işlendiği hata defteri entegrasyonu.
             </p>
           </div>
 
-          {/* Quick Stat */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Quick Stats */}
+          <div className="flex items-center gap-3 shrink-0 tabular-nums">
             <div className="rounded-2xl bg-white/15 p-4 backdrop-blur-md border border-white/20 text-center min-w-[110px]">
-              <div className="text-2xl font-black text-amber-300">100 TAM</div>
-              <div className="text-[10px] text-pink-100 font-bold uppercase tracking-wider">MEB PUAN SİSTEMİ</div>
+              <div className="text-2xl font-black text-amber-300">{MEB_OFFICIAL_EXAM_PACKS.length}</div>
+              <div className="text-[10px] text-pink-100 font-bold uppercase tracking-wider">SINAV PAKETİ</div>
+            </div>
+            <div className="rounded-2xl bg-white/15 p-4 backdrop-blur-md border border-white/20 text-center min-w-[110px]">
+              <div className="text-2xl font-black text-emerald-300">{examResults.length}</div>
+              <div className="text-[10px] text-pink-100 font-bold uppercase tracking-wider">KAYITLI NOT</div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Select Exam Pack Pills */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1">
-          <Layers className="h-3.5 w-3.5" /> Sınav Paketi:
-        </span>
-        {MEB_OFFICIAL_EXAM_PACKS.map(pack => (
-          <button
-            key={pack.id}
-            onClick={() => {
-              setActiveExamPackId(pack.id);
-              resetExam();
-            }}
-            className={`rounded-2xl px-4 py-2 text-xs font-bold transition flex items-center gap-2 ${
-              activeExamPackId === pack.id
-                ? 'bg-[#e11d48] text-white shadow-md'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300'
-            }`}
-          >
-            <span>{pack.gradeLevel}</span>
-            <span>•</span>
-            <span>{pack.subject}</span>
-            <span className="opacity-75 text-[10px]">({pack.examTerm})</span>
-          </button>
-        ))}
+      {/* Filters Row: Grade Level + Exam Term */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Grade Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
+              <GraduationCap className="h-3.5 w-3.5 text-[#e11d48]" /> Sınıf:
+            </span>
+            {(['5. Sınıf', '8. Sınıf (LGS)', '12. Sınıf (YKS)', 'Tümü'] as GradeFilter[]).map((g) => (
+              <button
+                key={g}
+                onClick={() => handleSelectGradeFilter(g)}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  gradeFilter === g
+                    ? 'bg-[#e11d48] text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                {g === '5. Sınıf' ? '5. Sınıf (Maarif)' : g}
+              </button>
+            ))}
+          </div>
+
+          {/* Term Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mr-1">
+              Dönem Sınavı:
+            </span>
+            {(['Tümü', '1. Dönem 1. Yazılı', '1. Dönem 2. Yazılı', '2. Dönem 1. Yazılı', '2. Dönem 2. Yazılı'] as TermFilter[]).map((t) => (
+              <button
+                key={t}
+                onClick={() => handleSelectTermFilter(t)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  termFilter === t
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Exam Pack Selection Cards */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1">
+            <Layers className="h-3.5 w-3.5" /> Ders & Yazılı:
+          </span>
+          {filteredPacks.map((pack) => {
+            const packBest = examResults
+              .filter((r) => r.examPackId === pack.id)
+              .reduce<number | null>((max, r) => (max === null || r.score > max ? r.score : max), null);
+
+            return (
+              <button
+                key={pack.id}
+                onClick={() => {
+                  setActiveExamPackId(pack.id);
+                  resetExam();
+                }}
+                className={`rounded-2xl px-3.5 py-2 text-xs font-bold transition flex items-center gap-2 border ${
+                  activePack.id === pack.id
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-sm'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-300'
+                }`}
+              >
+                <span>{pack.subject}</span>
+                <span className="opacity-75 text-[10px]">• {pack.examTerm}</span>
+                {packBest !== null && (
+                  <span className="rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 text-[10px] font-black tabular-nums">
+                    {packBest}p
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Navigation Sub-Tabs: Yazılı Sınav | Sözlü Sınav | MEB Rubrik (Puanlama) */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800">
+      <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800">
         <button
           onClick={() => setActiveTab('written')}
-          className={`pb-3 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 ${
+          className={`pb-3 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'written'
               ? 'border-[#e11d48] text-[#e11d48]'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -235,26 +490,26 @@ export const MebExamPrepCenter: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('oral')}
-          className={`pb-3 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 ${
+          className={`pb-3 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'oral'
               ? 'border-[#e11d48] text-[#e11d48]'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Mic className="h-4 w-4" />
-          <span>2. Canlı Sesli Sözlü Sınav Simülatörü</span>
+          <span>2. Sözlü Mülakat Simülatörü</span>
         </button>
 
         <button
           onClick={() => setActiveTab('rubric')}
-          className={`pb-3 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 ${
+          className={`pb-3 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'rubric'
               ? 'border-[#e11d48] text-[#e11d48]'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <ShieldCheck className="h-4 w-4" />
-          <span>3. MEB Puanlama Yönergesi (Rubrik)</span>
+          <span>3. Kazanımlar & Puanlama Rubriği</span>
         </button>
       </div>
 
@@ -262,70 +517,98 @@ export const MebExamPrepCenter: React.FC = () => {
       {activeTab === 'written' && (
         <div className="space-y-6">
           {/* Exam Info Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="text-xs font-bold text-[#e11d48] uppercase tracking-wider">
-                {activePack.mebScenario}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-[#e11d48] uppercase tracking-wider">
+                  {activePack.mebScenario}
+                </div>
+                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                  {activePack.gradeLevel} {activePack.subject} Dersi — {activePack.examTerm}
+                </h3>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 pt-1 tabular-nums">
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" /> Süre: {activePack.durationMinutes} Dakika
+                  </span>
+                  <span>•</span>
+                  <span>Toplam: {activePack.totalPoints} Puan</span>
+                  {bestPackScore !== null && (
+                    <>
+                      <span>•</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        En Yüksek Kayıtlı Notun: {bestPackScore} / 100
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                {activePack.gradeLevel} {activePack.subject} Dersi {activePack.examTerm}
-              </h3>
-              <div className="flex items-center gap-4 text-xs text-slate-500 pt-1">
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" /> Süre: {activePack.durationMinutes} Dakika
-                </span>
-                <span>•</span>
-                <span>Toplam: 100 Puan</span>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => setShowPrintSheet(true)}
+                  className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 text-xs font-bold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300 transition"
+                  title="Resmi A4 Yazılı Kağıdını Önizle ve PDF Olarak Yazdır"
+                >
+                  <Printer className="h-4 w-4" />
+                  <span>Sınav Kâğıdı & PDF</span>
+                </button>
+
+                <button
+                  onClick={resetExam}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Sıfırla</span>
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => window.print()}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition"
-                title="Sınav Kağıdını Yazdır"
-              >
-                <Printer className="h-4 w-4" />
-                <span>PDF / Yazdır</span>
-              </button>
-
-              <button
-                onClick={resetExam}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>Sıfırla</span>
-              </button>
+            {/* Outcomes Strip */}
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-200/80 dark:border-slate-700/60 space-y-1.5">
+              <div className="text-[11px] font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                <span>Bu Sınavda Ölçülen Maarif Modeli Kazanımları:</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {activePack.learningOutcomes.map((ko, idx) => (
+                  <span
+                    key={idx}
+                    className="text-[11px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                  >
+                    {ko}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Questions Container */}
-          <div className="space-y-6">
+          <div className="space-y-5">
             {activePack.writtenQuestions.map((q, idx) => {
               const isSolutionOpen = expandedSolutions.has(q.id);
 
               return (
                 <div
                   key={q.id}
-                  className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4"
+                  className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-black">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-black tabular-nums">
                         {idx + 1}
                       </span>
                       <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                         Açık Uçlu Soru
                       </span>
                     </div>
-                    <span className="rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 text-xs font-black px-3 py-1">
+                    <span className="rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 text-xs font-black px-3 py-1 tabular-nums">
                       {q.points} Puan
                     </span>
                   </div>
 
-                  <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-relaxed">
-                    {q.question}
-                  </p>
+                  <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-relaxed">
+                    <MathRichText text={q.question} />
+                  </div>
 
                   {/* Student Answer Textarea */}
                   <div className="space-y-1.5">
@@ -342,7 +625,7 @@ export const MebExamPrepCenter: React.FC = () => {
                   </div>
 
                   {/* Solution & Teacher Rubric Toggle */}
-                  <div className="pt-2 flex items-center justify-between">
+                  <div className="pt-1 flex items-center justify-between">
                     <button
                       onClick={() => toggleSolution(q.id)}
                       className="text-xs font-extrabold text-[#e11d48] hover:underline flex items-center gap-1"
@@ -359,9 +642,9 @@ export const MebExamPrepCenter: React.FC = () => {
                           <CheckCircle2 className="h-4 w-4" />
                           <span>100 Tam Puanlık Örnek Öğrenci Cevabı:</span>
                         </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed font-mono">
-                          {q.sampleHighAnswer}
-                        </p>
+                        <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-mono">
+                          <MathRichText text={q.sampleHighAnswer} />
+                        </div>
                       </div>
 
                       <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-900/50">
@@ -384,30 +667,29 @@ export const MebExamPrepCenter: React.FC = () => {
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-md dark:border-slate-800 dark:bg-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h4 className="text-base font-black text-slate-900 dark:text-white">
-                Sınavı Tamamladınız mı?
+                {isExamSubmitted ? 'Sınav Puanın Hesabına Kaydedildi' : 'Sınavı Tamamladınız mı?'}
               </h4>
               <p className="text-xs text-slate-500">
-                Tüm soruları cevapladıktan sonra butona basarak MEB kriterlerine göre notunuzu hesaplayın.
+                Butona bastığınızda yanıtlarınız MEB kriterlerine göre puanlanır ve hesabınıza kalıcı olarak kaydedilir.
               </p>
             </div>
 
             <button
               onClick={handleEvaluateWrittenExam}
-              className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-pink-600 hover:from-rose-700 hover:to-pink-700 px-8 py-3.5 text-sm font-black text-white shadow-lg hover:shadow-xl transition transform hover:scale-105 shrink-0"
+              className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-pink-600 hover:from-rose-700 hover:to-pink-700 px-7 py-3.5 text-sm font-black text-white shadow-lg hover:shadow-xl transition shrink-0"
             >
-              Yazılı Sınavı Değerlendir & Puan Al
+              Yazılı Sınavı Değerlendir & Kaydet
             </button>
           </div>
 
           {/* Evaluation Result Banner */}
           {evaluatedScore !== null && (
             <div className="rounded-3xl border-2 border-emerald-500 bg-emerald-50/80 p-6 dark:border-emerald-700 dark:bg-emerald-950/40 text-center space-y-2 animate-in zoom-in-95 duration-200">
-              <span className="text-3xl">🎉</span>
-              <h3 className="text-xl font-black text-emerald-900 dark:text-emerald-200">
+              <h3 className="text-xl font-black text-emerald-900 dark:text-emerald-200 tabular-nums">
                 MEB Ortak Yazılı Sınav Notunuz: {evaluatedScore} / 100
               </h3>
               <p className="text-xs text-emerald-700 dark:text-emerald-300 max-w-md mx-auto">
-                Tebrikler! Soruların gerektirdiği basamakları uyguladınız. Eksik kalan kısımları yukarıdaki "Örnek Tam Çözümü Gör" butonlarından inceleyebilirsiniz.
+                Sonucunuz veritabanına işlendi. Eksik kalan adımları yukarıdaki &quot;Örnek Tam Çözümü Gör&quot; alanından inceleyebilirsiniz.
               </p>
             </div>
           )}
@@ -423,21 +705,21 @@ export const MebExamPrepCenter: React.FC = () => {
               <span>YAPAY ZEKA ÖĞRETMEN İLE CANLI SÖZLÜ MÜLAKAT</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              Sözlü Notu Simülasyon Odası
+              Sözlü Notu Simülasyon Odası — {activePack.subject}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-              Öğretmenin sana yönelttiği soruyu sesli olarak dinle, mikrofona basarak kendi cümlenle açıkla. Yapay zeka MEB kazanımlarına göre cevabını değerlendirsin!
+              Soruyu sesli dinleyin, mikrofona basarak veya aşağıdaki kutuya yazarak kendi cümlelerinizle açıklayın. Sonucunuz doğrudan hesabınıza kaydedilir.
             </p>
           </div>
 
-          {/* Oral Question Cards Carousel */}
           {(() => {
             const currentOral = activePack.oralQuestions[activeOralIndex] || activePack.oralQuestions[0];
+            if (!currentOral) return null;
 
             return (
               <div className="space-y-6">
                 <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 to-pink-50/30 p-6 sm:p-8 dark:border-slate-700 dark:from-slate-800/80 dark:to-pink-950/20 space-y-4 text-center">
-                  <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+                  <div className="flex items-center justify-between text-xs text-slate-400 font-bold tabular-nums">
                     <span>Sözlü Sorusu {activeOralIndex + 1} / {activePack.oralQuestions.length}</span>
                     <span className="rounded-full bg-pink-100 text-[#e11d48] dark:bg-pink-950 px-2.5 py-0.5">
                       Zorluk: {currentOral.difficulty}
@@ -459,36 +741,52 @@ export const MebExamPrepCenter: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Big Microphone Push to Talk Button */}
+                {/* Microphone Button */}
                 <div className="text-center space-y-3">
                   <div className="flex justify-center">
                     <button
                       onClick={toggleOralRecording}
-                      className={`flex h-20 w-20 items-center justify-center rounded-3xl text-white shadow-xl transition transform hover:scale-105 ${
+                      className={`flex h-20 w-20 items-center justify-center rounded-3xl text-white shadow-xl transition ${
                         isRecording
-                          ? 'bg-rose-600 animate-ping ring-8 ring-rose-300/40'
-                          : 'bg-gradient-to-tr from-[#e11d48] to-pink-600'
+                          ? 'bg-rose-600 ring-8 ring-rose-400/50'
+                          : 'bg-gradient-to-tr from-[#e11d48] to-pink-600 hover:opacity-95'
                       }`}
                     >
                       <Mic className="h-9 w-9" />
                     </button>
                   </div>
                   <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isRecording ? 'Dinliyorum... Konuşun!' : 'Mikrofona Bas ve Yanıtını Sesli Olarak Ver'}
+                    {isRecording ? 'Dinliyorum... Şimdi konuşun!' : 'Mikrofona Bas ve Yanıtını Sesli Olarak Ver'}
                   </div>
                 </div>
 
-                {/* Live Speech Transcript */}
-                {oralTranscript && (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-850">
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      Algılanan Sesli Yanıtınız:
-                    </div>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 italic">
-                      "{oralTranscript}"
-                    </p>
+                {/* Keyboard fallback for oral answer */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-2">
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    Mikrofon yoksa veya yazılı pratik için cevabınızı yazıp değerlendirebilirsiniz:
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={oralTranscript}
+                      onChange={(e) => setOralTranscript(e.target.value)}
+                      placeholder="Sözlü yanıtınızı buraya yazın..."
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white focus:outline-hidden focus:border-[#e11d48]"
+                    />
+                    <button
+                      onClick={() => {
+                        if (!oralTranscript.trim()) {
+                          showToast('Lütfen değerlendirme için bir yanıt yazın veya mikrofonla konuşun.', 'info');
+                          return;
+                        }
+                        evaluateOralSpeech(oralTranscript);
+                      }}
+                      className="rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2 text-xs font-bold hover:opacity-90 transition shrink-0"
+                    >
+                      Yanıtı Değerlendir
+                    </button>
                   </div>
-                )}
+                </div>
 
                 {/* Oral Feedback & Grade Display */}
                 {oralFeedback && (
@@ -498,30 +796,32 @@ export const MebExamPrepCenter: React.FC = () => {
                         <Award className="h-5 w-5" />
                         <span>Sözlü Değerlendirmesi:</span>
                       </div>
-                      <span className="text-xl font-black text-emerald-700 dark:text-emerald-400">
+                      <span className="text-xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {oralFeedback.score} / 100 Puan
                       </span>
                     </div>
                     <p className="text-xs text-slate-700 dark:text-slate-300">
-                      💡 <strong>Öğretmen Notu:</strong> {oralFeedback.tip}
+                      <strong>Öğretmen Notu:</strong> {oralFeedback.tip}
                     </p>
                   </div>
                 )}
 
                 {/* Next Oral Question Button */}
-                <div className="flex justify-end pt-2">
-                  <button
-                    onClick={() => {
-                      setActiveOralIndex(prev => (prev + 1) % activePack.oralQuestions.length);
-                      setOralTranscript('');
-                      setOralFeedback(null);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-5 py-2.5 text-xs font-bold hover:opacity-90 transition"
-                  >
-                    <span>Sonraki Sözlü Sorusu</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
+                {activePack.oralQuestions.length > 1 && (
+                  <div className="flex justify-end pt-2">
+                    <button
+                      onClick={() => {
+                        setActiveOralIndex((prev) => (prev + 1) % activePack.oralQuestions.length);
+                        setOralTranscript('');
+                        setOralFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-5 py-2.5 text-xs font-bold hover:opacity-90 transition"
+                    >
+                      <span>Sonraki Sözlü Sorusu</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })()}
@@ -536,7 +836,7 @@ export const MebExamPrepCenter: React.FC = () => {
               MEB Ölçme ve Değerlendirme Yönergesi (Açık Uçlu Soru Puanlama Rehberi)
             </h3>
             <p className="text-xs text-slate-500">
-              Yazılı sınavlarda öğretmenlerin puan verirken dikkate aldığı resmi ölçütler:
+              {activePack.gradeLevel} {activePack.subject} ({activePack.examTerm}) sınavında öğretmenlerin tam puan verirken esas aldığı ölçütler:
             </p>
           </div>
 
@@ -547,7 +847,7 @@ export const MebExamPrepCenter: React.FC = () => {
                 className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-850 space-y-2"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
+                  <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums">
                     Soru {idx + 1} ({q.points} Puan)
                   </span>
                   <span className="text-[10px] text-slate-400 font-bold uppercase">
@@ -565,6 +865,93 @@ export const MebExamPrepCenter: React.FC = () => {
                 </ul>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recent Saved Exam Results History */}
+      {examResults.length > 0 && (
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-[#e11d48]" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                Kayıtlı Sınav Sonuç Geçmişin
+              </h3>
+            </div>
+            <span className="text-[11px] font-bold text-slate-400 tabular-nums">
+              Son {Math.min(6, examResults.length)} Sınav
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {examResults.slice(0, 6).map((res) => (
+              <div
+                key={res.id}
+                className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    {res.subject} • {res.examTerm}
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {res.gradeLevel || '5. Sınıf'} • {res.mode === 'oral' ? 'Sözlü' : 'Yazılı'}
+                  </div>
+                </div>
+                <span className="rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 px-2.5 py-1 text-xs font-black tabular-nums shrink-0">
+                  {res.score}/{res.totalPoints}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      </div>
+
+      {/* Printable Exam Sheet Preview Modal */}
+      {showPrintSheet && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-xs print:hidden">
+          <div className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+              <div className="flex items-center gap-2 text-xs font-black text-slate-900 dark:text-white">
+                <Printer className="h-4 w-4 text-[#e11d48]" />
+                <span>MEB Yazdırılabilir A4 Sınav Kâğıdı Önizlemesi</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={includeAnswerKeyInPrint}
+                    onChange={(e) => setIncludeAnswerKeyInPrint(e.target.checked)}
+                    className="rounded text-rose-600"
+                  />
+                  <span>Cevap Anahtarını Dahil Et</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#e11d48] hover:bg-rose-700 px-4 py-1.5 text-xs font-black text-white shadow-xs transition"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Yazdır / PDF Kaydet</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPrintSheet(false)}
+                  aria-label="Önizlemeyi Kapat"
+                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100 dark:bg-slate-950">
+              {printablePaperBody}
+            </div>
           </div>
         </div>
       )}

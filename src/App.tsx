@@ -21,10 +21,37 @@ import { ArticleLibrary } from './components/articles/ArticleLibrary';
 import { MebExamPrepCenter } from './components/meb/MebExamPrepCenter';
 import { FocusModeOverlay } from './components/tools/FocusModeOverlay';
 import { AboutUsView } from './components/about/AboutUsView';
+import { FileVaultView } from './components/files/FileVaultView';
+import { GoogleClassroomView } from './components/classroom/GoogleClassroomView';
+import { LegalDocsView } from './components/legal/LegalDocsView';
+import { MistakeNotebookView } from './components/mistakes/MistakeNotebookView';
+import { InteractiveLabsView } from './components/simulations/InteractiveLabsView';
+import { ClassroomsHubView } from './components/classroom/ClassroomsHubView';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { SpeechListeningStudio } from './components/voice/SpeechListeningStudio';
+import { MindMapStudioView } from './components/mindmap/MindMapStudioView';
+import { ParentTeacherPanelView } from './components/analytics/ParentTeacherPanelView';
+import { DataSqlChartLab } from './components/coding/DataSqlChartLab';
+import { EnglishPortalView } from './components/english/EnglishPortalView';
+import { BurslulukMockExamView } from './components/meb/BurslulukMockExamView';
+import { LiveQuizArenaView } from './components/games/LiveQuizArenaView';
+import { TurkeyMapAndSpellingView } from './components/simulations/TurkeyMapAndSpellingView';
+import { StudyGoalsCertificateView } from './components/progress/StudyGoalsCertificateView';
 
 const MainLayout: React.FC = () => {
-  const { isAuthenticated, activeTab } = useApp();
+  const { isAuthenticated, isAuthLoading, activeTab } = useApp();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex items-center justify-center font-sans">
+        <div className="text-center space-y-2">
+          <div className="h-8 w-8 rounded-full border-3 border-rose-600 border-t-transparent animate-spin mx-auto" />
+          <div className="text-xs font-bold text-slate-500">Hesabınız ve çalışma verileriniz yükleniyor...</div>
+        </div>
+      </div>
+    );
+  }
 
   // If user visits /hakkimizda or clicks Hakkımızda even without logging in, render the full AboutUsView with Navbar!
   if (!isAuthenticated && activeTab === 'about-us') {
@@ -40,6 +67,29 @@ const MainLayout: React.FC = () => {
     );
   }
 
+  if (!isAuthenticated && activeTab === 'legal') {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+        <Navbar onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+          <LegalDocsView />
+        </main>
+        <AuthModal />
+        <SettingsModal />
+      </div>
+    );
+  }
+
+  if (activeTab === 'english-portal') {
+    return (
+      <>
+        <EnglishPortalView />
+        <AuthModal />
+        <SettingsModal />
+      </>
+    );
+  }
+
   // If user is not authenticated, show landing page with authentication guard
   if (!isAuthenticated) {
     return (
@@ -47,6 +97,7 @@ const MainLayout: React.FC = () => {
         <LandingPage />
         <AuthModal />
         <SettingsModal />
+        <OfflineIndicator />
       </div>
     );
   }
@@ -62,6 +113,16 @@ const MainLayout: React.FC = () => {
         return <UnitExplorer />;
       case 'meb-exams':
         return <MebExamPrepCenter />;
+      case 'mistakes':
+        return <MistakeNotebookView />;
+      case 'simulations':
+        return <InteractiveLabsView />;
+      case 'files':
+        return <FileVaultView />;
+      case 'google-classroom':
+        return <GoogleClassroomView />;
+      case 'classrooms':
+        return <ClassroomsHubView />;
       case 'articles':
         return <ArticleLibrary />;
       case 'voice-mode':
@@ -84,6 +145,26 @@ const MainLayout: React.FC = () => {
         return <StudyTools />;
       case 'whiteboard':
         return <DrawingBoard />;
+      case 'speech-studio':
+        return <SpeechListeningStudio />;
+      case 'mind-map':
+        return <MindMapStudioView />;
+      case 'parent-teacher':
+        return <ParentTeacherPanelView />;
+      case 'data-lab':
+        return <DataSqlChartLab />;
+      case 'english-portal':
+        return <EnglishPortalView />;
+      case 'bursluluk':
+        return <BurslulukMockExamView />;
+      case 'live-arena':
+        return <LiveQuizArenaView />;
+      case 'turkey-spelling':
+        return <TurkeyMapAndSpellingView />;
+      case 'goals-cert':
+        return <StudyGoalsCertificateView />;
+      case 'legal':
+        return <LegalDocsView />;
       default:
         return <DashboardOverview />;
     }
@@ -109,6 +190,7 @@ const MainLayout: React.FC = () => {
       <AuthModal />
       <SettingsModal />
       <FocusModeOverlay />
+      <OfflineIndicator />
     </div>
   );
 };

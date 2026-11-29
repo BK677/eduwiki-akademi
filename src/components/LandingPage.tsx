@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, GlobalSearchIntent } from '../context/AppContext';
 import {
   Sparkles,
   Play,
@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Phone,
   Mail,
-  ShoppingCart,
   Mic,
   Calendar,
   Code2,
@@ -42,9 +41,13 @@ import {
 import { CURATED_ARTICLES } from '../data/articlesData';
 import { Article } from '../types';
 import { ArticleReaderModal } from './articles/ArticleReaderModal';
+import { BrandLogo } from './BrandLogo';
+import { GlobalSearchBar } from './GlobalSearchBar';
+import { PWAInstallButton } from './pwa/PWAInstallButton';
+import { LegalDocsModal, LegalDocTab } from './legal/LegalDocsView';
 
 export const LandingPage: React.FC = () => {
-  const { openAuthModal, login, showToast, setActiveTab, isFullscreen, toggleFullscreen } = useApp();
+  const { openAuthModal, login, hydrateAuthSession, showToast, setActiveTab, isFullscreen, toggleFullscreen, articles, triggerSearchNavigation } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activePreviewGrade, setActivePreviewGrade] = useState<'ilkokul' | 'ortaokul' | 'lise'>('ortaokul');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -52,45 +55,88 @@ export const LandingPage: React.FC = () => {
   const [classesDropdownOpen, setClassesDropdownOpen] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [articleCategoryFilter, setArticleCategoryFilter] = useState<string>('Tümü');
-  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+  const [isQuickEntering, setIsQuickEntering] = useState(false);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocTab>('privacy');
 
-  // Seamless one-click Google Sign-In Simulation (No popups, zero deployment/publishing errors)
-  const handleDirectGoogleLogin = () => {
-    setIsGoogleSigningIn(true);
-    setTimeout(() => {
-      login({
-        id: 'google_user_' + Date.now(),
-        name: 'Kadir Kara (Google)',
-        email: 'duygukadirkara@gmail.com',
-        avatar: '🚀',
-        isGoogleUser: true,
-        gradeLevel: 'ortaokul',
-        role: 'ogrenci',
-        schoolLevel: 'ortaokul',
-        classGrade: '5. Sınıf (Maarif Modeli)',
-        schoolName: 'Cumhuriyet Ortaokulu',
-        targetExam: 'LGS Hazırlık',
-        xp: 350,
-        badges: ['first_step', 'math_genius', 'quiz_master'],
+  const openLegalDoc = (tab: LegalDocTab) => {
+    setLegalModalTab(tab);
+    setLegalModalOpen(true);
+  };
+
+  const handleQuickDemoEnter = async (
+    payload: {
+      email: string;
+      name: string;
+      avatar?: string;
+      gradeLevel?: 'ilkokul' | 'ortaokul' | 'lise';
+      classGrade?: string;
+      schoolName?: string;
+      targetExam?: string;
+      xp?: number;
+      badges?: string[];
+      isGoogleUser?: boolean;
+    },
+    targetTab?: string,
+    toastMsg?: string,
+    searchIntent?: Omit<GlobalSearchIntent, 'timestamp'>
+  ) => {
+    if (isQuickEntering) return;
+    setIsQuickEntering(true);
+    try {
+      const res = await fetch('/api/auth/demo-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: 'ogrenci',
+          schoolLevel: payload.gradeLevel || 'ortaokul',
+          ...payload,
+        }),
       });
-      setIsGoogleSigningIn(false);
-      showToast('Hoş geldiniz! Google hesabınızla başarıyla giriş yapıldı.', 'success');
-    }, 400);
+      if (!res.ok) throw new Error('DEMO_LOGIN_FAILED');
+      const data = await res.json();
+      hydrateAuthSession(data.token, data, toastMsg);
+      if (targetTab) {
+        if (searchIntent) {
+          triggerSearchNavigation(targetTab, searchIntent);
+        } else {
+          setActiveTab(targetTab);
+        }
+      }
+    } catch {
+      login({
+        ...payload,
+        role: 'ogrenci',
+        schoolLevel: payload.gradeLevel || 'ortaokul',
+      });
+      if (targetTab) {
+        if (searchIntent) {
+          triggerSearchNavigation(targetTab, searchIntent);
+        } else {
+          setActiveTab(targetTab);
+        }
+      }
+      if (toastMsg) {
+        showToast(toastMsg, 'success');
+      }
+    } finally {
+      setIsQuickEntering(false);
+    }
   };
 
   const gradeToneExamples = {
     ilkokul: {
       title: 'İlkokul Anlatımı (3. Sınıf - Fen Bilimleri)',
       badge: '🎨 İlkokul (1-4. Sınıf)',
-      toneDesc: 'Masalsı, sevimli emojiler ve oyunlaştırma dili:',
+      toneDesc: 'Masalsı, sevimli örnekler ve oyunlaştırma dili:',
       aiQuote: '“Düşünsene küçük dostum! 🍎 Dünya kocaman ve sevgi dolu bir mıknatıs gibidir. Elindeki topu havaya fırlattığında Dünya onu çok sevdiği için kucağına geri çağırır! Hadi sen de bir silgi fırlat ve kucaklaşmayı gör!”',
       color: 'border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300',
     },
     ortaokul: {
-      title: 'Ortaokul Anlatımı (8. Sınıf - LGS Odaklı)',
-      badge: '🚀 Ortaokul (5-8. Sınıf / LGS)',
-      toneDesc: 'Neden-sonuç ilişkisi, deneyler ve yeni nesil LGS ipuçları:',
-      aiQuote: '“Harika bir soru şampiyon! 🌍 Kütle evrenin her yerinde sabittir, ancak ağırlık yerçekimi ivmesine göre değişir. Örneğin Ay’da yerçekimi 6 kat az olduğu için Dünya’da 60 kg olan bir astronot Ay’da sadece 10 kg ağırlık hisseder. LGS’de bu fark sıkça sorulur!”',
+      title: '5. Sınıf Türkiye Yüzyılı Maarif Modeli Anlatımı (Fen & Matematik)',
+      badge: '🚀 5. Sınıf (Maarif Modeli Odağı)',
+      toneDesc: 'Beceri temelli açıklama, 1. Dönem yazılı stratejileri ve günlük hayat örnekleri:',
+      aiQuote: '“Harika bir soru şampiyon! 🌍 Kütle evrenin her yerinde sabit olup eşit kollu teraziyle ölçülür (kg); ancak ağırlık yerçekimine bağlı bir kuvvettir ve dinamometreyle (Newton) ölçülür. 5. Sınıf 1. Dönem 2. Yazılıda bu fark sıkça sorulur!”',
       color: 'border-pink-500/40 bg-pink-50/60 dark:bg-pink-950/20 text-pink-800 dark:text-pink-300',
     },
     lise: {
@@ -104,24 +150,24 @@ export const LandingPage: React.FC = () => {
 
   const faqs = [
     {
-      q: 'EduWiki Akademi MEB müfredatına tam uyumlu mu?',
-      a: 'Evet, 1. sınıftan 12. sınıfa kadar tüm dersler, Milli Eğitim Bakanlığı (MEB) güncel müfredat kazanımları, LGS ve YKS soru standartlarına %100 uyumludur.',
+      q: 'EduWiki Akademi MEB Türkiye Yüzyılı Maarif Modeline uyumlu mu?',
+      a: 'Evet! 5. Sınıf Türkiye Yüzyılı Maarif Modeli’ndeki tüm 7 dersin ünite/tema kazanımları ile 1. Dönem 1. ve 2. yazılı senaryoları platforma tam entegredir; İlkokul (1-4) ve Lise (9-12) düzeyleri de seçilebilir durumdadır.',
     },
     {
-      q: 'Web Speech API ile Sesli Etkileşim nasıl çalışır?',
-      a: 'Öğrencilerimiz mikrofon butonuyla doğrudan Türkçe sorular sorabilir. Yapay zeka öğretmenimiz anlaşılır ve akıcı bir Türkçe diksiyonla sesli olarak yanıt verir.',
+      q: 'Kişisel Dosya Arşivi ile hangi dosyaları yükleyebilirim?',
+      a: 'Öğrenciler ders notu, ödev veya çalışma dokümanı olarak PDF, Word (.doc/.docx), Görsel (PNG, JPG, WEBP) ve Ses (MP3, WAV, M4A) dosyalarını yükleyebilir, doğrudan tarayıcıda önizleyip hesaplarında saklayabilirler.',
     },
     {
       q: 'Hangi Gemini modelleri platformda yer alıyor?',
-      a: 'EduWiki Akademi; Gemini 3.1 Flash Lite, Gemini 3.6 Flash Lite, Gemini 3.7 Flash Lite, Gemini 3.8 Flash ve Gemini 3.1 Pro dahil en yeni nesil tüm yapay zeka modellerini destekler.',
+      a: 'EduWiki Akademi; Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.1 Flash Lite ve Gemini 3.1 Pro dahil en yeni nesil Google Gemini modellerini destekler.',
     },
     {
       q: 'Haftalık Sürükle-Bırak Ders Çalışma Takvimi nedir?',
-      a: 'Öğrencinin seviyesine ve hedefine (LGS, YKS, genel okul dersleri) göre yapay zekanın otomatik ders çalışma programı oluşturduğu ve görev kartlarının sürüklenebildiği interaktif planlayıcıdır.',
+      a: 'Öğrencinin seviyesine ve hedefine (5. Sınıf Maarif Modeli, LGS, YKS) göre yapay zekanın otomatik ders çalışma programı oluşturduğu ve görev kartlarının sürüklenebildiği interaktif planlayıcıdır.',
     },
     {
-      q: '5 Soruluk Yapay Zeka Testleri nasıl üretilir?',
-      a: 'Seçtiğiniz ders ve konuya özel olarak, yapay zeka müfredat kazanımlarına uygun 5 yeni nesil soru hazırlar. Öğrenci her sorudan sonra detaylı çözüm gerekçesini inceler.',
+      q: '5 Soruluk Yapay Zeka Testleri ve Yazılı Provaları nasıl çalışır?',
+      a: 'Seçtiğiniz ders ve konuya özel testleri çözerken adım adım çözümleri görebilir, MEB Yazılı & Sözlü Merkezinde 1. Dönem 1. & 2. yazılı puanlarınızı veritabanına kalıcı olarak kaydedebilirsiniz.',
     },
   ];
 
@@ -170,28 +216,24 @@ export const LandingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. MAIN NAVBAR (Derslig Style - Screenshot 1) */}
+      {/* 2. MAIN NAVBAR (Clean 3-Zone Header with Search) */}
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-18 flex items-center justify-between">
-          {/* Brand Logo */}
-          <div className="flex items-center gap-4 xl:gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          {/* LEFT ZONE: Brand Logo + Primary Navigation */}
+          <div className="flex items-center gap-4 xl:gap-6 shrink-0">
             <div
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="flex items-center gap-2 cursor-pointer select-none"
+              className="cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span className="text-2xl sm:text-3xl font-black tracking-tight text-[#e11d48]">
-                eduwiki
-              </span>
-              <span className="flex h-2.5 w-2.5 rounded-full bg-cyan-500 animate-pulse" />
+              <BrandLogo variant="header" />
             </div>
 
-            {/* Nav Menu */}
-            <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-xs xl:text-sm font-semibold text-slate-700 dark:text-slate-300">
+            <nav className="hidden lg:flex items-center gap-4 text-xs xl:text-sm font-semibold text-slate-700 dark:text-slate-300">
               {/* Sınıflar Dropdown */}
               <div className="relative">
                 <button
                   onClick={() => setClassesDropdownOpen(!classesDropdownOpen)}
-                  className="flex items-center gap-1 hover:text-[#e11d48] transition py-2"
+                  className="flex items-center gap-1 hover:text-[#e11d48] transition py-2 whitespace-nowrap shrink-0"
                 >
                   <span>Sınıflar</span>
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -240,141 +282,114 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <button
-                onClick={() => openAuthModal('role_select')}
-                className="hover:text-[#e11d48] transition"
+                onClick={() =>
+                  handleQuickDemoEnter(
+                    {
+                      name: 'Misafir Öğrenci',
+                      email: 'yazili@eduwiki.org',
+                      avatar: '📝',
+                      gradeLevel: 'ortaokul',
+                      classGrade: '5. Sınıf (Maarif Modeli)',
+                      schoolName: 'Cumhuriyet Ortaokulu',
+                      targetExam: '5. Sınıf 1. Dönem Yazılıları',
+                    },
+                    'meb-exams',
+                    '5. Sınıf Yazılı & Sözlü Merkezine hoş geldin!'
+                  )
+                }
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
               >
-                Okullar İçin
-              </button>
-
-              <button
-                onClick={() => {
-                  login({
-                    name: 'Misafir Öğrenci',
-                    email: 'yazili@eduwiki.org',
-                    avatar: '📝',
-                    gradeLevel: 'ortaokul',
-                    classGrade: '5. Sınıf (Maarif Modeli)',
-                    schoolName: 'Cumhuriyet Okulu',
-                  });
-                }}
-                className="hover:text-[#e11d48] transition flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300"
-              >
-                <span>MEB Yazılı & Sözlü</span>
-                <span className="rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 text-[10px] font-black px-1.5 py-0.2 animate-pulse">
-                  100 TAM
-                </span>
+                MEB Yazılı
               </button>
 
               <button
                 onClick={() => {
                   document.getElementById('makaleler-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="hover:text-[#e11d48] transition flex items-center gap-1 font-bold text-[#e11d48]"
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
               >
-                <span>Makaleler</span>
-                <span className="rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 text-[10px] px-1.5 py-0.2">
-                  Yeni
-                </span>
-              </button>
-
-              {/* Hakkımızda Link */}
-              <button
-                onClick={() => setActiveTab('about-us')}
-                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1"
-                title="EduWiki Akademi Hakkında ve Maarif Modeli"
-              >
-                <Info className="h-3.5 w-3.5 text-indigo-500" />
-                <span>Hakkımızda</span>
+                Makaleler
               </button>
 
               <button
-                onClick={() => {
-                  document.getElementById('sss-section')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="hover:text-[#e11d48] transition hidden xl:inline"
+                onClick={() =>
+                  handleQuickDemoEnter(
+                    {
+                      name: 'Misafir Öğrenci',
+                      email: 'kesif@eduwiki.org',
+                      avatar: '🚀',
+                      gradeLevel: 'ortaokul',
+                      classGrade: '5. Sınıf (Maarif Modeli)',
+                      schoolName: 'EduWiki Açık Kampüs',
+                      targetExam: '5. Sınıf Maarif Modeli & Yazılılar',
+                      xp: 150,
+                    },
+                    'dashboard',
+                    'Keşif Modu aktif! Tüm 5. Sınıf Maarif içerikleri ve Dosya Arşivi hazır.'
+                  )
+                }
+                className="text-[#e11d48] hover:text-rose-700 dark:text-rose-400 font-bold transition whitespace-nowrap shrink-0"
+                title="Kayıt olmadan platformu hemen keşfet"
               >
-                SSS
+                Keşif Modu
               </button>
+            </nav>
+          </div>
 
-              <button
-                onClick={() => {
-                  document.getElementById('footer-section')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="hover:text-[#e11d48] transition hidden xl:inline"
-              >
-                İletişim
-              </button>
-
-              {/* Keşif Modu (YENİ - Tek tıkla doğrudan keşfet) */}
-              <button
-                onClick={() => {
-                  login({
+          {/* CENTER ZONE: Functional Search Bar */}
+          <div className="flex-1 flex justify-end sm:justify-center min-w-0">
+            <GlobalSearchBar
+              variant="landing"
+              className="w-auto sm:w-full sm:max-w-xs md:max-w-sm"
+              onLandingSelect={(tab, intent) => {
+                if (tab === 'articles' && intent?.articleId) {
+                  const found = [...articles, ...CURATED_ARTICLES].find((a) => a.id === intent.articleId);
+                  if (found) {
+                    setSelectedArticle(found);
+                    return;
+                  }
+                  document.getElementById('makaleler-section')?.scrollIntoView({ behavior: 'smooth' });
+                  return;
+                }
+                handleQuickDemoEnter(
+                  {
                     name: 'Misafir Öğrenci',
                     email: 'kesif@eduwiki.org',
                     avatar: '🚀',
                     gradeLevel: 'ortaokul',
                     classGrade: '5. Sınıf (Maarif Modeli)',
                     schoolName: 'EduWiki Açık Kampüs',
+                    targetExam: '5. Sınıf Maarif Modeli & Yazılılar',
                     xp: 150,
-                  });
-                }}
-                className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-[#e11d48] transition"
-                title="Kayıt olmadan platformu hemen keşfet"
-              >
-                <span>Keşif Modu</span>
-                <span className="rounded-full bg-[#e11d48] px-2 py-0.5 text-[10px] font-black text-white uppercase tracking-wider animate-pulse">
-                  Hemen Dene
-                </span>
-              </button>
-            </nav>
+                  },
+                  tab,
+                  undefined,
+                  intent
+                );
+              }}
+            />
           </div>
 
-          {/* Right Header Buttons */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Fullscreen Button */}
-            <button
-              onClick={toggleFullscreen}
-              className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
-              title={isFullscreen ? 'Tam Ekrandan Çık (Esc)' : 'Tam Ekran Görünüm: AI Studio çerçeveleri olmadan tam ekranda incele'}
-              aria-label="Tam Ekran"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-              )}
-              <span className="hidden sm:inline">{isFullscreen ? 'Normal Ekran' : 'Tam Ekran'}</span>
-            </button>
-
-            {/* Basket / Catalog Button */}
-            <button
-              onClick={() => openAuthModal('register')}
-              className="p-2 sm:p-2.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition"
-              title="Eğitim Paketleri"
-            >
-              <ShoppingCart className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-            </button>
-
-            {/* Giriş Yap Button (Rounded-full outline) */}
+          {/* RIGHT ZONE: PWA Install + Giriş Yap + Üye Ol + Mobile Menu */}
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton compact />
             <button
               onClick={() => openAuthModal('login')}
-              className="rounded-full border-2 border-slate-300 px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-slate-800 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition"
+              className="rounded-full border border-slate-300 px-3.5 sm:px-4 py-1.5 text-xs font-bold text-slate-800 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition whitespace-nowrap shrink-0"
             >
               Giriş Yap
             </button>
 
-            {/* Ücretsiz Üye Ol Button (Rounded-full vibrant magenta CTA) */}
             <button
               onClick={() => openAuthModal('role_select')}
-              className="rounded-full bg-[#e11d48] hover:bg-rose-700 px-3.5 sm:px-5 py-1.5 sm:py-2.5 text-xs font-extrabold text-white shadow-md hover:shadow-lg transition"
+              className="rounded-full bg-[#e11d48] hover:bg-rose-700 px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs font-extrabold text-white shadow-sm hover:shadow-md transition whitespace-nowrap shrink-0"
             >
               Üye Ol
             </button>
 
-            {/* Mobile Hamburger Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
               aria-label="Menü"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -438,14 +453,19 @@ export const LandingPage: React.FC = () => {
               </button>
               <button
                 onClick={() => {
-                  login({
-                    name: 'Misafir Öğrenci',
-                    email: 'yazili@eduwiki.org',
-                    avatar: '📝',
-                    gradeLevel: 'ortaokul',
-                    classGrade: '5. Sınıf (Maarif Modeli)',
-                    schoolName: 'Cumhuriyet Okulu',
-                  });
+                  handleQuickDemoEnter(
+                    {
+                      name: 'Misafir Öğrenci',
+                      email: 'yazili@eduwiki.org',
+                      avatar: '📝',
+                      gradeLevel: 'ortaokul',
+                      classGrade: '5. Sınıf (Maarif Modeli)',
+                      schoolName: 'Cumhuriyet Ortaokulu',
+                      targetExam: '5. Sınıf 1. Dönem Yazılıları',
+                    },
+                    'meb-exams',
+                    '5. Sınıf Yazılı & Sözlü Merkezine hoş geldin!'
+                  );
                   setMobileMenuOpen(false);
                 }}
                 className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
@@ -455,15 +475,20 @@ export const LandingPage: React.FC = () => {
               </button>
               <button
                 onClick={() => {
-                  login({
-                    name: 'Misafir Öğrenci',
-                    email: 'kesif@eduwiki.org',
-                    avatar: '🚀',
-                    gradeLevel: 'ortaokul',
-                    classGrade: '5. Sınıf (Maarif Modeli)',
-                    schoolName: 'EduWiki Kampüs',
-                    xp: 150,
-                  });
+                  handleQuickDemoEnter(
+                    {
+                      name: 'Misafir Öğrenci',
+                      email: 'kesif@eduwiki.org',
+                      avatar: '🚀',
+                      gradeLevel: 'ortaokul',
+                      classGrade: '5. Sınıf (Maarif Modeli)',
+                      schoolName: 'EduWiki Kampüs',
+                      targetExam: '5. Sınıf Maarif Modeli & Yazılılar',
+                      xp: 150,
+                    },
+                    'dashboard',
+                    'Keşif Modu aktif! Tüm 5. Sınıf içerikleri hazır.'
+                  );
                   setMobileMenuOpen(false);
                 }}
                 className="flex items-center justify-between p-2.5 rounded-xl bg-pink-50/80 dark:bg-pink-950/40 text-[#e11d48] dark:text-pink-300 font-bold text-left"
@@ -495,23 +520,28 @@ export const LandingPage: React.FC = () => {
 
                 {/* Subtitle */}
                 <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-xl">
-                  1. Sınıftan 12. Sınıfa, MEB müfredatına %100 uyumlu içerikler sunan, Gemini yapay zeka destekli yeni nesil dijital öğrenim platformu.
+                  <strong>5. Sınıf Türkiye Yüzyılı Maarif Modeli</strong> odağında 1. Dönem 1. & 2. Yazılı provaları, kişisel dosya arşivi (PDF/Word/Görsel/Ses) ve 1–12. sınıf Gemini yapay zeka öğretmen desteği.
                 </p>
 
                 {/* Main CTA Button Group */}
                 <div className="flex flex-wrap items-center gap-3">
                   <button
-                    onClick={() => {
-                      login({
-                        name: 'Öğrenci Girişi',
-                        email: 'ogrenci@eduwiki.org',
-                        avatar: '🎓',
-                        gradeLevel: 'ortaokul',
-                        classGrade: '5. Sınıf',
-                        schoolName: 'Cumhuriyet Okulu',
-                      });
-                    }}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#e11d48] hover:bg-rose-700 px-7 py-3.5 text-sm font-black text-white shadow-lg hover:shadow-xl transition-all duration-150 transform hover:-translate-y-0.5"
+                    onClick={() =>
+                      handleQuickDemoEnter(
+                        {
+                          name: 'Demo Öğrenci',
+                          email: 'ogrenci@eduwiki.org',
+                          avatar: '🎓',
+                          gradeLevel: 'ortaokul',
+                          classGrade: '5. Sınıf (Maarif Modeli)',
+                          schoolName: 'Cumhuriyet Ortaokulu',
+                          targetExam: '5. Sınıf Maarif Modeli & Yazılılar',
+                        },
+                        'dashboard',
+                        '5. Sınıf Maarif Modeli Dersliğine hoş geldin!'
+                      )
+                    }
+                    className="inline-flex items-center gap-2 rounded-full bg-[#e11d48] hover:bg-rose-700 px-7 py-3.5 text-sm font-black text-white shadow-lg hover:shadow-xl transition-all duration-150"
                   >
                     <span>Dersliğe Başla</span>
                     <ArrowRight className="h-4 w-4" />
@@ -578,7 +608,7 @@ export const LandingPage: React.FC = () => {
                   <div className="text-left">
                     <div className="text-[11px] font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                       <span>Sesli Soru-Cevap</span>
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     </div>
                     <div className="text-[10px] text-slate-400">Canlı Türkçe Anlatım</div>
                   </div>
@@ -698,7 +728,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="text-xs font-bold opacity-75">
-                Gemini 3.1 & 3.7 Flash Lite Destekli Canlı Anlatım
+                Gemini 4 Hydrogen & 3.8 Flash Destekli Canlı Anlatım
               </span>
               <button
                 onClick={() => openAuthModal('role_select')}
@@ -768,14 +798,14 @@ export const LandingPage: React.FC = () => {
                   <Brain className="h-6 w-6" />
                 </div>
                 <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/40">
-                  5 Model
+                  4 Model
                 </span>
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2 group-hover:text-blue-600 transition-colors">
-                5 Güçlü Gemini Modeli
+                4 Güçlü Gemini Modeli
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Gemini 3.1 Flash Lite, 3.6 Flash Lite, 3.7 Flash Lite, 3.8 Flash ve 3.1 Pro arasında tek tıkla geçiş imkanı.
+                Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.1 Flash Lite ve Gemini 3.1 Pro arasında tek tıkla geçiş imkanı.
               </p>
             </div>
 
@@ -1023,11 +1053,11 @@ export const LandingPage: React.FC = () => {
                 </p>
               </div>
               <div className="rounded-2xl border border-amber-200/80 bg-white p-3 dark:border-amber-900/50 dark:bg-slate-800 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-                <span className="flex items-center gap-1.5 text-amber-600">
-                  <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />
+                <span className="flex items-center gap-1.5 text-amber-600 tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
                   25:00 Odak Bloğu
                 </span>
-                <span className="text-[11px] text-slate-400">+50 XP Tamamlama</span>
+                <span className="text-[11px] text-slate-400 tabular-nums">+50 XP Tamamlama</span>
               </div>
             </div>
 
@@ -1408,31 +1438,54 @@ export const LandingPage: React.FC = () => {
 
       {/* 8. FOOTER */}
       <footer id="footer-section" className="border-t border-slate-200 bg-white py-12 px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-950">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <span className="text-2xl font-black text-[#e11d48]">eduwiki</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              © 2026 EduWiki Eğitim Teknolojileri A.Ş. Tüm hakları saklıdır. MEB Müfredatına Uyumludur.
-            </span>
-          </div>
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <BrandLogo variant="compact" />
+              <span className="text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
+                © 2026 EduWiki Eğitim Teknolojileri A.Ş. Tüm hakları saklıdır. MEB Müfredatına Uyumludur.
+              </span>
+            </div>
 
-          <div className="flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-400">
-            <button
-              onClick={() => setActiveTab('about-us')}
-              className="hover:text-[#e11d48] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1"
-            >
-              <Info className="h-3.5 w-3.5" />
-              <span>Hakkımızda (ai.studio)</span>
-            </button>
-            <a href="tel:02162370000" className="hover:text-[#e11d48]">
-              0216 237 00 00
-            </a>
-            <a href="mailto:iletisim@eduwiki.com.tr" className="hover:text-[#e11d48]">
-              iletisim@eduwiki.com.tr
-            </a>
-            <button onClick={() => openAuthModal('role_select')} className="hover:text-[#e11d48]">
-              Kurumsal Üyelik
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <button
+                onClick={() => setActiveTab('about-us')}
+                className="hover:text-[#e11d48] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1"
+              >
+                <Info className="h-3.5 w-3.5" />
+                <span>Hakkımızda</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegalDoc('privacy')}
+                className="hover:text-[#e11d48] transition"
+              >
+                Gizlilik Politikası
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegalDoc('terms')}
+                className="hover:text-[#e11d48] transition"
+              >
+                Kullanım Şartları
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegalDoc('kvkk')}
+                className="hover:text-[#e11d48] transition"
+              >
+                KVKK & Güvenlik
+              </button>
+              <a href="tel:02162370000" className="hover:text-[#e11d48]">
+                0216 237 00 00
+              </a>
+              <a href="mailto:iletisim@eduwikiakademi.com" className="hover:text-[#e11d48]">
+                iletisim@eduwikiakademi.com
+              </a>
+              <button onClick={() => openAuthModal('role_select')} className="hover:text-[#e11d48]">
+                Kurumsal Üyelik
+              </button>
+            </div>
           </div>
         </div>
       </footer>
@@ -1514,6 +1567,13 @@ export const LandingPage: React.FC = () => {
         isOpen={!!selectedArticle}
         onClose={() => setSelectedArticle(null)}
         onOpenAuth={() => openAuthModal('role_select')}
+      />
+
+      {/* Legal Policy Modal (Privacy, Terms, KVKK, Cookies) */}
+      <LegalDocsModal
+        isOpen={legalModalOpen}
+        onClose={() => setLegalModalOpen(false)}
+        initialTab={legalModalTab}
       />
     </div>
   );

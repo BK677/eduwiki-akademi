@@ -190,36 +190,41 @@ export const CURATED_VIDEOS: VideoLesson[] = [
 export const CODING_STARTERS = {
   python: [
     {
-      title: '1. İlk Merhaba ve Matematik',
-      description: 'Ekrana yazdırma ve değişkenlerle işlem yapma.',
-      code: `# EduWiki Akademi Python Başlangıç
-isim = "Genç Kaşif"
-puan = 100
+      title: '1. Merhaba & Matematik',
+      description: 'Python 3.11 ile değişkenler ve math modülü kullanımı.',
+      code: `# Gerçek Python 3.11 Çalıştırıcı
+import math
 
-print(f"Merhaba {isim}! EduWiki Akademi Kodlama Laboratuvarına hoş geldin.")
-print("Günün hesaplaması:", 25 * 4 + 50)
+isim = "Genç Kaşif"
+yaricap = 5
+cevre = 2 * math.pi * yaricap
+alan = math.pi * (yaricap ** 2)
+
+print(f"Merhaba {isim}! Python 3.11 ortamına hoş geldin.")
+print(f"Yarıçapı {yaricap} cm olan dairenin çevresi: {cevre:.2f} cm")
+print(f"Dairenin alanı: {alan:.2f} cm²")
 `,
     },
     {
-      title: '2. Sayı Tahmin Oyunu Mantığı',
-      description: 'Şartlı durumlar (if-elif-else) ile oyun kurma.',
-      code: `# Sayı Tahmin Oyunu Simülasyonu
+      title: '2. Sayı Tahmin & Koşullar',
+      description: 'if-elif-else karar yapıları ile kontrol.',
+      code: `# Sayı Kontrol Algoritması
 hedef_sayi = 7
 tahmin = 5
 
 print("Gizli sayı kontrol ediliyor...")
 if tahmin == hedef_sayi:
-    print("Tebrikler! Doğru bildin 🎯")
+    print("Tebrikler! Doğru bildin!")
 elif tahmin < hedef_sayi:
-    print("Daha büyük bir sayı söylemelisin! ⬆️")
+    print(f"Daha büyük bir sayı söylemelisin! (Fark: {hedef_sayi - tahmin})")
 else:
-    print("Daha küçük bir sayı söylemelisin! ⬇️")
+    print(f"Daha küçük bir sayı söylemelisin! (Fark: {tahmin - hedef_sayi})")
 `,
     },
     {
-      title: '3. Yıldızlarla Üçgen Çizdirme',
-      description: 'For döngüsü ile algoritma ve şekil oluşturma.',
-      code: `# Döngülerle Yıldız Deseni
+      title: '3. Yıldız Üçgeni & Döngü',
+      description: 'for döngüsü ve string çarpma ile desen çizdirme.',
+      code: `# Döngülerle Geometrik Yıldız Üçgeni
 satir_sayisi = 6
 
 print("--- Geometrik Desen ---")
@@ -229,11 +234,25 @@ for i in range(1, satir_sayisi + 1):
     print(bosluk + yildiz)
 `,
     },
+    {
+      title: '4. Asal Sayılar & İstatistik',
+      description: 'Liste üreteçleri ile 1-50 arası asal sayıları bulma.',
+      code: `# 1 ile 50 Arasındaki Asal Sayılar
+asallar = [
+    n for n in range(2, 51)
+    if all(n % b != 0 for b in range(2, int(n ** 0.5) + 1))
+]
+
+print("1-50 Arası Asal Sayılar:", asallar)
+print("Toplam Asal Sayı Adedi:", len(asallar))
+print("Asal Sayıların Toplamı:", sum(asallar))
+`,
+    },
   ],
   javascript: [
     {
-      title: '1. Konsola Mesaj ve Dizi İşlemleri',
-      description: 'JavaScript temel sözdizimi ve dizi filtreleme.',
+      title: '1. Dizi & Ortalama Hesabı',
+      description: 'JavaScript dizi metodları (filter, reduce) ile not analizi.',
       code: `// EduWiki Akademi JavaScript Laboratuvarı
 const ogrenci = "EduWiki Öğrencisi";
 const notlar = [85, 92, 78, 96, 65];
@@ -247,7 +266,7 @@ console.log("Genel Ortalama:", ortalama.toFixed(1));
 `,
     },
     {
-      title: '2. Asal Sayı Bulucu Fonksiyon',
+      title: '2. Asal Sayı Bulucu',
       description: 'Fonksiyonlar ve algoritmik asal kontrolü.',
       code: `function asalMi(sayi) {
   if (sayi <= 1) return false;
@@ -259,23 +278,53 @@ console.log("Genel Ortalama:", ortalama.toFixed(1));
 
 const testSayilari = [2, 7, 10, 13, 21, 29, 35, 47];
 testSayilari.forEach(sayi => {
-  console.log(sayi + " asal mı? -> " + (asalMi(sayi) ? "EVET ✅" : "HAYIR ❌"));
+  console.log(sayi + " asal mı? -> " + (asalMi(sayi) ? "EVET" : "HAYIR"));
 });
 `,
     },
   ],
   html: [
     {
-      title: '1. İnteraktif Kart Tasarımı',
-      description: 'HTML ve CSS ile modern bir öğrenci kartı.',
-      code: `<div style="padding: 24px; background: linear-gradient(135deg, #4f46e5, #9333ea); border-radius: 16px; color: white; font-family: sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-  <h2 style="margin: 0 0 8px 0; font-size: 22px;">🚀 EduWiki Akademi Öğrenci Rozeti</h2>
-  <p style="margin: 0 0 16px 0; opacity: 0.9;">Geleceğin Yazılımcısı - Başarı Sertifikası</p>
-  <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 8px;">
-    <strong>Kazanılan Puan:</strong> 500 XP | <strong>Seviye:</strong> 5
-  </div>
+      title: '1. İnteraktif HTML/CSS Kart & Sayaç',
+      description: 'Canlı <style>, buton ve <script> etkileşimi.',
+      code: `<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; padding: 16px; }
+  .card {
+    background: linear-gradient(135deg, #4f46e5, #e11d48);
+    color: white; border-radius: 16px; padding: 20px;
+    box-shadow: 0 12px 24px rgba(79,70,229,0.22);
+  }
+  button {
+    margin-top: 12px; border: 0; border-radius: 10px; padding: 8px 14px;
+    background: white; color: #1e293b; font-weight: 800; cursor: pointer;
+  }
+</style>
+<div class="card">
+  <h2 style="margin:0 0 6px 0;">EduWiki Canlı Web Laboratuvarı</h2>
+  <p style="margin:0; opacity:0.9; font-size:14px;">HTML, CSS ve SVG kodların anında burada çalışır.</p>
+  <button id="btn">Puan Ekle (+10 XP)</button>
+  <div id="puan" style="margin-top:10px; font-weight:700;">Toplam: 100 XP</div>
 </div>
-`,
+<script>
+  let xp = 100;
+  document.getElementById('btn').onclick = () => {
+    xp += 10;
+    document.getElementById('puan').textContent = 'Toplam: ' + xp + ' XP';
+  };
+</script>`,
+    },
+    {
+      title: '2. SVG Vektörel Güneş & Gezegenler',
+      description: 'HTML içinde ölçeklenebilir SVG grafik tasarımı.',
+      code: `<div style="display:flex; flex-direction:column; align-items:center; padding:12px; background:#0f172a; border-radius:16px; color:white; font-family:sans-serif;">
+  <h3 style="margin:0 0 8px 0; font-size:15px;">SVG Yörünge Modeli</h3>
+  <svg width="240" height="170" viewBox="0 0 240 170">
+    <circle cx="120" cy="85" r="70" fill="none" stroke="#334155" stroke-dasharray="4 4"/>
+    <circle cx="120" cy="85" r="24" fill="#f59e0b"/>
+    <circle cx="190" cy="85" r="10" fill="#3b82f6"/>
+    <circle cx="206" cy="75" r="4" fill="#cbd5e1"/>
+  </svg>
+</div>`,
     },
   ],
 };

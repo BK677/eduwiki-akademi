@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ALL_BADGES, LEADERBOARD } from '../../data/mockData';
+import {
+  fetchLeaderboardFromFirestore,
+  isFirebaseSessionActive,
+  LeaderboardEntryRecord,
+} from '../../services/firebase';
 import {
   Award,
   Flame,
@@ -18,13 +23,68 @@ import {
   ArrowRight,
   TrendingUp,
   Target,
-  Gift
+  Gift,
+  FileText
 } from 'lucide-react';
+import { StudentReportCardModal } from './StudentReportCardModal';
 
 export const BadgeSystem: React.FC = () => {
   const { user, gradeLevel, addXP, unlockBadge, showToast, setActiveTab } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'quiz' | 'lesson' | 'coding' | 'streak'>('all');
   const [claimedMissions, setClaimedMissions] = useState<Set<string>>(new Set());
+  const [reportCardOpen, setReportCardOpen] = useState(false);
+  const [cloudBoard, setCloudBoard] = useState<LeaderboardEntryRecord[]>([]);
+
+  useEffect(() => {
+    if (!isFirebaseSessionActive()) return;
+    fetchLeaderboardFromFirestore()
+      .then((rows) => {
+        if (rows.length > 0) setCloudBoard(rows);
+      })
+      .catch(() => {});
+  }, [user?.xp]);
+
+  const rankedBoard = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; xp: number; grade: string; avatar: string; streak: number; isMe?: boolean }>();
+    for (const c of cloudBoard) {
+      map.set(c.uid, {
+        id: c.uid,
+        name: c.name,
+        xp: c.xp,
+        grade: c.classGrade || '5. Sınıf',
+        avatar: c.avatar || '🎓',
+        streak: c.streakDays || 1,
+      });
+    }
+    if (user) {
+      const existing = Array.from(map.values()).find((e) => e.name === user.name);
+      const selfId = existing?.id || user.id || 'self';
+      map.set(selfId, {
+        id: selfId,
+        name: user.name,
+        xp: user.xp,
+        grade: user.classGrade || '5. Sınıf (Maarif Modeli)',
+        avatar: user.avatar || '🎓',
+        streak: user.streakDays || 1,
+        isMe: true,
+      });
+    }
+    if (map.size < 6) {
+      for (const m of LEADERBOARD) {
+        const key = `mock_${m.id}`;
+        if (!map.has(key)) {
+          map.set(key, { ...m, id: key });
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.xp - a.xp);
+  }, [cloudBoard, user]);
+
+  const userRank = useMemo(() => {
+    if (!user) return 1;
+    const idx = rankedBoard.findIndex((r) => r.isMe || (r.name === user.name && Math.abs(r.xp - user.xp) < 5));
+    return idx >= 0 ? idx + 1 : rankedBoard.length;
+  }, [rankedBoard, user]);
 
   if (!user) return null;
 
@@ -122,6 +182,14 @@ export const BadgeSystem: React.FC = () => {
               <p className="text-xs text-blue-100 mt-1">
                 EduWiki Akademi Dinamik Başarı Paneli • {user.streakDays} Günlük Aktif Seri 🔥
               </p>
+              <button
+                type="button"
+                onClick={() => setReportCardOpen(true)}
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-white text-indigo-700 hover:bg-blue-50 px-3.5 py-1.5 text-xs font-black shadow-xs transition"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>Başarı Karnem & Sertifika Oluştur</span>
+              </button>
             </div>
           </div>
 
@@ -388,18 +456,20 @@ export const BadgeSystem: React.FC = () => {
             </div>
 
             <div className="space-y-2.5">
-              {LEADERBOARD.map((item, idx) => (
+              {rankedBoard.slice(0, 6).map((item, idx) => (
                 <div
                   key={item.id}
                   className={`flex items-center justify-between p-3 rounded-2xl text-xs transition ${
-                    idx === 0
+                    item.isMe
+                      ? 'bg-indigo-50/90 border border-indigo-300 dark:bg-indigo-950/40 dark:border-indigo-700'
+                      : idx === 0
                       ? 'bg-amber-50/80 border border-amber-200 dark:bg-amber-950/30 dark:border-amber-900/40'
                       : 'bg-slate-50 border border-slate-100 dark:bg-slate-800/60 dark:border-slate-700/60'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-extrabold ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${
                         idx === 0
                           ? 'bg-amber-500 text-white shadow-xs'
                           : idx === 1
@@ -411,14 +481,16 @@ export const BadgeSystem: React.FC = () => {
                     >
                       {idx + 1}
                     </span>
-                    <span className="text-base">{item.avatar}</span>
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white">{item.name}</div>
-                      <div className="text-[10px] text-slate-400">{item.grade}</div>
+                    <span className="text-base shrink-0">{item.avatar}</span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-white truncate">
+                        {item.name} {item.isMe ? '(Sen)' : ''}
+                      </div>
+                      <div className="text-[10px] text-slate-400 truncate">{item.grade}</div>
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <div className="font-extrabold text-blue-600 dark:text-blue-400">
                       {item.xp} XP
                     </div>
@@ -431,15 +503,29 @@ export const BadgeSystem: React.FC = () => {
             </div>
           </div>
 
-          {/* Current user rank indicator */}
-          <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Senin Sıralaman:</span>
-            <span className="font-black text-[#e11d48]">
-              #6 • {user.xp} XP • {user.level}. Seviye
-            </span>
+          {/* Current user rank indicator & link to full league */}
+          <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500 font-medium">Senin Sıralaman:</span>
+              <span className="font-black text-[#e11d48]">
+                #{userRank} • {user.xp} XP • {user.level}. Seviye
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('classrooms')}
+              className="w-full rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 py-1.5 text-[11px] font-black text-indigo-700 dark:text-indigo-300 transition"
+            >
+              Sınıf Ligi & 5 Soruluk Düelloya Git →
+            </button>
           </div>
         </div>
       </div>
+
+      <StudentReportCardModal
+        isOpen={reportCardOpen}
+        onClose={() => setReportCardOpen(false)}
+      />
     </div>
   );
 };

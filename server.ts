@@ -1,9 +1,33 @@
 import express from 'express';
+import http from 'http';
+import { WebSocketServer, WebSocket } from 'ws';
 import dotenv from 'dotenv';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type, GenerateContentResponse, ThinkingLevel } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
+import zlib from 'zlib';
+import multer from 'multer';
+import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'url';
+import {
+  UPLOADS_DIR,
+  registerUser,
+  loginUser,
+  upsertDemoOrSimulatedUser,
+  getUserByToken,
+  deleteSession,
+  syncUserProgress,
+  saveUploadedFile,
+  listUserFiles,
+  getFileById,
+  getFileForViewer,
+  updateFileVisibility,
+  updateUserFileEdits,
+  resetUserFileEdits,
+  deleteFileRecord,
+} from './server-db';
 
 dotenv.config();
 
@@ -13,7 +37,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
 
 // Helper to get or initialize GoogleGenAI client
 function getAIClient(customKey?: string) {
@@ -162,36 +186,70 @@ function getFallbackQuiz(subject: string = 'Matematik', topic: string = 'Genel T
 
 // Supported Gemini Models (Configured according to @google/genai guidelines)
 const ALLOWED_GEMINI_MODELS = [
-  'gemini-3.8-flash',
+  'gemini-4-hydrogen',
   'gemini-3.1-flash-lite',
-  'gemini-flash-latest',
-  'gemini-3.6-flash-lite',
-  'gemini-3.7-flash-lite',
   'gemini-3.1-pro-preview',
 ];
 
 const MODEL_MAPPING: Record<string, string[]> = {
-  'gemini-3.8-flash': ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'],
-  'gemini-3.1-flash-lite': ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'],
-  'gemini-3.6-flash-lite': ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
-  'gemini-3.7-flash-lite': ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
-  'gemini-3.1-pro-preview': ['gemini-3.1-pro-preview', 'gemini-3.8-flash', 'gemini-flash-latest'],
+  'gemini-4-hydrogen': ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'],
+  'gemini-3.8-flash': ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'],
+  'gemini-3.1-flash-lite': ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'],
+  'gemini-3.6-flash-lite': ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'],
+  'gemini-3.7-flash-lite': ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'],
+  'gemini-flash-latest': ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'],
+  'gemini-3.1-pro-preview': ['gemini-3.1-pro-preview', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'],
 };
 
-async function executeGeminiWithFallback(ai: any, requestedModel: string, config: any) {
-  const candidates = MODEL_MAPPING[requestedModel] || [requestedModel, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'];
-  const sequence = Array.from(new Set([...candidates, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite']));
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} zaman aşımına uğradı (${ms}ms)`));
+    }, ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
+async function executeGeminiWithFallback(
+  ai: GoogleGenAI,
+  requestedModel: string,
+  requestParams: any
+): Promise<{ response: GenerateContentResponse; modelUsed: string }> {
+  const candidates = MODEL_MAPPING[requestedModel] || ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+  const sequence = Array.from(new Set([...candidates, 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'])).slice(0, 2);
 
   let lastError: any = null;
-  for (const m of sequence) {
+  for (let idx = 0; idx < sequence.length; idx++) {
+    const m = sequence[idx];
+    const timeoutMs = idx === 0 ? 22000 : 14000;
     try {
-      const response = await ai.models.generateContent({
-        ...config,
-        model: m,
-      });
+      const mergedConfig = { ...(requestParams.config || {}) };
+      if (!mergedConfig.thinkingConfig) {
+        if (m === 'gemini-4-hydrogen') {
+          mergedConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+        } else if (m === 'gemini-3.1-flash-lite') {
+          mergedConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
+        }
+      }
+      const response = await withTimeout<GenerateContentResponse>(
+        ai.models.generateContent({
+          ...requestParams,
+          config: mergedConfig,
+          model: m,
+        }),
+        timeoutMs,
+        `Model ${m}`
+      );
       return { response, modelUsed: m };
     } catch (err: any) {
-      // If 503 (model overloaded / high demand), log concisely without spamming
       const is503 = err?.status === 503 || (err?.message && err.message.includes('503'));
       if (!is503) {
         console.warn(`Model ${m} call notice (${err?.status || err?.message || 'unavailable'}), trying alternative...`);
@@ -201,6 +259,1113 @@ async function executeGeminiWithFallback(ai: any, requestedModel: string, config
   }
   throw lastError;
 }
+
+// =========================================================
+// AUTHENTICATION, USER SYNC & FILE VAULT MIDDLEWARE/ROUTES
+// =========================================================
+interface AuthedRequest extends express.Request {
+  authToken?: string;
+  authPayload?: NonNullable<ReturnType<typeof getUserByToken>>;
+}
+
+function extractTokenFromRequest(req: express.Request): string | undefined {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const t = authHeader.slice(7).trim();
+    if (t) return t;
+  }
+  if (typeof req.query.token === 'string' && req.query.token.trim()) {
+    return req.query.token.trim();
+  }
+  return undefined;
+}
+
+function requireAuth(req: AuthedRequest, res: express.Response, next: express.NextFunction) {
+  const token = extractTokenFromRequest(req);
+  if (!token) {
+    return res.status(401).json({ error: 'Oturum açmanız gerekiyor.' });
+  }
+  const payload = getUserByToken(token);
+  if (!payload) {
+    return res.status(401).json({ error: 'Oturum süreniz dolmuş veya geçersiz. Lütfen tekrar giriş yapın.' });
+  }
+  req.authToken = token;
+  req.authPayload = payload;
+  next();
+}
+
+const ALLOWED_EXTENSIONS = new Set([
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.mp3',
+  '.wav',
+  '.ogg',
+  '.m4a',
+  '.webm',
+]);
+
+const uploadStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    cb(null, UPLOADS_DIR);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const safeExt = ALLOWED_EXTENSIONS.has(ext) ? ext : '';
+    cb(null, `${Date.now()}_${crypto.randomBytes(8).toString('hex')}${safeExt}`);
+  },
+});
+
+const uploadMiddleware = multer({
+  storage: uploadStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const mime = (file.mimetype || '').toLowerCase();
+    const allowedMime =
+      !mime ||
+      mime === 'application/pdf' ||
+      mime.includes('wordprocessingml') ||
+      mime.includes('msword') ||
+      mime.includes('zip') ||
+      mime.startsWith('image/') ||
+      mime.startsWith('audio/') ||
+      mime.startsWith('video/webm') ||
+      mime === 'application/octet-stream';
+    if (ALLOWED_EXTENSIONS.has(ext) && allowedMime) {
+      cb(null, true);
+    } else {
+      cb(new Error('Desteklenmeyen dosya türü. Yalnızca PDF, Word (.doc/.docx), Görsel ve Ses dosyaları yükleyebilirsiniz.'));
+    }
+  },
+});
+
+// Register
+app.post('/api/auth/register', (req, res) => {
+  try {
+    const { email, password, name, role, gradeLevel, schoolLevel, classGrade, schoolName, avatar } = req.body || {};
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: 'Lütfen adınızı ve soyadınızı giriniz.' });
+    }
+    if (!email || typeof email !== 'string' || !email.includes('@')) {
+      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi giriniz.' });
+    }
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ error: 'Şifreniz en az 6 karakter olmalıdır.' });
+    }
+
+    const result = registerUser({
+      email,
+      password,
+      name,
+      role,
+      gradeLevel,
+      schoolLevel,
+      classGrade,
+      schoolName,
+      avatar,
+    });
+    return res.status(201).json(result);
+  } catch (err: any) {
+    if (err?.message === 'EMAIL_EXISTS') {
+      return res.status(409).json({ error: 'Bu e-posta adresi zaten kayıtlı. Lütfen giriş yapın.' });
+    }
+    console.error('Register error:', err);
+    return res.status(500).json({ error: 'Kayıt işlemi sırasında bir hata oluştu.' });
+  }
+});
+
+// Strict DB Login
+app.post('/api/auth/login', (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    if (!email || typeof email !== 'string' || !email.trim()) {
+      return res.status(400).json({ error: 'Lütfen e-posta adresinizi giriniz.' });
+    }
+    if (!password || typeof password !== 'string') {
+      return res.status(400).json({ error: 'Lütfen şifrenizi giriniz.' });
+    }
+
+    const result = loginUser(email, password);
+    return res.json(result);
+  } catch (err: any) {
+    if (err?.message === 'USER_NOT_FOUND') {
+      return res.status(401).json({ error: 'Bu e-posta adresine kayıtlı bir hesap bulunamadı. Önce ücretsiz üye olun.' });
+    }
+    if (err?.message === 'INVALID_PASSWORD') {
+      return res.status(401).json({ error: 'E-posta veya şifre hatalı. Lütfen şifrenizi kontrol edin.' });
+    }
+    console.error('Login error:', err);
+    return res.status(500).json({ error: 'Giriş sırasında bir hata oluştu.' });
+  }
+});
+
+// Demo / Simulated Google / School Code Login (still persisted to SQLite!)
+app.post('/api/auth/demo-login', (req, res) => {
+  try {
+    const { email, name, avatar, role, gradeLevel, schoolLevel, classGrade, schoolName, targetExam, xp, badges, isGoogleUser } =
+      req.body || {};
+    if (!email || !name) {
+      return res.status(400).json({ error: 'Hesap bilgisi eksik.' });
+    }
+    const result = upsertDemoOrSimulatedUser({
+      email,
+      name,
+      avatar,
+      role,
+      gradeLevel,
+      schoolLevel,
+      classGrade,
+      schoolName,
+      targetExam,
+      xp,
+      badges,
+      isGoogleUser,
+    });
+    return res.json(result);
+  } catch (err) {
+    console.error('Demo login error:', err);
+    return res.status(500).json({ error: 'Hızlı giriş sırasında hata oluştu.' });
+  }
+});
+
+// Restore Current Session
+app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {
+  return res.json(req.authPayload);
+});
+
+// Logout
+app.post('/api/auth/logout', (req, res) => {
+  const token = extractTokenFromRequest(req);
+  if (token) {
+    deleteSession(token);
+  }
+  return res.json({ ok: true });
+});
+
+// Sync Progress, Tasks, Settings, Read Articles, Exam Results & Mistake Notes
+app.post('/api/user/sync', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const userId = req.authPayload!.user.id;
+    const { user, weeklyTasks, settings, readArticleIds, examResults, mistakeNotes } = req.body || {};
+    const updated = syncUserProgress(userId, {
+      user,
+      weeklyTasks,
+      settings,
+      readArticleIds,
+      examResults,
+      mistakeNotes,
+    });
+    if (!updated) {
+      return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    }
+    return res.json(updated);
+  } catch (err) {
+    console.error('User sync error:', err);
+    return res.status(500).json({ error: 'İlerleme verileri senkronize edilemedi.' });
+  }
+});
+
+// Upload File to Server Disk + SQLite
+app.post('/api/files/upload', requireAuth, (req: AuthedRequest, res) => {
+  uploadMiddleware.single('file')(req, res, (err: any) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Dosya yükleme başarısız.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: 'Lütfen yüklenecek bir dosya seçin.' });
+    }
+
+    try {
+      const user = req.authPayload!.user;
+      // Handle potential latin1->utf8 encoding from multipart headers
+      let cleanOriginalName = req.file.originalname || 'dosya';
+      try {
+        const decoded = Buffer.from(cleanOriginalName, 'latin1').toString('utf8');
+        if (!decoded.includes('\uFFFD') && /[^\x00-\x7F]/.test(decoded)) {
+          cleanOriginalName = decoded;
+        }
+      } catch {
+        // keep original
+      }
+
+      const subject = typeof req.body?.subject === 'string' && req.body.subject.trim() ? req.body.subject.trim() : 'Genel';
+      const unitTitle = typeof req.body?.unitTitle === 'string' ? req.body.unitTitle.trim() : '';
+      const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+      const visibility = req.body?.visibility === 'public' ? 'public' : 'private';
+
+      const record = saveUploadedFile({
+        ownerId: user.id,
+        ownerEmail: user.email,
+        ownerName: user.name,
+        fileName: cleanOriginalName,
+        storedName: req.file.filename,
+        mimeType: req.file.mimetype || 'application/octet-stream',
+        sizeBytes: req.file.size,
+        subject,
+        unitTitle,
+        description,
+        visibility,
+      });
+
+      return res.status(201).json({ file: record });
+    } catch (saveErr) {
+      console.error('File DB save error:', saveErr);
+      return res.status(500).json({ error: 'Dosya veritabanına kaydedilemedi.' });
+    }
+  });
+});
+
+// Fallback JSON Base64 File Upload (resilient against proxy/multipart issues)
+app.post('/api/files/upload-json', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const { fileName, mimeType, base64Data, subject, unitTitle, description, visibility } = req.body || {};
+    if (!fileName || typeof fileName !== 'string' || !base64Data || typeof base64Data !== 'string') {
+      return res.status(400).json({ error: 'Geçersiz dosya verisi.' });
+    }
+
+    const ext = path.extname(fileName).toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      return res.status(400).json({
+        error: 'Desteklenmeyen dosya türü. Yalnızca PDF, Word (.doc/.docx), Görsel ve Ses dosyaları yükleyebilirsiniz.',
+      });
+    }
+
+    const cleanBase64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    if (buffer.length === 0) {
+      return res.status(400).json({ error: 'Dosya içeriği boş görünüyor.' });
+    }
+    if (buffer.length > 10 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Dosya boyutu 10 MB sınırını aşamaz.' });
+    }
+
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    const storedName = `${Date.now()}_${crypto.randomBytes(8).toString('hex')}${ext}`;
+    fs.writeFileSync(path.join(UPLOADS_DIR, storedName), buffer);
+
+    const user = req.authPayload!.user;
+    const record = saveUploadedFile({
+      ownerId: user.id,
+      ownerEmail: user.email,
+      ownerName: user.name,
+      fileName: fileName.trim(),
+      storedName,
+      mimeType: typeof mimeType === 'string' && mimeType.trim() ? mimeType.trim() : 'application/octet-stream',
+      sizeBytes: buffer.length,
+      subject: typeof subject === 'string' && subject.trim() ? subject.trim() : 'Genel',
+      unitTitle: typeof unitTitle === 'string' ? unitTitle.trim() : '',
+      description: typeof description === 'string' ? description.trim() : '',
+      visibility: visibility === 'public' ? 'public' : 'private',
+    });
+
+    return res.status(201).json({ file: record });
+  } catch (err) {
+    console.error('JSON file upload error:', err);
+    return res.status(500).json({ error: 'Dosya sunucuya kaydedilemedi.' });
+  }
+});
+
+// List Current User's Files
+app.get('/api/files', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const files = listUserFiles(req.authPayload!.user.id);
+    return res.json({ files });
+  } catch (err) {
+    console.error('List files error:', err);
+    return res.status(500).json({ error: 'Dosya listesi alınamadı.' });
+  }
+});
+
+// Stream File Content (Inline Preview or Attachment Download)
+app.get('/api/files/:id/content', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const fileRecord = getFileForViewer(req.params.id, req.authPayload!.user.id);
+    if (!fileRecord) {
+      return res.status(404).json({ error: 'Dosya bulunamadı.' });
+    }
+
+    const filePath = path.join(UPLOADS_DIR, fileRecord.storedName);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'Dosya sunucu diskinde bulunamadı.' });
+    }
+
+    const isDownload = req.query.download === '1';
+    const encodedName = encodeURIComponent(fileRecord.fileName);
+
+    // If downloading an edited Word document, dynamically generate a clean .docx containing user's edits
+    if (
+      isDownload &&
+      fileRecord.category === 'word' &&
+      fileRecord.isEdited &&
+      typeof fileRecord.editedContent === 'string' &&
+      fileRecord.fileName.toLowerCase().endsWith('.docx')
+    ) {
+      const editedDocx = buildMinimalDocxBuffer(fileRecord.editedContent);
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodedName}`);
+      return res.send(editedDocx);
+    }
+
+    res.setHeader('Content-Type', fileRecord.mimeType || 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `${isDownload ? 'attachment' : 'inline'}; filename*=UTF-8''${encodedName}`
+    );
+    return res.sendFile(filePath);
+  } catch (err) {
+    console.error('Serve file error:', err);
+    return res.status(500).json({ error: 'Dosya okunamadı.' });
+  }
+});
+
+// Toggle File Visibility (Owner Only: 'private' <-> 'public')
+app.patch('/api/files/:id/visibility', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const { visibility } = req.body || {};
+    if (visibility !== 'private' && visibility !== 'public') {
+      return res.status(400).json({ error: 'Görünürlük yalnızca "private" veya "public" olabilir.' });
+    }
+    const existing = getFileById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Dosya bulunamadı.' });
+    }
+    if (existing.ownerId !== req.authPayload!.user.id) {
+      return res.status(403).json({ error: 'Yalnızca dosyanın sahibi paylaşım ayarını değiştirebilir.' });
+    }
+
+    const updated = updateFileVisibility(req.params.id, req.authPayload!.user.id, visibility);
+    if (!updated) {
+      return res.status(404).json({ error: 'Dosya güncellenemedi.' });
+    }
+    return res.json({ file: updated });
+  } catch (err) {
+    console.error('Update visibility error:', err);
+    return res.status(500).json({ error: 'Görünürlük ayarı güncellenemedi.' });
+  }
+});
+
+// Delete File (Owner Only)
+app.delete('/api/files/:id', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const existing = getFileById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Dosya bulunamadı.' });
+    }
+    if (existing.ownerId !== req.authPayload!.user.id) {
+      return res.status(403).json({ error: 'Yalnızca dosyanın sahibi dosyayı silebilir.' });
+    }
+    const deleted = deleteFileRecord(req.params.id, req.authPayload!.user.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Dosya bulunamadı veya silme yetkiniz yok.' });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('Delete file error:', err);
+    return res.status(500).json({ error: 'Dosya silinemedi.' });
+  }
+});
+
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+function xmlWordToPlainText(xmlStr: string): string {
+  return decodeXmlEntities(
+    xmlStr
+      .replace(/<w:tab\s*\/>/g, '\t')
+      .replace(/<w:(?:br|cr)[^>]*\/>/g, '\n')
+      .replace(/<\/w:tc>/g, ' | ')
+      .replace(/<\/w:tr>/g, '\n')
+      .replace(/<\/w:p>/g, '\n')
+      .replace(/<[^>]+>/g, '')
+  )
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+// Helper: Extract UTF-8 text from .docx ZIP container using Central Directory (handles streaming data descriptors too)
+function extractDocxXmlText(buffer: Buffer, maxChars = 150000): string {
+  try {
+    const entries = new Map<string, string>();
+
+    // 1. Locate End of Central Directory (0x06054b50) near end of buffer
+    let eocdOffset = -1;
+    const minSearch = Math.max(0, buffer.length - 65557);
+    for (let i = buffer.length - 22; i >= minSearch; i--) {
+      if (buffer.readUInt32LE(i) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+
+    if (eocdOffset >= 0) {
+      const cdOffset = buffer.readUInt32LE(eocdOffset + 16);
+      const totalEntries = buffer.readUInt16LE(eocdOffset + 10);
+      let ptr = cdOffset;
+
+      for (let idx = 0; idx < totalEntries && ptr + 46 <= buffer.length; idx++) {
+        if (buffer.readUInt32LE(ptr) !== 0x02014b50) break;
+        const method = buffer.readUInt16LE(ptr + 10);
+        const compressedSize = buffer.readUInt32LE(ptr + 20);
+        const nameLen = buffer.readUInt16LE(ptr + 28);
+        const extraLen = buffer.readUInt16LE(ptr + 30);
+        const commentLen = buffer.readUInt16LE(ptr + 32);
+        const localHeaderOffset = buffer.readUInt32LE(ptr + 42);
+        const entryName = buffer.slice(ptr + 46, ptr + 46 + nameLen).toString('utf8');
+
+        if (
+          entryName === 'word/document.xml' ||
+          /^word\/header\d*\.xml$/.test(entryName) ||
+          /^word\/footer\d*\.xml$/.test(entryName)
+        ) {
+          if (localHeaderOffset + 30 <= buffer.length && buffer.readUInt32LE(localHeaderOffset) === 0x04034b50) {
+            const lhNameLen = buffer.readUInt16LE(localHeaderOffset + 26);
+            const lhExtraLen = buffer.readUInt16LE(localHeaderOffset + 28);
+            const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+            if (compressedSize > 0 && dataStart + compressedSize <= buffer.length) {
+              const raw = buffer.slice(dataStart, dataStart + compressedSize);
+              const xmlBuf = method === 8 ? zlib.inflateRawSync(raw) : raw;
+              entries.set(entryName, xmlWordToPlainText(xmlBuf.toString('utf8')));
+            }
+          }
+        }
+
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+    }
+
+    // 2. Fallback linear scan if EOCD missing
+    if (!entries.has('word/document.xml')) {
+      let offset = 0;
+      while (offset + 30 < buffer.length) {
+        if (buffer.readUInt32LE(offset) !== 0x04034b50) {
+          offset++;
+          continue;
+        }
+        const compressionMethod = buffer.readUInt16LE(offset + 8);
+        const compressedSize = buffer.readUInt32LE(offset + 18);
+        const fileNameLength = buffer.readUInt16LE(offset + 26);
+        const extraFieldLength = buffer.readUInt16LE(offset + 28);
+        const nameStart = offset + 30;
+        const nameEnd = nameStart + fileNameLength;
+        const entryName = buffer.slice(nameStart, nameEnd).toString('utf8');
+        const dataStart = nameEnd + extraFieldLength;
+
+        if (entryName === 'word/document.xml' && compressedSize > 0 && dataStart + compressedSize <= buffer.length) {
+          const rawEntry = buffer.slice(dataStart, dataStart + compressedSize);
+          const xmlBuf = compressionMethod === 8 ? zlib.inflateRawSync(rawEntry) : rawEntry;
+          entries.set('word/document.xml', xmlWordToPlainText(xmlBuf.toString('utf8')));
+          break;
+        }
+        offset = compressedSize > 0 ? dataStart + compressedSize : offset + 4;
+      }
+    }
+
+    const docBody = entries.get('word/document.xml') || '';
+    const headers = Array.from(entries.entries())
+      .filter(([k]) => k.startsWith('word/header') && entries.get(k))
+      .map(([, v]) => v);
+    const combined = [...headers, docBody].filter(Boolean).join('\n\n');
+    return combined.slice(0, maxChars);
+  } catch {
+    return '';
+  }
+}
+
+// Best-effort text extractor for legacy binary .doc files
+function extractLegacyDocText(buffer: Buffer, maxChars = 100000): string {
+  try {
+    const utf16Runs = buffer.toString('utf16le').match(/[\p{L}\p{N}\p{P}\p{Zs}\n\r\t]{8,}/gu) || [];
+    const cleaned = utf16Runs
+      .map((s) => s.replace(/\s+/g, ' ').trim())
+      .filter((s) => s.length >= 8 && /[a-zA-ZçğıöşüÇĞİÖŞÜ]{3,}/.test(s))
+      .join('\n');
+    if (cleaned.length >= 20) return cleaned.slice(0, maxChars);
+  } catch {}
+  return '';
+}
+
+// Best-effort pure-Node PDF text extractor (FlateDecode streams + Tj/TJ operators)
+function extractPdfTextBestEffort(buffer: Buffer, maxChars = 150000): string {
+  try {
+    const rawLatin = buffer.toString('latin1');
+    const chunks: string[] = [];
+    const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+    let match: RegExpExecArray | null;
+
+    const parsePdfContentOps = (content: string) => {
+      const btBlocks = content.match(/BT[\s\S]*?ET/g) || [content];
+      for (const block of btBlocks) {
+        const lineParts: string[] = [];
+        const textOps = block.match(/\((?:\\.|[^\\()])*\)\s*Tj|\[(?:[^[\]]*)\]\s*TJ/g) || [];
+        for (const op of textOps) {
+          const innerStrings = op.match(/\((?:\\.|[^\\()])*\)/g) || [];
+          for (const lit of innerStrings) {
+            const unescaped = lit
+              .slice(1, -1)
+              .replace(/\\n/g, '\n')
+              .replace(/\\r/g, '')
+              .replace(/\\t/g, ' ')
+              .replace(/\\\(/g, '(')
+              .replace(/\\\)/g, ')')
+              .replace(/\\\\/g, '\\');
+            lineParts.push(unescaped);
+          }
+        }
+        const joined = lineParts.join('').replace(/\s+/g, ' ').trim();
+        if (joined && /[\p{L}\p{N}]/u.test(joined)) {
+          chunks.push(joined);
+        }
+      }
+    };
+
+    while ((match = streamRegex.exec(rawLatin)) !== null) {
+      const streamLatin = match[1];
+      const streamBuf = Buffer.from(streamLatin, 'latin1');
+      let textStream = '';
+      try {
+        textStream = zlib.inflateSync(streamBuf).toString('latin1');
+      } catch {
+        textStream = streamLatin;
+      }
+      if (textStream.includes('Tj') || textStream.includes('TJ')) {
+        parsePdfContentOps(textStream);
+      }
+      if (chunks.join('\n').length >= maxChars) break;
+    }
+
+    return chunks.join('\n').slice(0, maxChars).trim();
+  } catch {
+    return '';
+  }
+}
+
+// CRC32 helper + minimal valid .docx generator for edited Word documents
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc = CRC32_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function escapeXmlText(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildMinimalDocxBuffer(plainText: string): Buffer {
+  const paragraphs = (plainText || '')
+    .split(/\r?\n/)
+    .map(
+      (line) =>
+        `<w:p><w:r><w:t xml:space="preserve">${escapeXmlText(line)}</w:t></w:r></w:p>`
+    )
+    .join('');
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>${paragraphs}<w:sectPr/></w:body>
+</w:document>`;
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`;
+
+  const files: { name: string; data: Buffer }[] = [
+    { name: '[Content_Types].xml', data: Buffer.from(contentTypesXml, 'utf8') },
+    { name: '_rels/.rels', data: Buffer.from(relsXml, 'utf8') },
+    { name: 'word/_rels/document.xml.rels', data: Buffer.from(docRelsXml, 'utf8') },
+    { name: 'word/document.xml', data: Buffer.from(documentXml, 'utf8') },
+  ];
+
+  const localChunks: Buffer[] = [];
+  const centralChunks: Buffer[] = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBuf = Buffer.from(f.name, 'utf8');
+    const compressed = zlib.deflateRawSync(f.data);
+    const sum = crc32(f.data);
+
+    const lh = Buffer.alloc(30 + nameBuf.length);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0, 6);
+    lh.writeUInt16LE(8, 8);
+    lh.writeUInt16LE(0, 10);
+    lh.writeUInt16LE(0, 12);
+    lh.writeUInt32LE(sum, 14);
+    lh.writeUInt32LE(compressed.length, 18);
+    lh.writeUInt32LE(f.data.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    lh.writeUInt16LE(0, 28);
+    nameBuf.copy(lh, 30);
+
+    const ch = Buffer.alloc(46 + nameBuf.length);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0, 8);
+    ch.writeUInt16LE(8, 10);
+    ch.writeUInt16LE(0, 12);
+    ch.writeUInt16LE(0, 14);
+    ch.writeUInt32LE(sum, 16);
+    ch.writeUInt32LE(compressed.length, 20);
+    ch.writeUInt32LE(f.data.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt16LE(0, 30);
+    ch.writeUInt16LE(0, 32);
+    ch.writeUInt16LE(0, 34);
+    ch.writeUInt16LE(0, 36);
+    ch.writeUInt32LE(0, 38);
+    ch.writeUInt32LE(offset, 42);
+    nameBuf.copy(ch, 46);
+
+    localChunks.push(lh, compressed);
+    centralChunks.push(ch);
+    offset += lh.length + compressed.length;
+  }
+
+  const centralBuf = Buffer.concat(centralChunks);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localChunks, centralBuf, eocd]);
+}
+
+function extractReadableTextFromRecord(fileRecord: ReturnType<typeof getFileById>): {
+  text: string;
+  extractionSource: 'edited' | 'extracted' | 'none';
+} {
+  if (!fileRecord) return { text: '', extractionSource: 'none' };
+  if (typeof fileRecord.editedContent === 'string') {
+    return { text: fileRecord.editedContent, extractionSource: 'edited' };
+  }
+  const filePath = path.join(UPLOADS_DIR, fileRecord.storedName);
+  if (!fs.existsSync(filePath)) return { text: '', extractionSource: 'none' };
+
+  const buffer = fs.readFileSync(filePath);
+  const lowerName = fileRecord.fileName.toLowerCase();
+
+  if (fileRecord.category === 'word') {
+    const docxText = extractDocxXmlText(buffer, 150000);
+    if (docxText) return { text: docxText, extractionSource: 'extracted' };
+    if (lowerName.endsWith('.doc')) {
+      const legacyText = extractLegacyDocText(buffer, 100000);
+      if (legacyText) return { text: legacyText, extractionSource: 'extracted' };
+    }
+    return { text: '', extractionSource: 'none' };
+  }
+
+  if (fileRecord.category === 'pdf') {
+    const pdfText = extractPdfTextBestEffort(buffer, 150000);
+    if (pdfText) return { text: pdfText, extractionSource: 'extracted' };
+    return { text: '', extractionSource: 'none' };
+  }
+
+  return { text: '', extractionSource: 'none' };
+}
+
+// Inspect Full File Content In-App (No Download Required)
+app.get('/api/files/:id/inspect', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const fileRecord = getFileForViewer(req.params.id, req.authPayload!.user.id);
+    if (!fileRecord) {
+      return res.status(404).json({ error: 'Dosya bulunamadı.' });
+    }
+
+    const { text, extractionSource } = extractReadableTextFromRecord(fileRecord);
+    return res.json({
+      file: fileRecord,
+      text,
+      extractionSource,
+    });
+  } catch (err) {
+    console.error('Inspect file error:', err);
+    return res.status(500).json({ error: 'Dosya içeriği okunamadı.' });
+  }
+});
+
+// Extract Full Readable Text via Gemini (useful for scanned PDFs, handwritten images, or audio recordings)
+app.post('/api/files/:id/extract-text', requireAuth, async (req: AuthedRequest, res) => {
+  const { model = 'gemini-4-hydrogen' } = req.body || {};
+  const fileRecord = getFileForViewer(req.params.id, req.authPayload!.user.id);
+  if (!fileRecord) {
+    return res.status(404).json({ error: 'Dosya bulunamadı.' });
+  }
+
+  const filePath = path.join(UPLOADS_DIR, fileRecord.storedName);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'Dosya sunucu diskinde bulunamadı.' });
+  }
+
+  try {
+    const ai = getAIClient(extractApiKey(req));
+    const fileBuffer = fs.readFileSync(filePath);
+    const geminiMime = normalizeGeminiFileMimeType(fileRecord.mimeType, fileRecord.fileName);
+
+    const promptInstruction =
+      fileRecord.category === 'audio'
+        ? 'Bu ses kaydındaki tüm konuşmaları eksiksiz, anlaşılır Türkçe paragraflar halinde metne dök (transkripsiyon yap). Yorum ekleme, sadece kaydın tam metnini ver.'
+        : 'Bu belgedeki/görseldeki TÜM metni, başlıkları, soruları ve maddeleri eksiksiz şekilde oku ve düzenlenebilir temiz Türkçe düz metin olarak aktar. Özetleme yapma, belgenin tamamını eksiksiz çıkar.';
+
+    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              inlineData: {
+                mimeType: geminiMime,
+                data: fileBuffer.toString('base64'),
+              },
+            },
+            { text: promptInstruction },
+          ],
+        },
+      ],
+    });
+
+    const extracted = (response.text || '').trim();
+    return res.json({
+      text: extracted,
+      modelUsed,
+    });
+  } catch (err: any) {
+    console.warn('Gemini full-text extraction notice:', err?.message || err);
+    const local = extractReadableTextFromRecord(fileRecord);
+    if (local.text) {
+      return res.json({ text: local.text, modelUsed: 'Dahili-Metin-Okuyucu' });
+    }
+    return res.status(502).json({
+      error: 'Dosya içeriği şu an metne dönüştürülemedi. Doğrudan metin alanına not yazarak kaydedebilirsiniz.',
+    });
+  }
+});
+
+// Save User-Scoped Edits to File (Content, Annotated Image, and Metadata - Strictly Isolated to Viewer's Account)
+app.put('/api/files/:id', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const userId = req.authPayload!.user.id;
+    const fileRecord = getFileForViewer(req.params.id, userId);
+    if (!fileRecord) {
+      return res.status(404).json({ error: 'Dosya bulunamadı veya düzenleme yetkiniz yok.' });
+    }
+
+    const { fileName, subject, unitTitle, description, editedContent, imageBase64, visibility } = req.body || {};
+
+    if (visibility !== undefined && visibility !== fileRecord.visibility) {
+      if (fileRecord.ownerId !== userId) {
+        return res.status(403).json({ error: 'Yalnızca dosyanın sahibi paylaşım ayarını değiştirebilir.' });
+      }
+      if (visibility === 'private' || visibility === 'public') {
+        updateFileVisibility(fileRecord.id, userId, visibility);
+      }
+    }
+
+    let newStoredName: string | undefined;
+    let newMimeType: string | undefined;
+    let newSizeBytes: number | undefined;
+
+    if (typeof imageBase64 === 'string' && imageBase64.startsWith('data:image/')) {
+      const match = imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) {
+        return res.status(400).json({ error: 'Geçersiz görsel formatı.' });
+      }
+      const imgMime = match[1];
+      const imgBuf = Buffer.from(match[2], 'base64');
+      if (imgBuf.length === 0 || imgBuf.length > 10 * 1024 * 1024) {
+        return res.status(400).json({ error: 'Düzenlenen görsel boyutu geçersiz (maks. 10 MB).' });
+      }
+      const imgExt = imgMime.includes('png') ? '.png' : imgMime.includes('webp') ? '.webp' : '.jpg';
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      newStoredName = `${Date.now()}_edit_${crypto.randomBytes(8).toString('hex')}${imgExt}`;
+      fs.writeFileSync(path.join(UPLOADS_DIR, newStoredName), imgBuf);
+      newMimeType = imgMime;
+      newSizeBytes = imgBuf.length;
+    }
+
+    if (typeof editedContent === 'string' && editedContent.length > 250000) {
+      return res.status(400).json({ error: 'Düzenlenen metin 250.000 karakter sınırını aşamaz.' });
+    }
+
+    const updated = updateUserFileEdits({
+      fileId: fileRecord.id,
+      viewerId: userId,
+      fileName: typeof fileName === 'string' ? fileName : undefined,
+      subject: typeof subject === 'string' ? subject : undefined,
+      unitTitle: typeof unitTitle === 'string' ? unitTitle : undefined,
+      description: typeof description === 'string' ? description : undefined,
+      editedContent: editedContent !== undefined ? editedContent : undefined,
+      newStoredName,
+      newMimeType,
+      newSizeBytes,
+    });
+
+    if (!updated) {
+      return res.status(404).json({ error: 'Dosya güncellenemedi.' });
+    }
+
+    return res.json({ file: updated });
+  } catch (err) {
+    console.error('Update file edits error:', err);
+    return res.status(500).json({ error: 'Değişiklikler kaydedilirken bir hata oluştu.' });
+  }
+});
+
+// Reset Viewer's Personal Edits Back to Original Version
+app.post('/api/files/:id/reset', requireAuth, (req: AuthedRequest, res) => {
+  try {
+    const resetFile = resetUserFileEdits(req.params.id, req.authPayload!.user.id);
+    if (!resetFile) {
+      return res.status(404).json({ error: 'Dosya bulunamadı.' });
+    }
+    const { text, extractionSource } = extractReadableTextFromRecord(resetFile);
+    return res.json({ file: resetFile, text, extractionSource });
+  } catch (err) {
+    console.error('Reset file error:', err);
+    return res.status(500).json({ error: 'Orijinal dosya geri yüklenemedi.' });
+  }
+});
+
+function normalizeGeminiFileMimeType(mimeType: string, fileName: string): string {
+  const lowerMime = (mimeType || '').toLowerCase();
+  const lowerName = (fileName || '').toLowerCase();
+  if (lowerMime && lowerMime !== 'application/octet-stream') {
+    if (lowerMime === 'audio/m4a' || lowerMime === 'audio/x-m4a') return 'audio/mp4';
+    if (lowerMime === 'audio/mp3') return 'audio/mpeg';
+    return lowerMime;
+  }
+  if (lowerName.endsWith('.pdf')) return 'application/pdf';
+  if (lowerName.endsWith('.png')) return 'image/png';
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  if (lowerName.endsWith('.gif')) return 'image/gif';
+  if (lowerName.endsWith('.mp3')) return 'audio/mpeg';
+  if (lowerName.endsWith('.wav')) return 'audio/wav';
+  if (lowerName.endsWith('.ogg')) return 'audio/ogg';
+  if (lowerName.endsWith('.m4a')) return 'audio/mp4';
+  if (lowerName.endsWith('.webm')) return 'audio/webm';
+  return 'application/pdf';
+}
+
+// AI Analysis of Uploaded File (Gemini Summarize or 5-Question Quiz)
+app.post('/api/files/:id/analyze', requireAuth, async (req: AuthedRequest, res) => {
+  const { action = 'summary', model = 'gemini-4-hydrogen' } = req.body || {};
+  const fileRecord = getFileForViewer(req.params.id, req.authPayload!.user.id);
+
+  if (!fileRecord) {
+    return res.status(404).json({ error: 'Dosya bulunamadı.' });
+  }
+
+  const filePath = path.join(UPLOADS_DIR, fileRecord.storedName);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'Dosya sunucu diskinde bulunamadı.' });
+  }
+
+  const contextMeta = `Dosya Adı: ${fileRecord.fileName}
+Ders: ${fileRecord.subject}
+Ünite / Tema: ${fileRecord.unitTitle || 'Belirtilmemiş'}
+Öğrenci Notu: ${fileRecord.description || 'Belirtilmemiş'}`;
+
+  try {
+    const ai = getAIClient(extractApiKey(req));
+    const fileBuffer = fs.readFileSync(filePath);
+    const parts: any[] = [];
+
+    if (fileRecord.isEdited && typeof fileRecord.editedContent === 'string' && fileRecord.editedContent.trim()) {
+      parts.push({
+        text: `${contextMeta}\n\nÖğrencinin Güncellediği Belge İçeriği:\n${fileRecord.editedContent.slice(0, 30000)}`,
+      });
+    } else if (fileRecord.category === 'word') {
+      const extractedText = extractDocxXmlText(fileBuffer, 30000) || extractLegacyDocText(fileBuffer, 30000);
+      parts.push({
+        text: extractedText
+          ? `${contextMeta}\n\nBelge İçeriği:\n${extractedText}`
+          : `${contextMeta}\n\n(Not: Bu eski biçimli .doc dosyası metin ayrıştırmasına kapalı olduğundan, ders adı, ünite ve dosya adına göre 5. Sınıf Maarif Modeli içeriği üret.)`,
+      });
+    } else {
+      const geminiMime = normalizeGeminiFileMimeType(fileRecord.mimeType, fileRecord.fileName);
+      parts.push({
+        inlineData: {
+          mimeType: geminiMime,
+          data: fileBuffer.toString('base64'),
+        },
+      });
+      parts.push({
+        text: contextMeta,
+      });
+    }
+
+    if (action === 'quiz') {
+      parts.push({
+        text: `Yukarıdaki öğrenci çalışma dosyasını (ders notu, çalışma kağıdı, görsel veya ses kaydı) incele ve içeriğine doğrudan dayanan 5. Sınıf Maarif Modeli seviyesinde TAM OLARAK 5 soruluk çoktan seçmeli Türkçe test oluştur. Her soruda 4 seçenek, correctAnswer (0-3), explanation ve hint bulunsun.`,
+      });
+
+      const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+        contents: [{ role: 'user', parts }],
+        config: {
+          systemInstruction:
+            'Sen 5. sınıf Türkiye Yüzyılı Maarif Modeli ölçme ve değerlendirme uzmanısın. Yüklenen dosyanın gerçek içeriğinden 5 soruluk JSON test üretirsin.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              topic: { type: Type.STRING },
+              gradeLevel: { type: Type.STRING },
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    id: { type: Type.INTEGER },
+                    question: { type: Type.STRING },
+                    options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    correctAnswer: { type: Type.INTEGER },
+                    explanation: { type: Type.STRING },
+                    hint: { type: Type.STRING },
+                  },
+                  required: ['id', 'question', 'options', 'correctAnswer', 'explanation', 'hint'],
+                },
+              },
+            },
+            required: ['title', 'topic', 'gradeLevel', 'questions'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse(response.text || '{}');
+      return res.json({ mode: 'quiz', modelUsed, quiz: parsed });
+    }
+
+    // Default: summary
+    parts.push({
+      text: `Yukarıdaki öğrenci çalışma dosyasını incele. 5. Sınıf öğrencisinin kolayca anlayacağı sade, yapılandırılmış bir ders özeti (summary), 4-5 maddelik anahtar çıkarım (keyPoints), 3 adet soru-cevap bilgi kartı (flashcards) ve 1 akılda kalıcı ipucu (memoryTip) oluştur.`,
+    });
+
+    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+      contents: [{ role: 'user', parts }],
+      config: {
+        systemInstruction:
+          'Sen 5. sınıf Maarif Modeli öğretmenisin. Öğrencinin yüklediği ders materyalini analiz edip net Türkçe özet ve bilgi kartları çıkarırsın.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            summary: { type: Type.STRING },
+            keyPoints: { type: Type.ARRAY, items: { type: Type.STRING } },
+            flashcards: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  front: { type: Type.STRING },
+                  back: { type: Type.STRING },
+                },
+                required: ['front', 'back'],
+              },
+            },
+            memoryTip: { type: Type.STRING },
+          },
+          required: ['title', 'summary', 'keyPoints', 'flashcards', 'memoryTip'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    return res.json({ mode: 'summary', modelUsed, summary: parsed });
+  } catch (error: any) {
+    console.warn('File analyze fallback triggered:', error?.message);
+    const topicLabel = fileRecord.unitTitle || fileRecord.fileName;
+    if (action === 'quiz') {
+      return res.json({
+        mode: 'quiz',
+        modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
+        quiz: getFallbackQuiz(fileRecord.subject || 'Genel', topicLabel),
+      });
+    }
+    return res.json({
+      mode: 'summary',
+      modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
+      summary: {
+        title: `${fileRecord.subject} — ${topicLabel}`,
+        summary: `"${fileRecord.fileName}" dosyası için çalışma özeti hazırlandı. ${fileRecord.subject} dersinin temel kavramlarını adım adım tekrar ederek kalıcı öğrenme sağlayabilirsin.`,
+        keyPoints: [
+          `Ders ve Ünite: ${fileRecord.subject}${fileRecord.unitTitle ? ` (${fileRecord.unitTitle})` : ''}`,
+          'Ana kavramları ve tanımları kendi cümlelerinle not al.',
+          'Dosyadaki örnekleri çözdükten sonra 5 soruluk test ile kendini sına.',
+          'Yanlış yaptığın soruları Akıllı Hata Defterim bölümünden tekrar et.',
+        ],
+        flashcards: [
+          {
+            front: `${fileRecord.subject} çalışma dosyasının odak noktası nedir?`,
+            back: `${topicLabel} kazanımlarını kavramak ve uygulama sorularını doğru çözmektir.`,
+          },
+          {
+            front: 'Notlardan en yüksek verim nasıl alınır?',
+            back: 'Özet çıkardıktan 2 gün sonra kısa bir aralıklı tekrar yapmak kalıcılığı iki katına çıkarır.',
+          },
+        ],
+        memoryTip: 'Dosyadaki ana başlıkları renkli kutularla zihninde gruplandır!',
+      },
+    });
+  }
+});
 
 // 1. Health check & status
 app.get('/api/health', (req, res) => {
@@ -216,7 +1381,7 @@ app.get('/api/health', (req, res) => {
 
 // 2. Chat / Live Classroom Interaction
 app.post('/api/gemini/chat', async (req, res) => {
-  const { message, history, gradeLevel = 'ortaokul', subject = 'Genel', model = 'gemini-3.8-flash' } = req.body;
+  const { message, history, gradeLevel = 'ortaokul', subject = 'Genel', model = 'gemini-4-hydrogen' } = req.body || {};
 
   if (!message) {
     return res.status(400).json({ error: 'Mesaj boş olamaz.' });
@@ -245,7 +1410,6 @@ app.post('/api/gemini/chat', async (req, res) => {
       contents,
       config: {
         systemInstruction,
-        temperature: 0.7,
       },
     });
 
@@ -277,7 +1441,7 @@ app.post('/api/gemini/chat', async (req, res) => {
 
 // 3. Automated 5-Question Quiz Generator
 app.post('/api/gemini/generate-quiz', async (req, res) => {
-  const { subject = 'Matematik', topic = 'Genel Konular', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
+  const { subject = 'Matematik', topic = 'Genel Konular', gradeLevel = 'ortaokul', model = 'gemini-4-hydrogen' } = req.body || {};
 
   try {
     const ai = getAIClient(extractApiKey(req));
@@ -341,7 +1505,7 @@ app.post('/api/gemini/generate-quiz', async (req, res) => {
 
 // 3b. Interactive Weekly Study Schedule Generator
 app.post('/api/gemini/generate-schedule', async (req, res) => {
-  const { gradeLevel = 'ortaokul', focusArea = 'Genel Dengeli', model = 'gemini-3.8-flash' } = req.body;
+  const { gradeLevel = 'ortaokul', focusArea = 'Genel Dengeli', model = 'gemini-4-hydrogen' } = req.body || {};
   try {
     const ai = getAIClient(extractApiKey(req));
 
@@ -402,7 +1566,7 @@ Haftanın her günü için 1 veya 2 adet dengeli çalışma görevi planla.`;
 
 // 4. Code Explanation, Debugging & Simulation
 app.post('/api/gemini/explain-code', async (req, res) => {
-  const { code = '', language = 'python', gradeLevel = 'ortaokul', action = 'explain', model = 'gemini-3.8-flash' } = req.body;
+  const { code = '', language = 'python', gradeLevel = 'ortaokul', action = 'explain', model = 'gemini-4-hydrogen' } = req.body || {};
   try {
     const ai = getAIClient(extractApiKey(req));
 
@@ -433,7 +1597,7 @@ app.post('/api/gemini/explain-code', async (req, res) => {
 
 // 5. Video Q&A / Video Concept Summary
 app.post('/api/gemini/ask-video', async (req, res) => {
-  const { videoTitle = 'Ders Videosu', videoTopic = 'Konu', question = '', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
+  const { videoTitle = 'Ders Videosu', videoTopic = 'Konu', question = '', gradeLevel = 'ortaokul', model = 'gemini-4-hydrogen' } = req.body || {};
   try {
     const ai = getAIClient(extractApiKey(req));
 
@@ -453,14 +1617,22 @@ app.post('/api/gemini/ask-video', async (req, res) => {
   }
 });
 
-// 6. Smart Summary & Flashcards Generator
+// 6. Smart Summary & Flashcards Generator (with 30-min cache to keep dashboard fast)
+const summaryCache = new Map<string, { data: any; expiresAt: number }>();
+
 app.post('/api/gemini/generate-summary', async (req, res) => {
-  const { subject = 'Matematik', topic = 'Genel', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
+  const { subject = 'Matematik', topic = 'Genel', gradeLevel = 'ortaokul', model = 'gemini-4-hydrogen' } = req.body || {};
+  const cacheKey = `${gradeLevel}::${subject}::${topic}`;
+  const cached = summaryCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return res.json(cached.data);
+  }
+
   try {
     const ai = getAIClient(extractApiKey(req));
 
     const { response } = await executeGeminiWithFallback(ai, model, {
-      contents: `5. Sınıf seviyesinde "${subject}" dersi, "${topic}" konusu için konu özeti, 5 flashcard ve hafıza çivisi hazırla.`,
+      contents: `5. Sınıf seviyesinde "${subject}" dersi, "${topic}" konusu için kısa ve öz bir konu özeti, 4 anahtar nokta, 4 flashcard ve 1 hafıza çivisi hazırla.`,
       config: {
         responseMimeType: 'application/json',
         responseSchema: {
@@ -491,6 +1663,9 @@ app.post('/api/gemini/generate-summary', async (req, res) => {
     });
 
     const data = JSON.parse(response.text || '{}');
+    if (data && data.summary) {
+      summaryCache.set(cacheKey, { data, expiresAt: Date.now() + 30 * 60 * 1000 });
+    }
     return res.json(data);
   } catch (error: any) {
     console.warn('Summary fallback:', error?.message);
@@ -553,7 +1728,7 @@ Başarı bir gecede elde edilen bir tesadüf değil, her gün sabırla atılan k
 
 // 7. Educational Article Generator
 app.post('/api/gemini/generate-article', async (req, res) => {
-  const { topic = 'Verimli Ders Çalışma', category = 'Verimli Çalışma', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
+  const { topic = 'Verimli Ders Çalışma', category = 'Verimli Çalışma', gradeLevel = 'ortaokul', model = 'gemini-4-hydrogen' } = req.body || {};
   try {
     const ai = getAIClient(extractApiKey(req));
 
@@ -599,6 +1774,660 @@ app.post('/api/gemini/generate-article', async (req, res) => {
   }
 });
 
+// 8. Real Python 3 Code Runner (Isolated Execution)
+const BLOCKED_PYTHON_PATTERNS: { pattern: RegExp; reason: string }[] = [
+  { pattern: /\b(import|from)\s+(os|subprocess|socket|shutil|ctypes|importlib|sys|pathlib|pty|fcntl|resource|urllib|http|ftplib|smtplib|sqlite3|multiprocessing|threading|pickle|marshal|builtins)\b/, reason: 'Sistem ve ağ modülleri eğitim sandbox ortamında devre dışıdır.' },
+  { pattern: /\b(__import__|eval|exec|compile|open|breakpoint)\s*\(/, reason: 'Güvenlik nedeniyle dosya erişimi ve dinamik kod çalıştırma fonksiyonları kapalıdır.' },
+];
+
+app.post('/api/code/run-python', (req, res) => {
+  const { code } = req.body || {};
+  if (typeof code !== 'string' || !code.trim()) {
+    return res.status(400).json({ error: 'Çalıştırılacak Python kodu boş olamaz.' });
+  }
+  if (code.length > 12000) {
+    return res.status(400).json({ error: 'Kod uzunluğu en fazla 12.000 karakter olabilir.' });
+  }
+
+  for (const rule of BLOCKED_PYTHON_PATTERNS) {
+    if (rule.pattern.test(code)) {
+      return res.json({
+        stdout: '',
+        stderr: `Güvenlik Uyarısı: ${rule.reason}`,
+        exitCode: 1,
+        timedOut: false,
+        durationMs: 0,
+        runtime: 'Python 3.11 (Sandbox)',
+      });
+    }
+  }
+
+  const startedAt = Date.now();
+  execFile(
+    'python3',
+    ['-I', '-c', code],
+    {
+      timeout: 3500,
+      maxBuffer: 64 * 1024,
+      env: {
+        PATH: process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+        PYTHONIOENCODING: 'utf-8',
+        PYTHONDONTWRITEBYTECODE: '1',
+      },
+    },
+    (error, stdout, stderr) => {
+      const durationMs = Date.now() - startedAt;
+      const timedOut = Boolean((error as any)?.killed && (error as any)?.signal === 'SIGTERM');
+      const exitCode = error ? (typeof (error as any).code === 'number' ? (error as any).code : 1) : 0;
+
+      return res.json({
+        stdout: (stdout || '').slice(0, 16000),
+        stderr: timedOut
+          ? 'Zaman Aşımı: Kod 3.5 saniyeden uzun sürdüğü için durduruldu (sonsuz döngü kontrolü).'
+          : (stderr || '').slice(0, 8000),
+        exitCode,
+        timedOut,
+        durationMs,
+        runtime: 'Python 3.11',
+      });
+    }
+  );
+});
+
+// 9. Photo Question Solver (Gemini Vision)
+app.post('/api/gemini/solve-photo', async (req, res) => {
+  const {
+    imageBase64,
+    mimeType = 'image/jpeg',
+    subject = 'Matematik',
+    prompt = '',
+    gradeLevel = 'ortaokul',
+    model = 'gemini-4-hydrogen',
+  } = req.body || {};
+
+  if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
+    return res.status(400).json({ error: 'Lütfen çözülecek sorunun fotoğrafını yükleyin.' });
+  }
+
+  const cleanBase64 = imageBase64.includes(',') ? imageBase64.split(',')[1] : imageBase64;
+  if (cleanBase64.length > 10 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Görsel boyutu çok büyük (maksimum 7 MB).' });
+  }
+
+  const normalizedMime = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(String(mimeType).toLowerCase())
+    ? String(mimeType).toLowerCase() === 'image/jpg'
+      ? 'image/jpeg'
+      : String(mimeType).toLowerCase()
+    : 'image/jpeg';
+
+  try {
+    const ai = getAIClient(extractApiKey(req));
+    const userInstruction = `Bu fotoğraf bir ${gradeLevel === 'ilkokul' ? 'İlkokul' : gradeLevel === 'lise' ? 'Lise' : '5. Sınıf (Türkiye Yüzyılı Maarif Modeli)'} ${subject} sorusuna aittir.
+${prompt ? `Öğrencinin Ek Notu: ${prompt}\n` : ''}
+Lütfen:
+1. Fotoğraftaki soruyu eksiksiz ve doğru biçimde metne dök (transcribedQuestion).
+2. Sorunun hangi derse ve konuya ait olduğunu belirt (detectedSubject).
+3. Soruyu 5. sınıf öğrencisinin tek başına anlayabileceği netlikte adım adım çöz (steps dizisi, en az 3 adım).
+4. Kesir, üslü sayı, kök veya formül varsa LaTeX formatında $...$ içine yaz (örneğin $\\frac{3}{4} + \\frac{1}{8} = \\frac{7}{8}$).
+5. Sonucu (finalAnswer) ve bu soruda hata yapmamak için akılda kalıcı bir ipucunu (keyTip) yaz.`;
+
+    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              inlineData: {
+                mimeType: normalizedMime,
+                data: cleanBase64,
+              },
+            },
+            { text: userInstruction },
+          ],
+        },
+      ],
+      config: {
+        systemInstruction:
+          'Sen Türkiye Yüzyılı Maarif Modeli konusunda uzman, sabırlı ve adım adım öğreten bir yapay zekâ öğretmenisin. Yüklenen soru fotoğrafını dikkatle okuyup hatasız, pedagojik JSON çözümü üretirsin.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            detectedSubject: { type: Type.STRING },
+            transcribedQuestion: { type: Type.STRING },
+            steps: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            finalAnswer: { type: Type.STRING },
+            keyTip: { type: Type.STRING },
+          },
+          required: ['detectedSubject', 'transcribedQuestion', 'steps', 'finalAnswer', 'keyTip'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    return res.json({
+      detectedSubject: parsed.detectedSubject || subject,
+      transcribedQuestion: parsed.transcribedQuestion || 'Fotoğraftaki soru analiz edildi.',
+      steps: Array.isArray(parsed.steps) && parsed.steps.length > 0
+        ? parsed.steps
+        : ['Verilenleri ve istenenleri belirle.', 'Uygun kural ve işlemi adım adım uygula.'],
+      finalAnswer: parsed.finalAnswer || 'Çözüm adımlarını kontrol ediniz.',
+      keyTip: parsed.keyTip || 'Birimleri ve soru kökündeki ifadeleri iki kez kontrol etmeyi unutma.',
+      modelUsed,
+    });
+  } catch (error: any) {
+    console.warn('Photo solve fallback triggered:', error?.message);
+    return res.json({
+      detectedSubject: subject,
+      transcribedQuestion:
+        prompt?.trim() || `${subject} dersi soru fotoğrafı yüklendi (çevrimdışı rehber modu).`,
+      steps: [
+        '1. Adım — Verilenleri Ayır: Fotoğraftaki sayıda verilen değerleri ve birimleri defterine alt alta yaz.',
+        '2. Adım — Kural / Formül Seç: Sorunun hangi ünite kazanımına ait olduğunu belirleyip temel kuralı uygula.',
+        '3. Adım — Sağlama Yap: Bulduğun sonucu soru metnindeki yerine koyarak doğruluğunu kontrol et.',
+      ],
+      finalAnswer: 'Yapay zekâ API bağlantısı kurulduğunda görseldeki sayılar otomatik okunup kesin sonuç verilecektir.',
+      keyTip: 'Soruyu net, dik ve iyi aydınlatılmış bir açıyla çektiğinde okuma doğruluğu en yüksek seviyeye çıkar.',
+      modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
+    });
+  }
+});
+
+// 10. Speech & Pronunciation Evaluator (Turkish Speaking & English Pronunciation)
+app.post('/api/gemini/evaluate-speech', async (req, res) => {
+  const {
+    mode = 'turkish_speaking',
+    promptTopic = '',
+    expectedText = '',
+    userTranscript = '',
+    gradeLevel = 'ortaokul',
+    model = 'gemini-4-hydrogen',
+  } = req.body || {};
+
+  if (typeof userTranscript !== 'string' || !userTranscript.trim()) {
+    return res.status(400).json({ error: 'Değerlendirilecek konuşma metni boş olamaz.' });
+  }
+
+  const normalizedTranscript = userTranscript.trim().slice(0, 4000);
+  const wordsCount = normalizedTranscript.split(/\s+/).filter(Boolean).length;
+
+  try {
+    const ai = getAIClient(extractApiKey(req));
+    const prompt =
+      mode === 'english_pronunciation'
+        ? `Bir 5. sınıf Türk öğrenci şu İngilizce hedef cümleyi sesli okudu:
+Hedef Cümle: "${expectedText}"
+Öğrencinin Mikrofondan Algılanan Okunuşu: "${normalizedTranscript}"
+Lütfen öğrencinin telaffuz ve kelime doğruluğunu 0-100 arası puanla, güçlü yönünü, 2-3 kısa telaffuz/vurgu ipucunu ve sıradaki pratik önerisini samimi Türkçe ile JSON formatında ver.`
+        : `Bir ${gradeLevel === 'lise' ? 'Lise' : gradeLevel === 'ilkokul' ? 'İlkokul' : '5. Sınıf (Maarif Modeli)'} öğrenci "${promptTopic}" konusunda Türkçe konuşma sınavı provası yaptı.
+Öğrencinin Konuşma Dökümü (${wordsCount} kelime): "${normalizedTranscript}"
+Lütfen MEB Türkçe Konuşma Sınavı ölçütlerine (konuya uygunluk, akıcılık, söz varlığı, giriş-gelişme-sonuç) göre 0-100 arası puanla; güçlü yönünü, geliştirme önerilerini (2-3 madde), akıcılık yorumunu ve bir sonraki sınav cümlesi önerisini JSON olarak ver.`;
+
+    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+      contents: prompt,
+      config: {
+        systemInstruction:
+          'Sen Türkçe Konuşma Sınavları ve İngilizce Telaffuz konusunda uzman, teşvik edici bir öğretmensin. Yanıtı yalnızca istenen JSON şemasında ver.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            score: { type: Type.INTEGER },
+            fluencyNote: { type: Type.STRING },
+            strength: { type: Type.STRING },
+            tips: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            nextChallenge: { type: Type.STRING },
+          },
+          required: ['score', 'fluencyNote', 'strength', 'tips', 'nextChallenge'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    return res.json({
+      score: Math.min(100, Math.max(40, Number(parsed.score) || 82)),
+      fluencyNote: parsed.fluencyNote || 'Konuşma akıcılığın ve konu bütünlüğün gayet iyi.',
+      strength: parsed.strength || 'Düşüncelerini anlaşılır bir sırayla ifade ettin.',
+      tips: Array.isArray(parsed.tips) && parsed.tips.length > 0 ? parsed.tips : ['Vurgu ve tonlamaya dikkat et.', 'Cümle sonlarında kısa nefes arası ver.'],
+      nextChallenge: parsed.nextChallenge || 'Bir sonraki denemede günlük hayattan somut bir örnek ekleyebilirsin.',
+      modelUsed,
+    });
+  } catch (error: any) {
+    console.warn('Speech evaluate fallback:', error?.message);
+    let score = Math.min(96, Math.max(65, 62 + Math.min(34, wordsCount * 2)));
+    if (mode === 'english_pronunciation' && expectedText) {
+      const targetWords: string[] = String(expectedText).toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+      const spokenWords = new Set(normalizedTranscript.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean));
+      const matched = targetWords.filter((w: string) => spokenWords.has(w)).length;
+      score = targetWords.length > 0 ? Math.max(45, Math.round((matched / targetWords.length) * 100)) : 75;
+    }
+    return res.json({
+      score,
+      fluencyNote:
+        mode === 'english_pronunciation'
+          ? `Hedef cümleyle kelime eşleşme puanın %${score}.`
+          : `Toplam ${wordsCount} kelimelik konuşma metnin değerlendirildi.`,
+      strength: 'Kendini ifade etme cesaretin ve cümle kurma akışın çok güzel.',
+      tips:
+        mode === 'english_pronunciation'
+          ? ['th, w ve r seslerini çıkarırken dudak/dil pozisyonuna dikkat et.', 'Cümleyi önce yavaş (0.75x) dinleyip sonra tekrarla.']
+          : ['Giriş cümlesinde konuyu net tanıt, gelişmede en az 1 örnek ver.', 'Konuşma sonunda özetleyici bir kapanış cümlesi kullan.'],
+      nextChallenge:
+        mode === 'english_pronunciation'
+          ? 'Aynı cümleyi bu kez duraksamadan tek nefeste okumayı dene.'
+          : 'Konuşmana bir atasözü veya özdeyiş ekleyerek puanını yükseltebilirsin.',
+      modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
+    });
+  }
+});
+
+// 11. Interactive Mind Map Generator
+app.post('/api/gemini/generate-mindmap', async (req, res) => {
+  const {
+    topic = 'Kesirler ve Ondalık Gösterim',
+    subject = 'Matematik',
+    sourceText = '',
+    gradeLevel = 'ortaokul',
+    model = 'gemini-4-hydrogen',
+  } = req.body || {};
+
+  const cleanTopic = String(topic || '5. Sınıf Konu Haritası').trim().slice(0, 140);
+  const palette = ['#4f46e5', '#e11d48', '#059669', '#d97706', '#0284c7'];
+
+  try {
+    const ai = getAIClient(extractApiKey(req));
+    const prompt = `5. Sınıf Türkiye Yüzyılı Maarif Modeli (${gradeLevel}) düzeyinde "${subject}" dersi "${cleanTopic}" konusu için hiyerarşik bir zihin haritası (Mind Map) oluştur.
+${sourceText ? `Referans Not: ${String(sourceText).slice(0, 2000)}\n` : ''}
+4 veya 5 ana dal (branches) olsun; her ana dalın altında 2-3 alt kavram (children) ve her alt kavramın kısa 1 cümlelik açıklaması (detail) bulunsun.`;
+
+    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+      contents: prompt,
+      config: {
+        systemInstruction:
+          'Sen görsel öğrenme ve zihin haritalama uzmanı bir eğitim tasarımcısısın. Yalnızca JSON şemasına uygun kısa, net ve öğretici kavram dalları üret.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            rootTitle: { type: Type.STRING },
+            branches: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  label: { type: Type.STRING },
+                  children: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        label: { type: Type.STRING },
+                        detail: { type: Type.STRING },
+                      },
+                      required: ['label', 'detail'],
+                    },
+                  },
+                },
+                required: ['label', 'children'],
+              },
+            },
+          },
+          required: ['rootTitle', 'branches'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    const branches = Array.isArray(parsed.branches) && parsed.branches.length > 0
+      ? parsed.branches.slice(0, 6).map((b: any, idx: number) => ({
+          id: `b_${idx + 1}`,
+          label: String(b.label || `Dal ${idx + 1}`),
+          color: palette[idx % palette.length],
+          children: Array.isArray(b.children)
+            ? b.children.slice(0, 4).map((c: any, cIdx: number) => ({
+                id: `c_${idx + 1}_${cIdx + 1}`,
+                label: String(c.label || 'Alt Kavram'),
+                detail: String(c.detail || ''),
+              }))
+            : [],
+        }))
+      : [];
+
+    if (branches.length === 0) throw new Error('Empty mind map');
+    return res.json({
+      rootTitle: parsed.rootTitle || cleanTopic,
+      branches,
+      modelUsed,
+    });
+  } catch (error: any) {
+    console.warn('Mind map fallback:', error?.message);
+    return res.json({
+      rootTitle: cleanTopic,
+      branches: [
+        {
+          id: 'b_1',
+          label: 'Temel Kavramlar',
+          color: palette[0],
+          children: [
+            { id: 'c_1_1', label: 'Tanım & Özellik', detail: `${cleanTopic} konusunun ana tanımı ve kuralları.` },
+            { id: 'c_1_2', label: 'Anahtar Terimler', detail: 'Ünitede sık geçen kavramlar ve semboller.' },
+          ],
+        },
+        {
+          id: 'b_2',
+          label: 'Günlük Hayat',
+          color: palette[1],
+          children: [
+            { id: 'c_2_1', label: 'Gerçek Örnekler', detail: 'Çevremizde bu konunun gözlemlendiği durumlar.' },
+            { id: 'c_2_2', label: 'Uygulama Alanı', detail: 'Problem çözümlerinde pratik kullanım.' },
+          ],
+        },
+        {
+          id: 'b_3',
+          label: 'Formül & Kurallar',
+          color: palette[2],
+          children: [
+            { id: 'c_3_1', label: 'Adım Adım Yol', detail: 'Sorularda önce verilenleri, sonra isteneni belirle.' },
+            { id: 'c_3_2', label: 'Dikkat Noktası', detail: 'Birim dönüşümü ve işaret kontrolü yap.' },
+          ],
+        },
+        {
+          id: 'b_4',
+          label: 'Sınav Taktikleri',
+          color: palette[3],
+          children: [
+            { id: 'c_4_1', label: 'Açık Uçlu İpucu', detail: 'Çözüm basamaklarını mutlaka yazarak puan topla.' },
+            { id: 'c_4_2', label: 'Hızlı Tekrar', detail: 'Yanlış sorularını Hata Defterine kaydet.' },
+          ],
+        },
+      ],
+      modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
+    });
+  }
+});
+
+// 12. Teacher A/B Group Exam Generator
+app.post('/api/gemini/generate-ab-exam', async (req, res) => {
+  const {
+    subject = 'Matematik',
+    term = '1. Dönem 1. Yazılı',
+    questionCount = 6,
+    gradeLevel = 'ortaokul',
+    model = 'gemini-4-hydrogen',
+  } = req.body || {};
+
+  const safeCount = Math.min(10, Math.max(4, Number(questionCount) || 6));
+
+  try {
+    const ai = getAIClient(extractApiKey(req));
+    const prompt = `5. Sınıf Türkiye Yüzyılı Maarif Modeli "${subject}" dersi (${term}) için öğretmenin sınıfta yan yana oturan öğrencilere dağıtabileceği A GRUBU ve B GRUBU yazılı sınav kâğıdı üret.
+- Her grupta tam ${safeCount} adet açık uçlu/kısa cevaplı soru olsun ve toplam 100 puana tamamlansın.
+- A ve B grupları aynı kazanımları ölçsün ama sayıları, örnekleri veya soru sırası farklı olsun (kopyayı önleyici eşdeğer zorluk).
+- Matematik formülleri varsa $...$ LaTeX formatında yaz.`;
+
+    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+      contents: prompt,
+      config: {
+        systemInstruction:
+          'Sen MEB Türkiye Yüzyılı Maarif Modeli yazılı hazırlama komisyonundasın. Eşdeğer zorlukta A ve B grubu yazılı kâğıdı ve rubrikli cevap anahtarını JSON şemasında üret.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            groupA: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  number: { type: Type.INTEGER },
+                  question: { type: Type.STRING },
+                  points: { type: Type.INTEGER },
+                  kazanim: { type: Type.STRING },
+                  answer: { type: Type.STRING },
+                },
+                required: ['number', 'question', 'points', 'kazanim', 'answer'],
+              },
+            },
+            groupB: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  number: { type: Type.INTEGER },
+                  question: { type: Type.STRING },
+                  points: { type: Type.INTEGER },
+                  kazanim: { type: Type.STRING },
+                  answer: { type: Type.STRING },
+                },
+                required: ['number', 'question', 'points', 'kazanim', 'answer'],
+              },
+            },
+          },
+          required: ['title', 'groupA', 'groupB'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    if (!Array.isArray(parsed.groupA) || !Array.isArray(parsed.groupB) || parsed.groupA.length === 0) {
+      throw new Error('Empty A/B exam');
+    }
+    return res.json({
+      title: parsed.title || `5. Sınıf ${subject} — ${term} (A/B Grubu)`,
+      groupA: parsed.groupA,
+      groupB: parsed.groupB,
+      modelUsed,
+    });
+  } catch (error: any) {
+    console.warn('A/B Exam fallback:', error?.message);
+    const basePts = Math.floor(100 / safeCount);
+    const remainder = 100 - basePts * safeCount;
+    const makeQuestions = (variant: 'A' | 'B') =>
+      Array.from({ length: safeCount }, (_, i) => {
+        const n = i + 1;
+        const pts = i === safeCount - 1 ? basePts + remainder : basePts;
+        return {
+          number: n,
+          question:
+            variant === 'A'
+              ? `[A Grubu - Soru ${n}] 5. Sınıf ${subject} (${term}) kazanımı doğrultusunda ${n * 12} ile ${n * 4} değerlerini kullanarak problemi adım adım çözünüz ve açıklayınız.`
+              : `[B Grubu - Soru ${n}] 5. Sınıf ${subject} (${term}) kazanımı doğrultusunda ${n * 15} ile ${n * 5} değerlerini kullanarak eşdeğer problemi adım adım çözünüz ve açıklayınız.`,
+          points: pts,
+          kazanim: `${subject.slice(0, 3).toUpperCase()}.5.${n}`,
+          answer:
+            variant === 'A'
+              ? `Verilenler yazılır; ${n * 12} ve ${n * 4} sayılarıyla işlem adımları doğru sırayla uygulanır.`
+              : `Verilenler yazılır; ${n * 15} ve ${n * 5} sayılarıyla eşdeğer işlem adımları doğru sırayla uygulanır.`,
+        };
+      });
+
+    return res.json({
+      title: `5. Sınıf ${subject} — ${term} (A/B Grubu)`,
+      groupA: makeQuestions('A'),
+      groupB: makeQuestions('B'),
+      modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
+    });
+  }
+});
+
+// 13. Sandboxed In-Memory SQLite 3 Query Runner for Data Lab
+const SQL_RUNNER_PY = `
+import json, sqlite3, sys, time
+
+payload = json.loads(sys.stdin.read() or "{}")
+sql_input = str(payload.get("sql", "")).strip()
+if not sql_input:
+    print(json.dumps({"error": "Çalıştırılacak SQL sorgusu boş olamaz."}))
+    sys.exit(0)
+
+lower = sql_input.lower()
+for bad in ["attach ", "detach ", "load_extension", "pragma writable_schema", "vacuum into"]:
+    if bad in lower:
+        print(json.dumps({"error": f"Güvenlik uyarısı: '{bad.strip()}' komutu eğitim sandbox ortamında kapalıdır."}))
+        sys.exit(0)
+
+conn = sqlite3.connect(":memory:")
+cur = conn.cursor()
+cur.executescript("""
+CREATE TABLE ogrenciler (
+  id INTEGER PRIMARY KEY,
+  ad_soyad TEXT NOT NULL,
+  sinif TEXT NOT NULL,
+  kulup TEXT NOT NULL,
+  gunluk_okuma_dk INTEGER NOT NULL
+);
+INSERT INTO ogrenciler VALUES
+  (1, 'Zeynep Kaya', '5-A', 'Robotik', 35),
+  (2, 'Emir Demir', '5-A', 'Bilim', 25),
+  (3, 'Elif Yılmaz', '5-B', 'Edebiyat', 45),
+  (4, 'Kerem Aydın', '5-B', 'Robotik', 20),
+  (5, 'Defne Arslan', '5-A', 'Matematik', 40),
+  (6, 'Mert Çelik', '5-C', 'Spor', 15),
+  (7, 'Asya Güneş', '5-C', 'Bilim', 50),
+  (8, 'Yusuf Şahin', '5-B', 'Matematik', 30);
+
+CREATE TABLE ders_notlari (
+  id INTEGER PRIMARY KEY,
+  ogrenci_id INTEGER NOT NULL,
+  ders TEXT NOT NULL,
+  yazili_1 INTEGER NOT NULL,
+  yazili_2 INTEGER NOT NULL
+);
+INSERT INTO ders_notlari VALUES
+  (1, 1, 'Matematik', 92, 96),
+  (2, 1, 'Fen Bilimleri', 88, 94),
+  (3, 2, 'Matematik', 78, 84),
+  (4, 2, 'Fen Bilimleri', 95, 98),
+  (5, 3, 'Türkçe', 94, 96),
+  (6, 3, 'Matematik', 85, 89),
+  (7, 4, 'Matematik', 70, 76),
+  (8, 5, 'Matematik', 98, 100),
+  (9, 6, 'Türkçe', 80, 82),
+  (10, 7, 'Fen Bilimleri', 92, 95),
+  (11, 8, 'Matematik', 88, 90);
+
+CREATE TABLE kitaplar (
+  id INTEGER PRIMARY KEY,
+  baslik TEXT NOT NULL,
+  kategori TEXT NOT NULL,
+  sayfa_sayisi INTEGER NOT NULL
+);
+INSERT INTO kitaplar VALUES
+  (1, 'Küçük Prens', 'Roman', 112),
+  (2, 'Uzay Yolculuğu', 'Bilim', 148),
+  (3, 'Matematik Dedektifleri', 'Matematik', 128),
+  (4, 'Anadolu Masalları', 'Edebiyat', 160),
+  (5, 'Algoritma Dünyası', 'Bilişim', 96);
+
+CREATE TABLE odunc_alma (
+  id INTEGER PRIMARY KEY,
+  ogrenci_id INTEGER NOT NULL,
+  kitap_id INTEGER NOT NULL,
+  okuma_puani INTEGER NOT NULL
+);
+INSERT INTO odunc_alma VALUES
+  (1, 1, 3, 5),
+  (2, 1, 5, 5),
+  (3, 2, 2, 4),
+  (4, 3, 1, 5),
+  (5, 3, 4, 5),
+  (6, 5, 3, 5),
+  (7, 7, 2, 5),
+  (8, 8, 1, 4);
+""")
+
+t0 = time.time()
+try:
+    statements = [s.strip() for s in sql_input.split(";") if s.strip()]
+    last_cols = []
+    last_rows = []
+    for stmt in statements:
+        cur.execute(stmt)
+        if cur.description:
+            last_cols = [d[0] for d in cur.description]
+            last_rows = [list(r) for r in cur.fetchmany(200)]
+        else:
+            last_cols = ["durum", "etkilenen_satir"]
+            last_rows = [["Başarılı", cur.rowcount if cur.rowcount >= 0 else 0]]
+    elapsed = int((time.time() - t0) * 1000)
+    print(json.dumps({
+        "columns": last_cols,
+        "rows": last_rows,
+        "rowCount": len(last_rows),
+        "durationMs": elapsed
+    }, ensure_ascii=False))
+except Exception as e:
+    print(json.dumps({"error": str(e)}, ensure_ascii=False))
+`;
+
+app.post('/api/sql/query', (req, res) => {
+  const { sql } = req.body || {};
+  if (typeof sql !== 'string' || !sql.trim()) {
+    return res.status(400).json({ error: 'Çalıştırılacak SQL sorgusu boş olamaz.' });
+  }
+  if (sql.length > 5000) {
+    return res.status(400).json({ error: 'SQL sorgusu en fazla 5.000 karakter olabilir.' });
+  }
+
+  const child = spawn('python3', ['-I', '-c', SQL_RUNNER_PY], {
+    env: {
+      PATH: process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+      PYTHONIOENCODING: 'utf-8',
+      PYTHONDONTWRITEBYTECODE: '1',
+    },
+  });
+
+  let stdout = '';
+  let stderr = '';
+  let finished = false;
+  const timer = setTimeout(() => {
+    if (!finished) {
+      finished = true;
+      child.kill('SIGTERM');
+      return res.json({ error: 'SQL sorgusu zaman aşımına uğradı (2.5s).' });
+    }
+  }, 2500);
+
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk.toString();
+  });
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+  child.on('close', () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    try {
+      const parsed = JSON.parse(stdout.trim() || '{}');
+      return res.json(parsed);
+    } catch {
+      return res.json({ error: stderr.trim() || 'SQL sorgusu yürütülemedi.' });
+    }
+  });
+
+  child.stdin.write(JSON.stringify({ sql }));
+  child.stdin.end();
+});
+
+// Ensure unknown /api/* routes ALWAYS return JSON and never fall through to Vite/SPA HTML
+app.use('/api', (_req, res) => {
+  return res.status(404).json({ error: 'API uç noktası bulunamadı.' });
+});
+
+// Global JSON error handler for /api/* routes
+app.use('/api', (err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.warn('API middleware notice:', err?.message || err);
+  return res.status(err?.status || 500).json({ error: err?.message || 'Sunucu API hatası.' });
+});
+
 // Hakkımızda / Hakkimizde Custom Route
 app.get(['/hakkimizda', '/hakkimizde'], (req, res, next) => {
   // If request accepts HTML, pass along to next() so Vite or index.html serves SPA with activeTab = 'about-us'
@@ -613,7 +2442,390 @@ app.get(['/hakkimizda', '/hakkimizde'], (req, res, next) => {
   });
 });
 
-// Setup Vite or Static File Serving
+// ingilizce.* Subdomain & /ingilizce Portal Route (5. Sınıf Çoklu Yabancı Dil Portalı)
+app.get('/ingilizce', (req, res, next) => {
+  if (req.accepts('html')) {
+    return next();
+  }
+  res.json({
+    portal: 'ingilizce',
+    program: 'Türkiye Yüzyılı Maarif Modeli — 5. Sınıf Çoklu Yabancı Dil (ÇYD)',
+    themesCount: 8,
+    status: 'active',
+    homeUrl: '/',
+  });
+});
+
+app.use((req, res, next) => {
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
+  if (hostHeader.startsWith('ingilizce.') && req.method === 'GET' && !req.path.startsWith('/api/') && !req.accepts('html')) {
+    return res.json({
+      portal: 'ingilizce',
+      host: hostHeader,
+      program: 'Türkiye Yüzyılı Maarif Modeli — 5. Sınıf Çoklu Yabancı Dil (ÇYD)',
+      themesCount: 8,
+      status: 'active',
+      homeUrl: '/',
+    });
+  }
+  return next();
+});
+
+// Serve Google Search Console verification HTML files directly before Vite/SPA fallback
+app.get(/^\/(google[a-z0-9]+\.html)$/i, (req, res, next) => {
+  const fileName = path.basename(req.path);
+  const publicFile = path.resolve(__dirname, 'public', fileName);
+  const distFile = path.resolve(__dirname, 'dist', fileName);
+  if (fs.existsSync(publicFile)) {
+    return res.type('text/html').sendFile(publicFile);
+  }
+  if (fs.existsSync(distFile)) {
+    return res.type('text/html').sendFile(distFile);
+  }
+  return next();
+});
+
+// ============================================================================
+// CANLI BİLGİ YARIŞMASI ARENASI (WebSocket Server - /ws/arena)
+// ============================================================================
+interface ArenaQuestion {
+  id: number;
+  subject: string;
+  question: string;
+  options: [string, string, string, string];
+  correctAnswer: number;
+  explanation: string;
+}
+
+const ARENA_QUESTION_BANKS: Record<string, ArenaQuestion[]> = {
+  karma: [
+    {
+      id: 1,
+      subject: 'Matematik',
+      question: '140 sayısının %25’i kaçtır?',
+      options: ['25', '35', '40', '45'],
+      correctAnswer: 1,
+      explanation: '%25 çeyrek demektir; 140 ÷ 4 = 35.',
+    },
+    {
+      id: 2,
+      subject: 'Fen Bilimleri',
+      question: 'Dünya’nın kendi etrafında dönmesi sonucu aşağıdakilerden hangisi oluşur?',
+      options: ['Mevsimler', 'Gece ve gündüz', 'Ay tutulması', 'Güneş yılı'],
+      correctAnswer: 1,
+      explanation: 'Dünya’nın kendi ekseni etrafındaki 24 saatlik dönüşü gece ve gündüzü oluşturur.',
+    },
+    {
+      id: 3,
+      subject: 'İngilizce',
+      question: '"The bakery is ______ the pharmacy and the school." boşluğuna ne gelmelidir?',
+      options: ['opposite', 'between', 'behind', 'under'],
+      correctAnswer: 1,
+      explanation: 'İki yerin arasında demek için "between ... and ..." kullanılır.',
+    },
+    {
+      id: 4,
+      subject: 'Türkçe',
+      question: '"Yalnız" kelimesi hangi cümlede doğru yazılmıştır?',
+      options: [
+        'Yanlız kalınca kitap okurum.',
+        'Bu soruyu yanlız çözdüm.',
+        'Parkta yalnız yürümeyi sever.',
+        'Herkez yalnız geldi.',
+      ],
+      correctAnswer: 2,
+      explanation: '"Yalnız" (yalın kökünden) doğru yazılmıştır.',
+    },
+    {
+      id: 5,
+      subject: 'Sosyal Bilgiler',
+      question: 'Anadolu’nun bilinen en eski yerleşimlerinden Çatalhöyük hangi ilimizdedir?',
+      options: ['Konya', 'Şanlıurfa', 'İzmir', 'Nevşehir'],
+      correctAnswer: 0,
+      explanation: 'Çatalhöyük Neolitik Kenti Konya sınırları içindedir.',
+    },
+  ],
+  matematik: [
+    {
+      id: 11,
+      subject: 'Matematik',
+      question: '3/4 kesrinin ondalık gösterimi aşağıdakilerden hangisidir?',
+      options: ['0,25', '0,50', '0,75', '0,80'],
+      correctAnswer: 2,
+      explanation: '3/4 = 75/100 = 0,75.',
+    },
+    {
+      id: 12,
+      subject: 'Matematik',
+      question: 'Bir dik açının ölçüsü kaç derecedir?',
+      options: ['45°', '90°', '120°', '180°'],
+      correctAnswer: 1,
+      explanation: 'Dik açı tam 90° ölçüsündedir.',
+    },
+    {
+      id: 13,
+      subject: 'Matematik',
+      question: 'Kenar uzunluğu 9 cm olan bir karenin alanı kaç cm²dir?',
+      options: ['18 cm²', '36 cm²', '72 cm²', '81 cm²'],
+      correctAnswer: 3,
+      explanation: 'Karenin alanı = 9 × 9 = 81 cm².',
+    },
+    {
+      id: 14,
+      subject: 'Matematik',
+      question: '12, 18 ve 24 sayılarının aritmetik ortalaması kaçtır?',
+      options: ['16', '18', '20', '22'],
+      correctAnswer: 1,
+      explanation: '(12 + 18 + 24) ÷ 3 = 54 ÷ 3 = 18.',
+    },
+    {
+      id: 15,
+      subject: 'Matematik',
+      question: '600 040 005 sayısının okunuşu hangisidir?',
+      options: [
+        'Altı yüz milyon kırk bin beş',
+        'Altmış milyon dört yüz beş',
+        'Altı yüz milyon dört bin beş',
+        'Altı milyon kırk bin beş',
+      ],
+      correctAnswer: 0,
+      explanation: 'Milyonlar: 600, Binler: 040 (kırk), Birler: 005 (beş).',
+    },
+  ],
+  fen: [
+    {
+      id: 21,
+      subject: 'Fen Bilimleri',
+      question: 'Kuvvetin büyüklüğü hangi ölçme aracı ile ölçülür?',
+      options: ['Termometre', 'Dinamometre', 'Barometre', 'Eşit kollu terazi'],
+      correctAnswer: 1,
+      explanation: 'Kuvvet (ve ağırlık) dinamometre ile ölçülür, birimi Newton (N)dur.',
+    },
+    {
+      id: 22,
+      subject: 'Fen Bilimleri',
+      question: 'Sıvı hâldeki maddenin ısı alarak gaz hâline geçmesine ne denir?',
+      options: ['Erime', 'Donma', 'Buharlaşma', 'Yoğuşma'],
+      correctAnswer: 2,
+      explanation: 'Sıvıdan gaza geçiş buharlaşmadır.',
+    },
+    {
+      id: 23,
+      subject: 'Fen Bilimleri',
+      question: 'Basit bir elektrik devresinde pil sayısı artırılırsa ampul parlaklığı nasıl değişir?',
+      options: ['Azalır', 'Artar', 'Değişmez', 'Söner'],
+      correctAnswer: 1,
+      explanation: 'Pil sayısı artınca devreye verilen enerji artar ve ampul daha parlak yanar.',
+    },
+    {
+      id: 24,
+      subject: 'Fen Bilimleri',
+      question: 'Aşağıdaki yüzeylerin hangisinde sürtünme kuvveti en fazladır?',
+      options: ['Buz pisti', 'Cam masa', 'Cilalı parke', 'Kalın zımpara kâğıdı'],
+      correctAnswer: 3,
+      explanation: 'En pürüzlü yüzey olan zımparada sürtünme kuvveti en büyüktür.',
+    },
+    {
+      id: 25,
+      subject: 'Fen Bilimleri',
+      question: 'Ay’ın Dünya’ya bakan yüzünün tamamen aydınlık göründüğü evre hangisidir?',
+      options: ['Yeni Ay', 'İlk Dördün', 'Dolunay', 'Hilal'],
+      correctAnswer: 2,
+      explanation: 'Dolunay evresinde Ay’ın Dünya’ya bakan yüzü tamamen aydınlanır.',
+    },
+  ],
+  ingilizce: [
+    {
+      id: 31,
+      subject: 'İngilizce',
+      question: 'What time is "08:30" in English?',
+      options: ['Eight o’clock', 'Half past eight', 'Quarter past eight', 'Quarter to eight'],
+      correctAnswer: 1,
+      explanation: '08:30 = Half past eight.',
+    },
+    {
+      id: 32,
+      subject: 'İngilizce',
+      question: 'Which animal lives in the desert and can survive without water for days?',
+      options: ['Penguin', 'Dolphin', 'Camel', 'Eagle'],
+      correctAnswer: 2,
+      explanation: 'Camel (deve) çölde yaşar.',
+    },
+    {
+      id: 33,
+      subject: 'İngilizce',
+      question: '"We ______ throw plastic bottles into the ocean."',
+      options: ['must', 'mustn’t', 'can', 'are'],
+      correctAnswer: 1,
+      explanation: 'Okyanuslara plastik atmamalıyız ("mustn’t").',
+    },
+    {
+      id: 34,
+      subject: 'İngilizce',
+      question: 'Which menu item is a dessert?',
+      options: ['Tomato soup', 'Grilled chicken', 'Baklava', 'Mineral water'],
+      correctAnswer: 2,
+      explanation: 'Baklava bir tatlıdır (dessert).',
+    },
+    {
+      id: 35,
+      subject: 'İngilizce',
+      question: '"Next summer, we ______ visit Cappadocia."',
+      options: ['is going to', 'are going to', 'am going to', 'going to'],
+      correctAnswer: 1,
+      explanation: '"we" öznesi ile "are going to" kullanılır.',
+    },
+  ],
+};
+
+interface ArenaPlayer {
+  id: string;
+  name: string;
+  avatar: string;
+  score: number;
+  streak: number;
+  lastPoints: number;
+  ws: WebSocket;
+}
+
+interface ArenaRoom {
+  code: string;
+  pack: string;
+  hostId: string;
+  status: 'lobby' | 'question' | 'reveal' | 'finished';
+  questionIndex: number;
+  questionStartedAt: number;
+  durationMs: number;
+  questions: ArenaQuestion[];
+  players: Map<string, ArenaPlayer>;
+  answers: Map<string, { choiceIndex: number; answeredAt: number }>;
+  timer?: NodeJS.Timeout;
+}
+
+const arenaRooms = new Map<string, ArenaRoom>();
+
+function generateRoomCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return arenaRooms.has(code) ? generateRoomCode() : code;
+}
+
+function serializePlayers(room: ArenaRoom) {
+  return Array.from(room.players.values())
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar,
+      score: p.score,
+      streak: p.streak,
+      lastPoints: p.lastPoints,
+      answered: room.answers.has(p.id),
+    }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function broadcastRoom(room: ArenaRoom, payload: unknown) {
+  const msg = JSON.stringify(payload);
+  room.players.forEach((p) => {
+    if (p.ws.readyState === WebSocket.OPEN) {
+      p.ws.send(msg);
+    }
+  });
+}
+
+function sendRoomState(room: ArenaRoom) {
+  broadcastRoom(room, {
+    type: 'room:state',
+    code: room.code,
+    pack: room.pack,
+    hostId: room.hostId,
+    status: room.status,
+    questionIndex: room.questionIndex,
+    totalQuestions: room.questions.length,
+    players: serializePlayers(room),
+  });
+}
+
+function revealCurrentQuestion(room: ArenaRoom) {
+  if (room.status !== 'question') return;
+  if (room.timer) {
+    clearTimeout(room.timer);
+    room.timer = undefined;
+  }
+  const q = room.questions[room.questionIndex];
+  room.status = 'reveal';
+
+  // Award points based on speed + streak
+  room.players.forEach((player) => {
+    const ans = room.answers.get(player.id);
+    if (ans && ans.choiceIndex === q.correctAnswer) {
+      const elapsed = Math.max(0, ans.answeredAt - room.questionStartedAt);
+      const remainingRatio = Math.max(0, 1 - elapsed / room.durationMs);
+      const nextStreak = player.streak + 1;
+      const points = 500 + Math.round(remainingRatio * 500) + (nextStreak - 1) * 50;
+      player.score += points;
+      player.streak = nextStreak;
+      player.lastPoints = points;
+    } else {
+      player.streak = 0;
+      player.lastPoints = 0;
+    }
+  });
+
+  broadcastRoom(room, {
+    type: 'question:reveal',
+    questionIndex: room.questionIndex,
+    correctAnswer: q.correctAnswer,
+    explanation: q.explanation,
+    players: serializePlayers(room),
+  });
+}
+
+function startNextQuestion(room: ArenaRoom) {
+  if (room.timer) {
+    clearTimeout(room.timer);
+    room.timer = undefined;
+  }
+  const nextIndex = room.questionIndex + 1;
+  if (nextIndex >= room.questions.length) {
+    room.status = 'finished';
+    broadcastRoom(room, {
+      type: 'game:finished',
+      players: serializePlayers(room),
+    });
+    return;
+  }
+
+  room.questionIndex = nextIndex;
+  room.status = 'question';
+  room.answers.clear();
+  room.questionStartedAt = Date.now();
+  room.durationMs = 15000;
+
+  const q = room.questions[room.questionIndex];
+  broadcastRoom(room, {
+    type: 'question:show',
+    questionIndex: room.questionIndex,
+    totalQuestions: room.questions.length,
+    durationMs: room.durationMs,
+    question: {
+      id: q.id,
+      subject: q.subject,
+      question: q.question,
+      options: q.options,
+    },
+    players: serializePlayers(room),
+  });
+
+  room.timer = setTimeout(() => {
+    revealCurrentQuestion(room);
+  }, room.durationMs);
+}
+
+// Setup Vite or Static File Serving + HTTP/WebSocket Server
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -628,11 +2840,140 @@ async function startServer() {
     });
   }
 
-  app.listen(Number(PORT), '0.0.0.0', () => {
-    console.log(`EduWiki Akademi server running at http://0.0.0.0:${PORT}`);
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws/arena' });
+
+  wss.on('connection', (ws) => {
+    const clientId = crypto.randomBytes(6).toString('hex');
+    let joinedRoomCode: string | null = null;
+
+    ws.send(JSON.stringify({ type: 'welcome', clientId }));
+
+    ws.on('message', (raw) => {
+      let data: any;
+      try {
+        data = JSON.parse(String(raw));
+      } catch {
+        return;
+      }
+
+      if (data.type === 'room:create') {
+        const packKey = ARENA_QUESTION_BANKS[data.pack] ? data.pack : 'karma';
+        const code = generateRoomCode();
+        const playerName = String(data.name || 'Öğrenci').slice(0, 24);
+        const playerAvatar = String(data.avatar || '🎓').slice(0, 4);
+
+        const room: ArenaRoom = {
+          code,
+          pack: packKey,
+          hostId: clientId,
+          status: 'lobby',
+          questionIndex: -1,
+          questionStartedAt: 0,
+          durationMs: 15000,
+          questions: ARENA_QUESTION_BANKS[packKey],
+          players: new Map(),
+          answers: new Map(),
+        };
+        room.players.set(clientId, {
+          id: clientId,
+          name: playerName,
+          avatar: playerAvatar,
+          score: 0,
+          streak: 0,
+          lastPoints: 0,
+          ws,
+        });
+        arenaRooms.set(code, room);
+        joinedRoomCode = code;
+        sendRoomState(room);
+        return;
+      }
+
+      if (data.type === 'room:join') {
+        const code = String(data.code || '').trim().toUpperCase();
+        const room = arenaRooms.get(code);
+        if (!room) {
+          ws.send(JSON.stringify({ type: 'error', message: `"${code}" kodlu yarışma odası bulunamadı.` }));
+          return;
+        }
+        const playerName = String(data.name || 'Misafir').slice(0, 24);
+        const playerAvatar = String(data.avatar || '🦊').slice(0, 4);
+        room.players.set(clientId, {
+          id: clientId,
+          name: playerName,
+          avatar: playerAvatar,
+          score: 0,
+          streak: 0,
+          lastPoints: 0,
+          ws,
+        });
+        joinedRoomCode = code;
+        sendRoomState(room);
+        return;
+      }
+
+      if (!joinedRoomCode) return;
+      const room = arenaRooms.get(joinedRoomCode);
+      if (!room) return;
+
+      if (data.type === 'game:start' && room.hostId === clientId) {
+        room.players.forEach((p) => {
+          p.score = 0;
+          p.streak = 0;
+          p.lastPoints = 0;
+        });
+        room.questionIndex = -1;
+        startNextQuestion(room);
+        return;
+      }
+
+      if (data.type === 'answer:submit' && room.status === 'question') {
+        if (room.answers.has(clientId)) return;
+        const choiceIndex = Number(data.choiceIndex);
+        if (Number.isNaN(choiceIndex) || choiceIndex < 0 || choiceIndex > 3) return;
+        room.answers.set(clientId, { choiceIndex, answeredAt: Date.now() });
+        ws.send(JSON.stringify({ type: 'answer:ack', choiceIndex }));
+        broadcastRoom(room, {
+          type: 'players:update',
+          players: serializePlayers(room),
+        });
+        if (room.answers.size >= room.players.size) {
+          revealCurrentQuestion(room);
+        }
+        return;
+      }
+
+      if (data.type === 'game:next' && room.hostId === clientId && room.status === 'reveal') {
+        startNextQuestion(room);
+        return;
+      }
+    });
+
+    ws.on('close', () => {
+      if (!joinedRoomCode) return;
+      const room = arenaRooms.get(joinedRoomCode);
+      if (!room) return;
+      room.players.delete(clientId);
+      if (room.players.size === 0) {
+        if (room.timer) clearTimeout(room.timer);
+        arenaRooms.delete(joinedRoomCode);
+      } else {
+        if (room.hostId === clientId) {
+          const nextHost = room.players.keys().next().value;
+          if (nextHost) room.hostId = nextHost;
+        }
+        sendRoomState(room);
+      }
+    });
+  });
+
+  httpServer.listen(Number(PORT), '0.0.0.0', () => {
+    console.log(`EduWiki Akademi HTTP + WebSocket server running at http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
   console.error('Server startup failed:', err);
 });
+
