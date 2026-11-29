@@ -107,7 +107,7 @@ Platformumuz, Millî Eğitim Bakanlığı'nın güncel **Türkiye Yüzyılı Maa
 
  ## DUYURU⚠️
 
- - **RESMİ WEB SİTEMİZ DEĞİŞMİŞTİR! resmi site:** [eduwiki-akademi.onrender.com](eduwiki-akademi.onrender.com)
+ - **RESMİ WEB SİTEMİZ DEĞİŞMİŞTİR! resmi site: eduwiki-akademi.onrender.com**
 - **© Eduwiki Akademi Eğitim Teknolojileri A.Ş - Tüm Hakları Saklıdır**
    
 
