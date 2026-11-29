@@ -98,9 +98,17 @@ Platformumuz, Millî Eğitim Bakanlığı'nın güncel **Türkiye Yüzyılı Maa
 
 ## 🌐 6. İletişim ve Tanıtım
 
-- **Resmî Web Sitesi:** [EduWiki Akademi](https://ais-pre-dudiw4sei3glrjfiox7rdi-801505424884.europe-west2.run.app)
-- **Hakkımızda & Vizyon Sayfası:** [eduwiki-akademi.ai.studio/hakkimizda](https://eduwiki-akademi.ai.studio/hakkimizda)
+- **Resmî Web Sitesi:** [EduWiki Akademi](eduwiki-akademi.onrender.com)
+- **Hakkımızda & Vizyon Sayfası:** [eduwiki-akademi.onrender.com/hakkimizda](https://eduwiki-akademi.onrender.com/hakkimizda)
 - **Danışma & Bilgi:** `0216 237 00 00`
-- **E-Posta:** `iletisim@eduwikiakademi.com`
+- **E-Posta:** 'burakkaraizm@proton.me'
+
+ ---
+
+ ## DUYURU⚠️
+
+ - **RESMİ WEB SİTEMİZ DEĞİŞMİŞTİR! resmi site:** [eduwiki-akademi.onrender.com](eduwiki-akademi.onrender.com)
+- **© Eduwiki Akademi Eğitim Teknolojileri A.Ş - Tüm Hakları Saklıdır**
+   
 
 *EduWiki Akademi - Okul hayatın boyunca seninle!*
