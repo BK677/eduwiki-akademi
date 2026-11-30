@@ -98,7 +98,7 @@ Platformumuz, Millî Eğitim Bakanlığı'nın güncel **Türkiye Yüzyılı Maa
 
 ## 🌐 6. İletişim ve Tanıtım
 
-- **Resmî Web Sitesi:** [EduWiki Akademi](eduwiki-akademi.onrender.com)
+- **Resmî Web Sitesi:** [eduwiki-akademi.onrender.com](eduwiki-akademi.onrender.com)
 - **Hakkımızda & Vizyon Sayfası:** [eduwiki-akademi.onrender.com/hakkimizda](https://eduwiki-akademi.onrender.com/hakkimizda)
 - **Danışma & Bilgi:** `0216 237 00 00`
 - **E-Posta:** 'burakkaraizm@proton.me'
