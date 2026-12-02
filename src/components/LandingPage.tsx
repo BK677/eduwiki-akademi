@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { useApp, GlobalSearchIntent } from '../context/AppContext';
 import {
   Sparkles,
@@ -40,11 +40,17 @@ import {
 } from 'lucide-react';
 import { CURATED_ARTICLES } from '../data/articlesData';
 import { Article } from '../types';
-import { ArticleReaderModal } from './articles/ArticleReaderModal';
+import type { LegalDocTab } from './legal/LegalDocsView';
 import { BrandLogo } from './BrandLogo';
 import { GlobalSearchBar } from './GlobalSearchBar';
 import { PWAInstallButton } from './pwa/PWAInstallButton';
-import { LegalDocsModal, LegalDocTab } from './legal/LegalDocsView';
+
+const ArticleReaderModal = lazy(() =>
+  import('./articles/ArticleReaderModal').then((m) => ({ default: m.ArticleReaderModal }))
+);
+const LegalDocsModal = lazy(() =>
+  import('./legal/LegalDocsView').then((m) => ({ default: m.LegalDocsModal }))
+);
 
 export const LandingPage: React.FC = () => {
   const { openAuthModal, login, hydrateAuthSession, showToast, setActiveTab, isFullscreen, toggleFullscreen, articles, triggerSearchNavigation } = useApp();
@@ -281,26 +287,49 @@ export const LandingPage: React.FC = () => {
                 )}
               </div>
 
-              <button
-                onClick={() =>
-                  handleQuickDemoEnter(
-                    {
-                      name: 'Misafir Öğrenci',
-                      email: 'yazili@eduwiki.org',
-                      avatar: '📝',
-                      gradeLevel: 'ortaokul',
-                      classGrade: '5. Sınıf (Maarif Modeli)',
-                      schoolName: 'Cumhuriyet Ortaokulu',
-                      targetExam: '5. Sınıf 1. Dönem Yazılıları',
-                    },
-                    'meb-exams',
-                    '5. Sınıf Yazılı & Sözlü Merkezine hoş geldin!'
-                  )
-                }
+              <a
+                href="/dersler"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('unit-explorer');
+                }}
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
+              >
+                Dersler
+              </a>
+
+              <a
+                href="/ingilizce"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('english-portal');
+                }}
+                className="hover:text-[#e11d48] transition font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0"
+              >
+                İngilizce Portalı
+              </a>
+
+              <a
+                href="/yazililar"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('meb-exams');
+                }}
                 className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
               >
                 MEB Yazılı
-              </button>
+              </a>
+
+              <a
+                href="/bursluluk"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('bursluluk');
+                }}
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
+              >
+                Bursluluk
+              </a>
 
               <button
                 onClick={() => {
@@ -1448,13 +1477,47 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-semibold text-slate-600 dark:text-slate-400">
-              <button
-                onClick={() => setActiveTab('about-us')}
+              <a
+                href="/anasayfa"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('dashboard');
+                }}
+                className="hover:text-[#e11d48] transition"
+              >
+                Anasayfa
+              </a>
+              <a
+                href="/dersler"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('unit-explorer');
+                }}
+                className="hover:text-[#e11d48] transition"
+              >
+                Dersler
+              </a>
+              <a
+                href="/ingilizce"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('english-portal');
+                }}
+                className="hover:text-[#e11d48] font-bold text-amber-600 dark:text-amber-400 transition"
+              >
+                İngilizce Portalı
+              </a>
+              <a
+                href="/hakkimizda"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('about-us');
+                }}
                 className="hover:text-[#e11d48] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1"
               >
                 <Info className="h-3.5 w-3.5" />
                 <span>Hakkımızda</span>
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => openLegalDoc('privacy')}
@@ -1562,19 +1625,27 @@ export const LandingPage: React.FC = () => {
       )}
 
       {/* Article Reader Modal */}
-      <ArticleReaderModal
-        article={selectedArticle}
-        isOpen={!!selectedArticle}
-        onClose={() => setSelectedArticle(null)}
-        onOpenAuth={() => openAuthModal('role_select')}
-      />
+      {selectedArticle && (
+        <Suspense fallback={null}>
+          <ArticleReaderModal
+            article={selectedArticle}
+            isOpen={!!selectedArticle}
+            onClose={() => setSelectedArticle(null)}
+            onOpenAuth={() => openAuthModal('role_select')}
+          />
+        </Suspense>
+      )}
 
       {/* Legal Policy Modal (Privacy, Terms, KVKK, Cookies) */}
-      <LegalDocsModal
-        isOpen={legalModalOpen}
-        onClose={() => setLegalModalOpen(false)}
-        initialTab={legalModalTab}
-      />
+      {legalModalOpen && (
+        <Suspense fallback={null}>
+          <LegalDocsModal
+            isOpen={legalModalOpen}
+            onClose={() => setLegalModalOpen(false)}
+            initialTab={legalModalTab}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

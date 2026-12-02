@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { useApp } from '../context/AppContext';
 import { GradeLevel } from '../types';
 import {
@@ -19,7 +19,11 @@ import {
   Loader2
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
-import { LegalDocsModal, LegalDocTab } from './legal/LegalDocsView';
+import type { LegalDocTab } from './legal/LegalDocsView';
+
+const LegalDocsModal = lazy(() =>
+  import('./legal/LegalDocsView').then((m) => ({ default: m.LegalDocsModal }))
+);
 
 export const AuthModal: React.FC = () => {
   const { authModalOpen, setAuthModalOpen, authModalMode, setAuthModalMode, hydrateAuthSession, showToast } = useApp();
@@ -1042,11 +1046,15 @@ export const AuthModal: React.FC = () => {
         )}
       </div>
 
-      <LegalDocsModal
-        isOpen={legalModalOpen}
-        onClose={() => setLegalModalOpen(false)}
-        initialTab={legalModalTab}
-      />
+      {legalModalOpen && (
+        <Suspense fallback={null}>
+          <LegalDocsModal
+            isOpen={legalModalOpen}
+            onClose={() => setLegalModalOpen(false)}
+            initialTab={legalModalTab}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

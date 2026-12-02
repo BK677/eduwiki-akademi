@@ -2,13 +2,17 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { User, GradeLevel, AIModelType, StudyTask, DayOfWeek, AppSettings, Article, ExamResultRecord, MistakeNote } from '../types';
 import { ALL_BADGES } from '../data/mockData';
 import { CURATED_ARTICLES } from '../data/articlesData';
-import {
-  testConnection,
-  syncUserToFirestore,
-  syncExamResultToFirestore,
-  syncMistakeNoteToFirestore,
-  deleteMistakeNoteFromFirestore,
-} from '../services/firebase';
+import { getRouteByLocation, getRouteByTab } from '../config/routes';
+
+const loadFirebaseService = () => import('../services/firebase');
+const syncUserToFirestore = (u: User) =>
+  loadFirebaseService().then((m) => m.syncUserToFirestore(u));
+const syncExamResultToFirestore = (rec: ExamResultRecord) =>
+  loadFirebaseService().then((m) => m.syncExamResultToFirestore(rec));
+const syncMistakeNoteToFirestore = (note: MistakeNote, isUpdate: boolean) =>
+  loadFirebaseService().then((m) => m.syncMistakeNoteToFirestore(note, isUpdate));
+const deleteMistakeNoteFromFirestore = (id: string) =>
+  loadFirebaseService().then((m) => m.deleteMistakeNoteFromFirestore(id));
 
 interface ToastData {
   id: string;
@@ -279,34 +283,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return user?.gradeLevel || 'ortaokul';
   });
 
-  const isEnglishPortalLocation = () => {
-    try {
-      const host = window.location.hostname.toLowerCase();
-      const path = window.location.pathname.toLowerCase();
-      const params = new URLSearchParams(window.location.search);
-      return (
-        host.startsWith('ingilizce.') ||
-        path === '/ingilizce' ||
-        path.startsWith('/ingilizce/') ||
-        params.get('portal') === 'ingilizce'
-      );
-    } catch {
-      return false;
-    }
-  };
-
   const [selectedModel, setSelectedModel] = useState<AIModelType>('gemini-4-hydrogen');
   const [activeTab, setActiveTabState] = useState<string>(() => {
     try {
-      if (isEnglishPortalLocation()) {
-        return 'english-portal';
-      }
-      const path = window.location.pathname.toLowerCase();
-      if (path.includes('hakkimizda') || path.includes('hakkimizde')) {
-        return 'about-us';
-      }
-    } catch {}
-    return 'dashboard';
+      const route = getRouteByLocation(
+        window.location.pathname,
+        window.location.hostname,
+        window.location.search
+      );
+      return route.tab;
+    } catch {
+      return 'dashboard';
+    }
   });
 
   const [globalSearchIntent, setGlobalSearchIntent] = useState<GlobalSearchIntent | null>(null);
@@ -315,18 +303,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveTabState(tab);
     try {
       const host = window.location.hostname.toLowerCase();
-      if (tab === 'about-us') {
-        window.history.pushState(null, '', '/hakkimizda');
-      } else if (tab === 'english-portal') {
-        if (!host.startsWith('ingilizce.')) {
-          window.history.pushState(null, '', '/ingilizce');
-        }
-      } else if (
-        window.location.pathname.includes('hakkimizda') ||
-        window.location.pathname.includes('hakkimizde') ||
-        window.location.pathname.toLowerCase().startsWith('/ingilizce')
-      ) {
-        window.history.pushState(null, '', '/');
+      if (tab === 'english-portal' && host.startsWith('ingilizce.')) {
+        return;
+      }
+      const targetRoute = getRouteByTab(tab);
+      const targetPath = targetRoute.path;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ tab }, '', targetPath);
       }
     } catch {}
   };
@@ -340,20 +323,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handlePopState = () => {
       try {
-        if (isEnglishPortalLocation()) {
-          setActiveTabState('english-portal');
-          return;
-        }
-        const path = window.location.pathname.toLowerCase();
-        if (path.includes('hakkimizda') || path.includes('hakkimizde')) {
-          setActiveTabState('about-us');
-        } else if (activeTab === 'about-us' || activeTab === 'english-portal') {
-          setActiveTabState('dashboard');
-        }
+        const route = getRouteByLocation(
+          window.location.pathname,
+          window.location.hostname,
+          window.location.search
+        );
+        setActiveTabState(route.tab);
       } catch {}
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Dynamically update document <title>, OpenGraph, Twitter, canonical, and JSON-LD per route
+  useEffect(() => {
+    try {
+      const meta = getRouteByTab(activeTab);
+      const origin = window.location.origin;
+      const canonicalPath =
+        activeTab === 'dashboard' && window.location.pathname === '/' ? '/' : meta.path;
+      const canonicalUrl = `${origin}${canonicalPath}`;
+
+      document.title = meta.title;
+
+      const setMetaTag = (attr: 'name' | 'property', key: string, content: string) => {
+        let el = document.querySelector(`meta[${attr}="${key}"]`);
+        if (!el) {
+          el = document.createElement('meta');
+          el.setAttribute(attr, key);
+          document.head.appendChild(el);
+        }
+        el.setAttribute('content', content);
+      };
+
+      setMetaTag('name', 'description', meta.description);
+      setMetaTag('name', 'robots', meta.indexable ? 'index, follow' : 'noindex, nofollow');
+      setMetaTag('property', 'og:site_name', meta.siteName);
+      setMetaTag('property', 'og:title', meta.title);
+      setMetaTag('property', 'og:description', meta.description);
+      setMetaTag('property', 'og:url', canonicalUrl);
+      setMetaTag('name', 'twitter:title', meta.title);
+      setMetaTag('name', 'twitter:description', meta.description);
+
+      let canonicalEl = document.querySelector('link[rel="canonical"]');
+      if (!canonicalEl) {
+        canonicalEl = document.createElement('link');
+        canonicalEl.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonicalEl);
+      }
+      canonicalEl.setAttribute('href', canonicalUrl);
+
+      const ldEl = document.getElementById('eduwiki-jsonld');
+      if (ldEl) {
+        ldEl.textContent = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'EducationalApplication',
+          name: meta.siteName,
+          headline: meta.title,
+          url: canonicalUrl,
+          applicationCategory: 'EducationalApplication',
+          operatingSystem: 'All',
+          inLanguage: activeTab === 'english-portal' ? ['tr', 'en', 'de'] : 'tr',
+          description: meta.description,
+          offers: {
+            '@type': 'Offer',
+            price: '0',
+            priceCurrency: 'TRY',
+          },
+        });
+      }
+    } catch {}
   }, [activeTab]);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'role_select'>('role_select');
@@ -520,13 +559,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const skipNextSyncRef = useRef<boolean>(false);
 
   useEffect(() => {
-    testConnection().catch(() => {});
-
     const token = localStorage.getItem(AUTH_TOKEN_KEY);
     if (!token) {
       setIsAuthLoading(false);
       return;
     }
+
+    loadFirebaseService().then((m) => m.testConnection()).catch(() => {});
 
     let cancelled = false;
     fetch('/api/auth/me', {
@@ -787,7 +826,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUser(null);
     setExamResults([]);
     setMistakeNotes([]);
-    setActiveTab('dashboard');
+    setActiveTabState('dashboard');
+    try {
+      window.history.pushState(null, '', '/');
+    } catch {}
     showToast('Başarıyla çıkış yapıldı. Tüm verileriniz güvende.', 'info');
   };
 

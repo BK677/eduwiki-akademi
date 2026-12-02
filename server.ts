@@ -28,6 +28,7 @@ import {
   resetUserFileEdits,
   deleteFileRecord,
 } from './server-db';
+import { APP_ROUTES, getRouteByLocation } from './src/config/routes';
 
 dotenv.config();
 
@@ -37,7 +38,41 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 app.use(express.json({ limit: '25mb' }));
+
+function sendCompressedText(
+  req: express.Request,
+  res: express.Response,
+  contentType: string,
+  body: string,
+  cacheControl?: string
+) {
+  if (cacheControl) {
+    res.setHeader('Cache-Control', cacheControl);
+  }
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Vary', 'Accept-Encoding');
+
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (Buffer.byteLength(body, 'utf-8') >= 1024 && /\bgzip\b/i.test(acceptEncoding)) {
+    zlib.gzip(body, (err, compressed) => {
+      if (err) {
+        return res.status(200).send(body);
+      }
+      res.setHeader('Content-Encoding', 'gzip');
+      return res.status(200).send(compressed);
+    });
+    return;
+  }
+  return res.status(200).send(body);
+}
 
 // Helper to get or initialize GoogleGenAI client
 function getAIClient(customKey?: string) {
@@ -2485,6 +2520,137 @@ app.get(/^\/(google[a-z0-9]+\.html)$/i, (req, res, next) => {
   return next();
 });
 
+function resolveRequestOrigin(req: express.Request): string {
+  const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (envUrl && /^https?:\/\//i.test(envUrl) && !envUrl.includes('MY_APP_URL')) {
+    return envUrl;
+  }
+  const protoHeader = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000')
+    .split(',')[0]
+    .trim();
+  return `${protoHeader}://${hostHeader}`;
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderHtmlWithSeo(rawHtml: string, req: express.Request): string {
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  const meta = getRouteByLocation(req.path || '/', hostHeader, req.originalUrl.split('?')[1] || '');
+  const origin = resolveRequestOrigin(req);
+  const canonicalPath = req.path === '/' && meta.tab === 'dashboard' ? '/' : meta.path;
+  const canonicalUrl = `${origin}${canonicalPath}`;
+  const ogImageUrl = `${origin}/logo.jpg`;
+
+  const safeTitle = escapeHtmlAttr(meta.title);
+  const safeDesc = escapeHtmlAttr(meta.description);
+  const safeSiteName = escapeHtmlAttr(meta.siteName);
+  const safeCanonical = escapeHtmlAttr(canonicalUrl);
+  const safeRobots = meta.indexable ? 'index, follow' : 'noindex, nofollow';
+
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'EducationalApplication',
+    name: meta.siteName,
+    headline: meta.title,
+    url: canonicalUrl,
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'All',
+    inLanguage: meta.tab === 'english-portal' ? ['tr', 'en', 'de'] : 'tr',
+    description: meta.description,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'TRY',
+    },
+  });
+
+  let html = rawHtml;
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  html = html.replace(
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="robots" content="${safeRobots}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:site_name"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:site_name" content="${safeSiteName}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:title" content="${safeTitle}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:url" content="${safeCanonical}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:title" content="${safeTitle}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+    `<link rel="canonical" href="${safeCanonical}" />`
+  );
+  html = html.replace(
+    /<script\s+id="eduwiki-jsonld"\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
+    `<script id="eduwiki-jsonld" type="application/ld+json">${jsonLd}</script>`
+  );
+
+  return html;
+}
+
+// Dynamic robots.txt & sitemap.xml for Google Search Console indexing
+app.get('/robots.txt', (req, res) => {
+  const origin = resolveRequestOrigin(req);
+  const body = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /ws/\n\nSitemap: ${origin}/sitemap.xml\n`;
+  return sendCompressedText(req, res, 'text/plain; charset=utf-8', body, 'public, max-age=3600');
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const origin = resolveRequestOrigin(req);
+  const today = new Date().toISOString().split('T')[0];
+  const indexablePaths = Array.from(
+    new Set(['/', ...APP_ROUTES.filter((r) => r.indexable).map((r) => r.path)])
+  );
+
+  const urlNodes = indexablePaths
+    .map((routePath) => {
+      const priority =
+        routePath === '/' || routePath === '/anasayfa' || routePath === '/ingilizce' || routePath === '/dersler'
+          ? '1.0'
+          : '0.8';
+      return `  <url>\n    <loc>${origin}${routePath}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+    })
+    .join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
+  return sendCompressedText(req, res, 'application/xml; charset=utf-8', xml, 'public, max-age=3600');
+});
+
 // ============================================================================
 // CANLI BİLGİ YARIŞMASI ARENASI (WebSocket Server - /ws/arena)
 // ============================================================================
@@ -2832,11 +2998,66 @@ async function startServer() {
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
+
+    // Inject route-specific SEO tags for HTML document requests before Vite fallback
+    app.use(async (req, res, next) => {
+      const reqPath = req.path || '/';
+      const isPageRequest =
+        req.method === 'GET' &&
+        !path.extname(reqPath) &&
+        !reqPath.startsWith('/api/') &&
+        !reqPath.startsWith('/ws/') &&
+        !reqPath.startsWith('/src/') &&
+        !reqPath.startsWith('/@') &&
+        !reqPath.startsWith('/node_modules/') &&
+        Boolean(req.accepts('html'));
+
+      if (!isPageRequest) {
+        return next();
+      }
+
+      try {
+        const rawTemplate = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const seoHtml = renderHtmlWithSeo(transformed, req);
+        return res.status(200).set('Content-Type', 'text/html; charset=utf-8').send(seoHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        return next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    const distDir = path.resolve(__dirname, 'dist');
+    const distIndexPath = path.resolve(distDir, 'index.html');
+    const cachedDistIndexHtml = fs.existsSync(distIndexPath)
+      ? fs.readFileSync(distIndexPath, 'utf-8')
+      : '';
+
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '7d',
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('.html') || filePath.endsWith('sw.js') || filePath.endsWith('manifest.webmanifest')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (
+            filePath.includes(`${path.sep}assets${path.sep}`) &&
+            !filePath.includes(`${path.sep}aistudio${path.sep}`)
+          ) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+
     app.get('*', (req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist/index.html'));
+      if (cachedDistIndexHtml) {
+        const seoHtml = renderHtmlWithSeo(cachedDistIndexHtml, req);
+        return sendCompressedText(req, res, 'text/html; charset=utf-8', seoHtml, 'no-cache');
+      }
+      return res.sendFile(distIndexPath);
     });
   }
 

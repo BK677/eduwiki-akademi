@@ -48,15 +48,16 @@ googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
 
+import {
+  getCachedAccessToken,
+  setCachedAccessToken,
+  clearCachedAccessToken,
+} from './googleTokenCache';
+
 // In-memory token cache (DO NOT store access tokens in localStorage or sessionStorage)
-let cachedAccessToken: string | null = null;
 let isSigningIn = false;
 
-export const getCachedAccessToken = (): string | null => cachedAccessToken;
-
-export const clearCachedAccessToken = (): void => {
-  cachedAccessToken = null;
-};
+export { getCachedAccessToken, clearCachedAccessToken };
 
 /**
  * Perform Google Sign-In via Firebase Auth Popup and cache OAuth access token in memory
@@ -75,10 +76,10 @@ export async function signInWithGoogleReal(): Promise<{
     if (!credential?.accessToken) {
       throw new Error('Google erişim anahtarı (access token) alınamadı.');
     }
-    cachedAccessToken = credential.accessToken;
+    setCachedAccessToken(credential.accessToken);
     return {
       firebaseUser: result.user,
-      accessToken: cachedAccessToken,
+      accessToken: getCachedAccessToken(),
     };
   } finally {
     isSigningIn = false;
@@ -89,7 +90,7 @@ export async function signInWithGoogleReal(): Promise<{
  * Perform Google Sign-Out and clear in-memory token
  */
 export async function signOutReal(): Promise<void> {
-  cachedAccessToken = null;
+  clearCachedAccessToken();
   if (auth) {
     await firebaseSignOut(auth);
   }
@@ -108,12 +109,12 @@ export function initGoogleAuth(
 
   return onAuthStateChanged(auth, async (user: FirebaseUser | null) => {
     if (!user) {
-      cachedAccessToken = null;
-    } else if (!cachedAccessToken && !isSigningIn) {
-      cachedAccessToken = null;
+      clearCachedAccessToken();
+    } else if (!getCachedAccessToken() && !isSigningIn) {
+      clearCachedAccessToken();
     }
     if (onUserChanged) {
-      onUserChanged(user, cachedAccessToken);
+      onUserChanged(user, getCachedAccessToken());
     }
   });
 }

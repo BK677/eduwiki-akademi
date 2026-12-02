@@ -56,9 +56,16 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/api\//],
-          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff2}'],
+          globIgnores: [
+            '**/node_modules/**/*',
+            '**/assets/aistudio/**',
+            'logo-preview.html',
+            'sw.js',
+            'workbox-*.js',
+          ],
+          navigateFallbackDenylist: [/^\/api\//, /^\/ws\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/google[a-z0-9]+\.html$/i],
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -99,6 +106,20 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('three')) return 'vendor-three';
+            if (id.includes('firebase')) return 'vendor-firebase';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (id.includes('katex')) return 'vendor-katex';
+            if (id.includes('react-dom') || id.includes('react/')) return 'vendor-react';
+          },
+        },
       },
     },
     server: {

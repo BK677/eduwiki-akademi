@@ -5,7 +5,7 @@ import { SchoolProfileModal } from './profile/SchoolProfileModal';
 import { BrandLogo } from './BrandLogo';
 import { GlobalSearchBar } from './GlobalSearchBar';
 import { PWAInstallButton } from './pwa/PWAInstallButton';
-import { getCachedAccessToken } from '../services/googleAuthService';
+import { getCachedAccessToken } from '../services/googleTokenCache';
 import {
   Sun,
   Moon,

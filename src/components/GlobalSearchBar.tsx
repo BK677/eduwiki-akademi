@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp, GlobalSearchIntent } from '../context/AppContext';
-import { MAARIF_5_SUBJECTS } from '../data/maarif5Data';
-import { MEB_OFFICIAL_EXAM_PACKS } from '../data/mebExamsData';
+import type { Maarif5Subject } from '../data/maarif5Data';
+import type { MebExamPack } from '../data/mebExamsData';
 import { StoredFileRecord } from '../types';
 import {
   Search,
@@ -83,9 +83,34 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
   const [highlightedIdx, setHighlightedIdx] = useState(0);
   const [cachedFiles, setCachedFiles] = useState<StoredFileRecord[]>([]);
   const [filesFetched, setFilesFetched] = useState(false);
+  const [maarifSubjects, setMaarifSubjects] = useState<Maarif5Subject[]>([]);
+  const [mebExamPacks, setMebExamPacks] = useState<MebExamPack[]>([]);
+  const searchDatasetsLoadedRef = useRef(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // Lazy-load 241KB curriculum & exam search index only when user opens or types in search
+  useEffect(() => {
+    if ((!isOpen && !query.trim()) || searchDatasetsLoadedRef.current) return;
+    searchDatasetsLoadedRef.current = true;
+    let cancelled = false;
+    Promise.all([
+      import('../data/maarif5Data'),
+      import('../data/mebExamsData'),
+    ])
+      .then(([maarifMod, mebMod]) => {
+        if (cancelled) return;
+        setMaarifSubjects(maarifMod.MAARIF_5_SUBJECTS || []);
+        setMebExamPacks(mebMod.MEB_OFFICIAL_EXAM_PACKS || []);
+      })
+      .catch(() => {
+        searchDatasetsLoadedRef.current = false;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, query]);
 
   // Lazy-fetch user + public files once when authenticated user opens search
   useEffect(() => {
@@ -186,7 +211,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     }
 
     // 2. 5. Sınıf Maarif Units & Topics
-    for (const subj of MAARIF_5_SUBJECTS) {
+    for (const subj of maarifSubjects) {
       for (const unit of subj.units) {
         const topicText = unit.topics
           .map((t) => `${t.title} ${t.subtopics.join(' ')}`)
@@ -212,7 +237,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     }
 
     // 3. MEB Exam Packs
-    for (const pack of MEB_OFFICIAL_EXAM_PACKS) {
+    for (const pack of mebExamPacks) {
       const haystack = normalizeTR(
         `${pack.subject} ${pack.examTerm} ${pack.mebScenario} ${pack.gradeLevel}`
       );
@@ -268,7 +293,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
     }
 
     return items.slice(0, 12);
-  }, [query, articles, cachedFiles]);
+  }, [query, articles, cachedFiles, maarifSubjects, mebExamPacks]);
 
   useEffect(() => {
     setHighlightedIdx(0);
