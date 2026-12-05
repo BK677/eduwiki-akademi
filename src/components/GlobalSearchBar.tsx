@@ -37,6 +37,7 @@ const APP_MODULES: { id: string; title: string; subtitle: string; keywords: stri
   { id: 'meb-exams', title: '1. & 2. Dönem MEB Yazılılar', subtitle: '28 paket açık uçlu yazılı & sözlü provası', keywords: 'yazılı sınav sözlü açık uçlu meb senaryo 100 tam' },
   { id: 'mistakes', title: 'Akıllı Hata Defterim', subtitle: 'Yanlış sorular & aralıklı tekrar sistemi', keywords: 'hata defteri yanlış soru tekrar' },
   { id: 'simulations', title: 'Fen & Matematik Laboratuvarı', subtitle: 'Kesir, Açı Ölçer ve Dinamometre deneyleri', keywords: 'laboratuvar deney simülasyon kesir ondalık açı iletki dinamometre kuvvet' },
+  { id: 'dictionary', title: 'Türkçe Sözlük, Atasözleri ve Deyimler (TDK)', subtitle: 'TDK kelime anlamları, köken bilgisi, deyimler ve atasözleri', keywords: 'tdk sözlük kelime anlam atasözü deyim türkçe' },
   { id: 'files', title: 'Dosya Arşivi + AI', subtitle: 'Özel ve herkese açık dosyalar, özetleme & düzenleme', keywords: 'dosya pdf word görsel ses paylaşım arşiv' },
   { id: 'google-classroom', title: 'Google Classroom', subtitle: 'Sınıflar, ödevler ve öğretmen duyuruları', keywords: 'google classroom ödev duyuru sınıf' },
   { id: 'classrooms', title: 'Sınıflar, Ödev & 5 Soruluk Düello', subtitle: 'Sınıf kodu ile katılım, ödev paylaşımı ve haftalık lig', keywords: 'sınıf kodu ödev lig düello yarışma sıralama' },
@@ -168,6 +169,13 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({
           title: '1. & 2. Dönem MEB Yazılıları',
           subtitle: 'Tüm 5. sınıf dersleri için açık uçlu yazılı & sözlü provası',
           tab: 'meb-exams',
+        },
+        {
+          id: 'quick_dictionary',
+          group: 'Bölüm',
+          title: 'Türkçe Sözlük & Atasözleri (TDK)',
+          subtitle: 'Girişsiz TDK kelime, deyim ve atasözü arama portalı',
+          tab: 'dictionary',
         },
         {
           id: 'quick_files',

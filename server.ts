@@ -23,12 +23,20 @@ import {
   listUserFiles,
   getFileById,
   getFileForViewer,
+  getFileBySlugs,
+  getFileRawMetaBySlugs,
+  listPublicFiles,
   updateFileVisibility,
   updateUserFileEdits,
   resetUserFileEdits,
   deleteFileRecord,
 } from './server-db';
-import { APP_ROUTES, getRouteByLocation } from './src/config/routes';
+import {
+  APP_ROUTES,
+  getRouteByLocation,
+  parseFileSlugPath,
+  parseDictionaryPath,
+} from './src/config/routes';
 
 dotenv.config();
 
@@ -707,6 +715,467 @@ app.delete('/api/files/:id', requireAuth, (req: AuthedRequest, res) => {
   } catch (err) {
     console.error('Delete file error:', err);
     return res.status(500).json({ error: 'Dosya silinemedi.' });
+  }
+});
+
+function sanitizeFileForViewer<T extends { ownerEmail: string; isOwner?: boolean }>(file: T): T {
+  if (file.isOwner) return file;
+  return { ...file, ownerEmail: '' };
+}
+
+function getOptionalAuthUserId(req: express.Request): string | undefined {
+  const authHeader = req.headers.authorization;
+  const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+  const token = headerToken || queryToken;
+  if (!token) return undefined;
+  const payload = getUserByToken(token);
+  return payload?.user.id;
+}
+
+// Public Shared Files Directory (No login required — returns only public files, strips private emails)
+app.get('/api/files/public', (req, res) => {
+  try {
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 40;
+    const files = listPublicFiles(limit).map((f) => sanitizeFileForViewer(f));
+    return res.json({ files });
+  } catch (err) {
+    console.error('Public files list error:', err);
+    return res.status(500).json({ error: 'Herkese açık dosya listesi alınamadı.' });
+  }
+});
+
+// Get File Metadata + Readable Preview Text by Custom Slug URL (/dosyalar/:subjectSlug/:fileSlug)
+app.get('/api/files/by-slug/:subjectSlug/:fileSlug', (req, res) => {
+  try {
+    const viewerId = getOptionalAuthUserId(req);
+    const { subjectSlug, fileSlug } = req.params;
+    const fileRecord = getFileBySlugs(subjectSlug, fileSlug, viewerId);
+
+    if (!fileRecord) {
+      const metaCheck = getFileRawMetaBySlugs(subjectSlug, fileSlug);
+      if (metaCheck && metaCheck.visibility === 'private') {
+        return res.status(403).json({
+          error: 'Bu dosya özel (gizli) olarak işaretlenmiş. Görüntülemek için dosya sahibi olarak giriş yapmalısınız.',
+          requiresAuth: true,
+        });
+      }
+      return res.status(404).json({ error: 'Bu bağlantıya ait dosya bulunamadı.' });
+    }
+
+    let previewText: string | null = null;
+    if (fileRecord.category === 'word' || typeof fileRecord.editedContent === 'string') {
+      try {
+        const extracted = extractReadableTextFromRecord(fileRecord);
+        if (extracted.text) previewText = extracted.text;
+      } catch {}
+    }
+
+    return res.json({
+      file: sanitizeFileForViewer(fileRecord),
+      previewText,
+    });
+  } catch (err) {
+    console.error('Get file by slug error:', err);
+    return res.status(500).json({ error: 'Dosya bilgisi alınamadı.' });
+  }
+});
+
+// Stream File Content by Custom Slug URL (Inline Preview or Download)
+app.get('/api/files/by-slug/:subjectSlug/:fileSlug/content', (req, res) => {
+  try {
+    const viewerId = getOptionalAuthUserId(req);
+    const { subjectSlug, fileSlug } = req.params;
+    const fileRecord = getFileBySlugs(subjectSlug, fileSlug, viewerId);
+
+    if (!fileRecord) {
+      const metaCheck = getFileRawMetaBySlugs(subjectSlug, fileSlug);
+      if (metaCheck && metaCheck.visibility === 'private') {
+        return res.status(403).json({ error: 'Bu dosyaya erişim yetkiniz yok.' });
+      }
+      return res.status(404).json({ error: 'Dosya bulunamadı.' });
+    }
+
+    const uploadsRoot = path.resolve(UPLOADS_DIR);
+    const filePath = path.resolve(uploadsRoot, fileRecord.storedName);
+    if (!filePath.startsWith(uploadsRoot + path.sep) || !fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'Dosya sunucu diskinde bulunamadı.' });
+    }
+
+    const isDownload = req.query.download === '1';
+    const encodedName = encodeURIComponent(fileRecord.fileName);
+
+    if (
+      isDownload &&
+      fileRecord.category === 'word' &&
+      fileRecord.isEdited &&
+      typeof fileRecord.editedContent === 'string' &&
+      fileRecord.fileName.toLowerCase().endsWith('.docx')
+    ) {
+      const editedDocx = buildMinimalDocxBuffer(fileRecord.editedContent);
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodedName}`);
+      return res.send(editedDocx);
+    }
+
+    res.setHeader('Content-Type', fileRecord.mimeType || 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `${isDownload ? 'attachment' : 'inline'}; filename*=UTF-8''${encodedName}`
+    );
+    return res.sendFile(filePath);
+  } catch (err) {
+    console.error('Serve file by slug error:', err);
+    return res.status(500).json({ error: 'Dosya içeriği sunulamadı.' });
+  }
+});
+
+// ============================================================================
+// TDK GÜNCEL TÜRKÇE SÖZLÜK, ATASÖZLERİ VE DEYİMLER PROKSİSİ (/api/tdk/*)
+// ============================================================================
+const TDK_ORIGIN = 'https://sozluk.gov.tr';
+
+interface TdkHeadwordEntry {
+  madde: string;
+  norm: string;
+  cleanNorm: string;
+}
+
+let tdkAutocompleteCache: {
+  items: TdkHeadwordEntry[];
+  fetchedAt: number;
+} | null = null;
+let tdkAutocompleteInFlight: Promise<TdkHeadwordEntry[]> | null = null;
+
+function normalizeTdkSearch(value: string): string {
+  return (value || '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cleanTdkVariantText(value: string): string {
+  return normalizeTdkSearch(value)
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\.\.\./g, ' ')
+    .replace(/[.,;:!?"'“”‘’]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchTdkJson(pathnameAndQuery: string): Promise<any | null> {
+  const targetUrl = new URL(pathnameAndQuery, TDK_ORIGIN);
+  if (targetUrl.origin !== TDK_ORIGIN) {
+    return null;
+  }
+  const resp = await fetch(targetUrl.toString(), {
+    headers: {
+      'User-Agent': 'EduWiki-Akademi/1.0',
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!resp.ok) return null;
+  const text = await resp.text();
+  if (!text || text.trim().startsWith('<')) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function getTdkAutocompleteIndex(): Promise<TdkHeadwordEntry[]> {
+  const now = Date.now();
+  if (tdkAutocompleteCache && now - tdkAutocompleteCache.fetchedAt < 6 * 60 * 60 * 1000) {
+    return tdkAutocompleteCache.items;
+  }
+  if (tdkAutocompleteInFlight) {
+    return tdkAutocompleteInFlight;
+  }
+
+  tdkAutocompleteInFlight = (async () => {
+    try {
+      const raw = await fetchTdkJson('/data/autocomplete.json');
+      if (!Array.isArray(raw)) {
+        return tdkAutocompleteCache?.items || [];
+      }
+      const items: TdkHeadwordEntry[] = [];
+      for (const row of raw) {
+        const madde = typeof row?.madde === 'string' ? row.madde.trim() : '';
+        if (!madde) continue;
+        items.push({
+          madde,
+          norm: normalizeTdkSearch(madde),
+          cleanNorm: cleanTdkVariantText(madde),
+        });
+      }
+      tdkAutocompleteCache = { items, fetchedAt: Date.now() };
+      return items;
+    } catch {
+      return tdkAutocompleteCache?.items || [];
+    } finally {
+      tdkAutocompleteInFlight = null;
+    }
+  })();
+
+  return tdkAutocompleteInFlight;
+}
+
+function isEntryIdiomOrProverb(entry: any): boolean {
+  const madde = String(entry?.madde || '').trim();
+  const meanings = Array.isArray(entry?.anlamlarListe) ? entry.anlamlarListe : [];
+  for (const m of meanings) {
+    const props = Array.isArray(m?.ozelliklerListe) ? m.ozelliklerListe : [];
+    for (const p of props) {
+      const name = normalizeTdkSearch(p?.tam_adi || '');
+      if (name.includes('atasöz') || name.includes('deyim')) return true;
+    }
+    const anlam = normalizeTdkSearch(m?.anlam || '');
+    if (
+      anlam.includes('anlamında kullanılan bir söz') ||
+      anlam.includes('anlamında bir söz') ||
+      anlam.includes('atasözü')
+    ) {
+      return true;
+    }
+  }
+  return madde.includes(' ') && Number(entry?.cesit || 0) >= 1 && !entry?.lisan;
+}
+
+app.get('/api/tdk/suggest', async (req, res) => {
+  const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+  if (!rawQuery) {
+    return res.json({ suggestions: [] });
+  }
+
+  try {
+    const index = await getTdkAutocompleteIndex();
+    const qNorm = normalizeTdkSearch(rawQuery);
+    const qClean = cleanTdkVariantText(rawQuery);
+
+    const prefixMatches: string[] = [];
+    const containsMatches: string[] = [];
+
+    for (const item of index) {
+      if (item.norm.startsWith(qNorm) || (qClean && item.cleanNorm.startsWith(qClean))) {
+        prefixMatches.push(item.madde);
+        if (prefixMatches.length >= 12) break;
+      } else if (
+        qClean.length >= 3 &&
+        (item.norm.includes(qNorm) || item.cleanNorm.includes(qClean))
+      ) {
+        if (containsMatches.length < 10) {
+          containsMatches.push(item.madde);
+        }
+      }
+    }
+
+    const suggestions = Array.from(new Set([...prefixMatches, ...containsMatches])).slice(0, 15);
+    return res.json({ suggestions });
+  } catch (err) {
+    console.warn('TDK suggest notice:', err);
+    return res.json({ suggestions: [] });
+  }
+});
+
+app.get('/api/tdk/search', async (req, res) => {
+  const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+  const mode = req.query.mode === 'word' || req.query.mode === 'idiom' ? req.query.mode : 'all';
+
+  if (!rawQuery) {
+    return res.status(400).json({ error: 'Lütfen aramak istediğiniz kelime, deyim veya atasözünü yazın.' });
+  }
+
+  try {
+    const qNorm = normalizeTdkSearch(rawQuery);
+    const qClean = cleanTdkVariantText(rawQuery);
+
+    let resolvedQuery = rawQuery;
+    let gtsData = await fetchTdkJson(`/gts?ara=${encodeURIComponent(rawQuery)}`);
+
+    // If direct TDK lookup did not find an exact match (e.g. idiom with "(veya ...)" or "..." placeholder),
+    // search TDK autocomplete index and root words' official atasozu lists
+    const isDirectHit = Array.isArray(gtsData) && gtsData.length > 0 && !gtsData[0]?.error;
+
+    let suggestions: string[] = [];
+    const discoveredIdioms: { madde_id: string; madde: string; on_taki?: string | null }[] = [];
+
+    if (!isDirectHit) {
+      const index = await getTdkAutocompleteIndex();
+      const qTokens = qClean.split(' ').filter((w) => w.length >= 2);
+
+      const exactCleanCandidates: string[] = [];
+      const tokenCandidates: string[] = [];
+
+      for (const item of index) {
+        if (item.cleanNorm === qClean || item.norm === qNorm) {
+          exactCleanCandidates.push(item.madde);
+        } else if (
+          qTokens.length >= 1 &&
+          qTokens.every((tk) => item.cleanNorm.includes(tk))
+        ) {
+          if (tokenCandidates.length < 16) tokenCandidates.push(item.madde);
+        }
+      }
+
+      suggestions = Array.from(new Set([...exactCleanCandidates, ...tokenCandidates])).slice(0, 14);
+
+      if (exactCleanCandidates.length > 0) {
+        resolvedQuery = exactCleanCandidates[0];
+        gtsData = await fetchTdkJson(`/gts?ara=${encodeURIComponent(resolvedQuery)}`);
+      } else if (tokenCandidates.length > 0 && qTokens.length >= 2) {
+        resolvedQuery = tokenCandidates[0];
+        gtsData = await fetchTdkJson(`/gts?ara=${encodeURIComponent(resolvedQuery)}`);
+      }
+
+      // If still not found (especially idioms/proverbs), inspect root words' official TDK atasozu lists
+      if ((!Array.isArray(gtsData) || gtsData.length === 0) && qTokens.length >= 2) {
+        const buildTurkishRootCandidates = (word: string): string[] => {
+          const w = normalizeTdkSearch(word);
+          const out = new Set<string>([w]);
+          const strippedOnce = w.replace(
+            /(lar[ıi]?|ler[i]?|den|dan|ten|tan|de|da|te|ta|mek|mak|m[ae]|y[ae]|y[ıiuü]|n[ıiuü]n|n[ıiuü]|[ıiuü]m|[ıiuü]n|[ıiuü]z|[ıiuü]|e|a)$/i,
+            ''
+          );
+          if (strippedOnce.length >= 2) out.add(strippedOnce);
+          const strippedTwice = strippedOnce.replace(
+            /(lar|ler|den|dan|ten|tan|de|da|te|ta|l[ıiuü]k|lik|[ıiuü]m|[ıiuü]n|[ıiuü]|e|a)$/i,
+            ''
+          );
+          if (strippedTwice.length >= 2) out.add(strippedTwice);
+          if (strippedTwice.endsWith('ğ')) out.add(strippedTwice.slice(0, -1) + 'k');
+          if (strippedOnce.endsWith('ğ')) out.add(strippedOnce.slice(0, -1) + 'k');
+          if (w.length >= 4 && /[ae]$/.test(w)) {
+            out.add(w + (/[eiöü][^aıou]*$/.test(w) ? 'mek' : 'mak'));
+          }
+          if (strippedOnce.length >= 3) {
+            out.add(strippedOnce + (/[eiöü][^aıou]*$/.test(strippedOnce) ? 'mek' : 'mak'));
+          }
+          return Array.from(out);
+        };
+
+        const rootCandidates = Array.from(
+          new Set(qTokens.flatMap((t) => buildTurkishRootCandidates(t)))
+        ).slice(0, 8);
+
+        const rootResponses = await Promise.all(
+          rootCandidates.map((rw) => fetchTdkJson(`/gts?ara=${encodeURIComponent(rw)}`).catch(() => null))
+        );
+
+        for (const rootData of rootResponses) {
+          if (!Array.isArray(rootData)) continue;
+          for (const rootEntry of rootData) {
+            const atasozleri = Array.isArray(rootEntry?.atasozu) ? rootEntry.atasozu : [];
+            for (const item of atasozleri) {
+              const madde = String(item?.madde || '').trim();
+              if (!madde) continue;
+              const mClean = cleanTdkVariantText(madde);
+              const matchScore = qTokens.filter((tk) => {
+                const stems = buildTurkishRootCandidates(tk);
+                return stems.some((st) => st.length >= 3 && mClean.includes(st));
+              }).length;
+              if (matchScore >= Math.min(2, qTokens.length)) {
+                discoveredIdioms.push({
+                  madde_id: String(item.madde_id || ''),
+                  madde,
+                  on_taki: item.on_taki || null,
+                });
+              }
+            }
+          }
+        }
+
+        // Deduplicate & prefer closest length match
+        if (discoveredIdioms.length > 0) {
+          discoveredIdioms.sort(
+            (a, b) =>
+              Math.abs(cleanTdkVariantText(a.madde).length - qClean.length) -
+              Math.abs(cleanTdkVariantText(b.madde).length - qClean.length)
+          );
+          resolvedQuery = discoveredIdioms[0].madde;
+          gtsData = await fetchTdkJson(`/gts?ara=${encodeURIComponent(resolvedQuery)}`);
+        }
+      }
+    }
+
+    const rawEntries = Array.isArray(gtsData) ? gtsData.filter((item) => item && item.madde) : [];
+
+    // Collect all official TDK related idioms & proverbs across returned entries
+    const idiomMap = new Map<string, { madde_id: string; madde: string; on_taki?: string | null }>();
+    for (const d of discoveredIdioms) {
+      if (!idiomMap.has(d.madde)) idiomMap.set(d.madde, d);
+    }
+    for (const entry of rawEntries) {
+      const list = Array.isArray(entry?.atasozu) ? entry.atasozu : [];
+      for (const item of list) {
+        const madde = String(item?.madde || '').trim();
+        if (madde && !idiomMap.has(madde)) {
+          idiomMap.set(madde, {
+            madde_id: String(item?.madde_id || ''),
+            madde,
+            on_taki: item?.on_taki || null,
+          });
+        }
+      }
+    }
+
+    const idiomsAndProverbs = Array.from(idiomMap.values());
+
+    // Enrich top idioms/proverbs with their official TDK definitions when user is looking up idioms/proverbs
+    const shouldEnrichIdioms =
+      idiomsAndProverbs.length > 0 &&
+      (mode === 'idiom' || rawEntries.every((e) => !isEntryIdiomOrProverb(e)));
+    let enrichedIdioms: any[] = [];
+
+    if (shouldEnrichIdioms) {
+      const topToFetch = idiomsAndProverbs.slice(0, mode === 'idiom' ? 6 : 4);
+      const fetched = await Promise.all(
+        topToFetch.map(async (item) => {
+          try {
+            const resData = await fetchTdkJson(`/gts?ara=${encodeURIComponent(item.madde)}`);
+            if (Array.isArray(resData) && resData[0]?.madde) {
+              return { ...resData[0], isIdiomOrProverb: true };
+            }
+          } catch {}
+          return null;
+        })
+      );
+      enrichedIdioms = fetched.filter(Boolean);
+    }
+
+    const entries = rawEntries.map((entry) => ({
+      ...entry,
+      isIdiomOrProverb: isEntryIdiomOrProverb(entry),
+    }));
+
+    // Also include autocomplete suggestions if zero hits or few hits
+    if (suggestions.length === 0 && entries.length === 0) {
+      const index = await getTdkAutocompleteIndex();
+      suggestions = index
+        .filter((item) => item.norm.startsWith(qNorm.slice(0, 3)) || (qClean.length >= 3 && item.cleanNorm.includes(qClean)))
+        .slice(0, 12)
+        .map((item) => item.madde);
+    }
+
+    return res.json({
+      query: rawQuery,
+      resolvedQuery: entries.length > 0 ? entries[0].madde : resolvedQuery,
+      mode,
+      entries,
+      idiomsAndProverbs,
+      enrichedIdioms,
+      suggestions,
+      source: 'Türk Dil Kurumu (TDK) Güncel Türkçe Sözlük',
+    });
+  } catch (err) {
+    console.error('TDK search error:', err);
+    return res.status(502).json({
+      error: 'TDK sözlük sunucusuna şu anda ulaşılamıyor. Lütfen birkaç saniye sonra tekrar deneyin.',
+    });
   }
 });
 
@@ -2544,9 +3013,51 @@ function escapeHtmlAttr(value: string): string {
 
 function renderHtmlWithSeo(rawHtml: string, req: express.Request): string {
   const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '');
-  const meta = getRouteByLocation(req.path || '/', hostHeader, req.originalUrl.split('?')[1] || '');
+  const reqPath = req.path || '/';
+  let meta = getRouteByLocation(reqPath, hostHeader, req.originalUrl.split('?')[1] || '');
   const origin = resolveRequestOrigin(req);
-  const canonicalPath = req.path === '/' && meta.tab === 'dashboard' ? '/' : meta.path;
+  let canonicalPath = reqPath === '/' && meta.tab === 'dashboard' ? '/' : meta.path;
+
+  // Dynamic SEO for custom uploaded file URLs (/dosyalar/<subject-slug>/<file-slug>/)
+  const fileSlugs = parseFileSlugPath(reqPath);
+  if (fileSlugs) {
+    const fileRecord = getFileRawMetaBySlugs(fileSlugs.subjectSlug, fileSlugs.fileSlug);
+    if (fileRecord && fileRecord.visibility === 'public') {
+      const cleanDesc =
+        fileRecord.description?.trim() ||
+        `${fileRecord.subject}${fileRecord.unitTitle ? ` · ${fileRecord.unitTitle}` : ''} dersi için paylaşılan ${fileRecord.fileName} dokümanı.`;
+      meta = {
+        ...meta,
+        title: `${fileRecord.fileName} — ${fileRecord.subject} | EduWiki Akademi`,
+        description: cleanDesc,
+        indexable: true,
+      };
+      canonicalPath = fileRecord.publicUrl || `/dosyalar/${fileSlugs.subjectSlug}/${fileSlugs.fileSlug}/`;
+    } else {
+      meta = {
+        ...meta,
+        title: 'Paylaşılan Dosya | EduWiki Akademi',
+        description: 'EduWiki Akademi ders dokümanı ve öğrenci arşivi.',
+        indexable: false,
+      };
+      canonicalPath = `/dosyalar/${fileSlugs.subjectSlug}/${fileSlugs.fileSlug}/`;
+    }
+  }
+
+  // Dynamic SEO for direct dictionary lookup (/sozluk/<kelime>)
+  const dictTerm = parseDictionaryPath(reqPath);
+  if (dictTerm) {
+    const cleanTerm = dictTerm.replace(/[-_]+/g, ' ').trim();
+    if (cleanTerm) {
+      meta = {
+        ...meta,
+        title: `"${cleanTerm}" Nedir? TDK Sözlük, Atasözleri ve Deyimler | EduWiki Akademi`,
+        description: `${cleanTerm} kelimesinin, atasözünün veya deyiminin TDK Güncel Türkçe Sözlük anlamı, kökeni ve örnek cümleleri.`,
+      };
+      canonicalPath = `/sozluk/${encodeURIComponent(dictTerm)}`;
+    }
+  }
+
   const canonicalUrl = `${origin}${canonicalPath}`;
   const ogImageUrl = `${origin}/logo.jpg`;
 
@@ -2633,14 +3144,27 @@ app.get('/robots.txt', (req, res) => {
 app.get('/sitemap.xml', (req, res) => {
   const origin = resolveRequestOrigin(req);
   const today = new Date().toISOString().split('T')[0];
+  const publicFiles = listPublicFiles(100);
+  const publicFilePaths = publicFiles
+    .map((f) => f.publicUrl)
+    .filter((u): u is string => Boolean(u));
+
   const indexablePaths = Array.from(
-    new Set(['/', ...APP_ROUTES.filter((r) => r.indexable).map((r) => r.path)])
+    new Set([
+      '/',
+      ...APP_ROUTES.filter((r) => r.indexable).map((r) => r.path),
+      ...publicFilePaths,
+    ])
   );
 
   const urlNodes = indexablePaths
     .map((routePath) => {
       const priority =
-        routePath === '/' || routePath === '/anasayfa' || routePath === '/ingilizce' || routePath === '/dersler'
+        routePath === '/' ||
+        routePath === '/anasayfa' ||
+        routePath === '/ingilizce' ||
+        routePath === '/dersler' ||
+        routePath === '/sozluk'
           ? '1.0'
           : '0.8';
       return `  <url>\n    <loc>${origin}${routePath}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;

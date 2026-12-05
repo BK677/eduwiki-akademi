@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { User, GradeLevel, AIModelType, StudyTask, DayOfWeek, AppSettings, Article, ExamResultRecord, MistakeNote } from '../types';
 import { ALL_BADGES } from '../data/mockData';
 import { CURATED_ARTICLES } from '../data/articlesData';
-import { getRouteByLocation, getRouteByTab } from '../config/routes';
+import { getRouteByLocation, getRouteByTab, parseFileSlugPath, parseDictionaryPath } from '../config/routes';
 
 const loadFirebaseService = () => import('../services/firebase');
 const syncUserToFirestore = (u: User) =>
@@ -59,6 +59,8 @@ interface AppContextType {
   setSelectedModel: (model: AIModelType) => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  currentPathname: string;
+  navigateToPath: (path: string, tabOverride?: string) => void;
   globalSearchIntent: GlobalSearchIntent | null;
   triggerSearchNavigation: (tab: string, intent?: Omit<GlobalSearchIntent, 'timestamp'>) => void;
   authModalOpen: boolean;
@@ -297,6 +299,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
+  const [currentPathname, setCurrentPathname] = useState<string>(() => {
+    try {
+      return window.location.pathname || '/';
+    } catch {
+      return '/';
+    }
+  });
+
   const [globalSearchIntent, setGlobalSearchIntent] = useState<GlobalSearchIntent | null>(null);
 
   const setActiveTab = (tab: string) => {
@@ -308,8 +318,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const targetRoute = getRouteByTab(tab);
       const targetPath = targetRoute.path;
+      setCurrentPathname(targetPath);
       if (window.location.pathname !== targetPath) {
-        window.history.pushState({ tab }, '', targetPath);
+        window.history.pushState({ tab, path: targetPath }, '', targetPath);
+      }
+    } catch {}
+  };
+
+  const navigateToPath = (path: string, tabOverride?: string) => {
+    const cleanTarget = path.startsWith('/') ? path : `/${path}`;
+    const route = tabOverride
+      ? getRouteByTab(tabOverride)
+      : getRouteByLocation(cleanTarget, window.location.hostname, '');
+    setActiveTabState(route.tab);
+    setCurrentPathname(cleanTarget.split('?')[0] || '/');
+    try {
+      if (window.location.pathname + window.location.search !== cleanTarget) {
+        window.history.pushState({ tab: route.tab, path: cleanTarget }, '', cleanTarget);
       }
     } catch {}
   };
@@ -323,11 +348,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const handlePopState = () => {
       try {
+        const nextPath = window.location.pathname || '/';
         const route = getRouteByLocation(
-          window.location.pathname,
+          nextPath,
           window.location.hostname,
           window.location.search
         );
+        setCurrentPathname(nextPath);
         setActiveTabState(route.tab);
       } catch {}
     };
@@ -338,13 +365,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Dynamically update document <title>, OpenGraph, Twitter, canonical, and JSON-LD per route
   useEffect(() => {
     try {
+      // Let dedicated File Detail Slug view control its own document title & canonical URL
+      if (activeTab === 'files' && parseFileSlugPath(currentPathname)) {
+        return;
+      }
+
       const meta = getRouteByTab(activeTab);
       const origin = window.location.origin;
+      const dictQuery = activeTab === 'dictionary' ? parseDictionaryPath(currentPathname) : null;
       const canonicalPath =
-        activeTab === 'dashboard' && window.location.pathname === '/' ? '/' : meta.path;
+        activeTab === 'dashboard' && window.location.pathname === '/'
+          ? '/'
+          : dictQuery
+          ? currentPathname
+          : meta.path;
       const canonicalUrl = `${origin}${canonicalPath}`;
+      const pageTitle = dictQuery
+        ? `"${dictQuery}" TDK Sözlük Anlamı, Deyim ve Atasözleri | EduWiki Akademi`
+        : meta.title;
 
-      document.title = meta.title;
+      document.title = pageTitle;
 
       const setMetaTag = (attr: 'name' | 'property', key: string, content: string) => {
         let el = document.querySelector(`meta[${attr}="${key}"]`);
@@ -359,10 +399,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setMetaTag('name', 'description', meta.description);
       setMetaTag('name', 'robots', meta.indexable ? 'index, follow' : 'noindex, nofollow');
       setMetaTag('property', 'og:site_name', meta.siteName);
-      setMetaTag('property', 'og:title', meta.title);
+      setMetaTag('property', 'og:title', pageTitle);
       setMetaTag('property', 'og:description', meta.description);
       setMetaTag('property', 'og:url', canonicalUrl);
-      setMetaTag('name', 'twitter:title', meta.title);
+      setMetaTag('name', 'twitter:title', pageTitle);
       setMetaTag('name', 'twitter:description', meta.description);
 
       let canonicalEl = document.querySelector('link[rel="canonical"]');
@@ -379,7 +419,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           '@context': 'https://schema.org',
           '@type': 'EducationalApplication',
           name: meta.siteName,
-          headline: meta.title,
+          headline: pageTitle,
           url: canonicalUrl,
           applicationCategory: 'EducationalApplication',
           operatingSystem: 'All',
@@ -393,7 +433,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
     } catch {}
-  }, [activeTab]);
+  }, [activeTab, currentPathname]);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'role_select'>('role_select');
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -827,6 +867,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setExamResults([]);
     setMistakeNotes([]);
     setActiveTabState('dashboard');
+    setCurrentPathname('/');
     try {
       window.history.pushState(null, '', '/');
     } catch {}
@@ -1026,6 +1067,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedModel,
         activeTab,
         setActiveTab,
+        currentPathname,
+        navigateToPath,
         globalSearchIntent,
         triggerSearchNavigation,
         authModalOpen,

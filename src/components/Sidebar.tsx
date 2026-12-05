@@ -106,6 +106,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       desc: '7 Bölge Türkiye Haritası & TDK Oyunu',
     },
     {
+      id: 'dictionary',
+      label: 'Türkçe Sözlük (TDK)',
+      icon: BookOpen,
+      badge: 'TDK',
+      badgeColor: 'bg-rose-600 text-white font-bold',
+      desc: 'Kelimeler, atasözleri ve deyimler',
+    },
+    {
       id: 'files',
       label: 'Dosya Arşivi + AI',
       icon: FolderOpen,

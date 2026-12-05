@@ -186,6 +186,9 @@ export interface StoredFileRecord {
   unitTitle: string;
   description: string;
   visibility: 'private' | 'public';
+  subjectSlug?: string;
+  fileSlug?: string;
+  publicUrl?: string;
   isOwner?: boolean;
   editedContent?: string | null;
   isEdited?: boolean;

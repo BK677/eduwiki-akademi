@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StoredFileRecord } from '../../types';
+import { parseFileSlugPath, subjectToSlug, slugifyTR } from '../../config/routes';
 import { syncFileMetaToFirestore, deleteFileMetaFromFirestore } from '../../services/firebase';
 import { analyzeUploadedFile, FileSummaryResult, FileQuizResult } from '../../services/geminiService';
 import { FileViewerEditorModal } from './FileViewerEditorModal';
@@ -25,10 +26,15 @@ import {
   XCircle,
   Lightbulb,
   ArrowRight,
+  ArrowLeft,
   RotateCw,
   Pencil,
   Globe,
   Lock,
+  Link2,
+  Copy,
+  Check,
+  ExternalLink,
 } from 'lucide-react';
 
 const SUBJECT_OPTIONS = [
@@ -153,13 +159,34 @@ async function fetchJsonWithRetry(
 }
 
 export const FileVaultView: React.FC = () => {
-  const { authToken, addXP, showToast, selectedModel, addMistakeNote, recordQuizResult, globalSearchIntent } = useApp();
+  const {
+    authToken,
+    addXP,
+    showToast,
+    selectedModel,
+    addMistakeNote,
+    recordQuizResult,
+    globalSearchIntent,
+    currentPathname,
+    navigateToPath,
+    openAuthModal,
+  } = useApp();
+
+  const slugTarget = parseFileSlugPath(currentPathname);
 
   const [files, setFiles] = useState<StoredFileRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [justUploadedFile, setJustUploadedFile] = useState<StoredFileRecord | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Dedicated Slug Detail State (/dosyalar/<subjectSlug>/<fileSlug>/)
+  const [slugFile, setSlugFile] = useState<StoredFileRecord | null>(null);
+  const [slugPreviewText, setSlugPreviewText] = useState<string | null>(null);
+  const [slugLoading, setSlugLoading] = useState<boolean>(false);
+  const [slugError, setSlugError] = useState<{ message: string; requiresAuth?: boolean } | null>(null);
 
   // Upload form metadata
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -192,18 +219,34 @@ export const FileVaultView: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const getFileCustomPath = (file: StoredFileRecord): string => {
+    if (file.publicUrl) return file.publicUrl;
+    const sSlug = file.subjectSlug || subjectToSlug(file.subject);
+    const baseName = file.fileName.replace(/\.[^.]+$/, '');
+    const fSlug = file.fileSlug || slugifyTR(baseName) || file.id;
+    return `/dosyalar/${sSlug}/${fSlug}/`;
+  };
+
+  const copyCustomUrl = (file: StoredFileRecord) => {
+    const customPath = getFileCustomPath(file);
+    const fullUrl = `${window.location.origin}${customPath}`;
+    navigator.clipboard?.writeText(fullUrl).then(() => {
+      setCopiedId(file.id);
+      showToast(`Özel dosya adresi kopyalandı: ${customPath}`, 'success');
+      setTimeout(() => setCopiedId((prev) => (prev === file.id ? null : prev)), 2200);
+    }).catch(() => {});
+  };
+
   const loadFiles = async () => {
-    if (!authToken) {
-      setIsLoading(false);
-      return;
-    }
     setIsLoading(true);
     try {
+      const endpoint = authToken ? '/api/files' : '/api/files/public';
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
       const result = await fetchJsonWithRetry(
-        '/api/files',
-        {
-          headers: { Authorization: `Bearer ${authToken}`, Accept: 'application/json' },
-        },
+        endpoint,
+        { headers },
         'Dosyalar yüklenemedi.'
       );
       if (result.status < 200 || result.status >= 300) {
@@ -220,6 +263,66 @@ export const FileVaultView: React.FC = () => {
   useEffect(() => {
     loadFiles();
   }, [authToken]);
+
+  // Fetch & display dedicated file page when visiting /dosyalar/<subjectSlug>/<fileSlug>/
+  useEffect(() => {
+    if (!slugTarget) {
+      setSlugFile(null);
+      setSlugPreviewText(null);
+      setSlugError(null);
+      setSlugLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSlugLoading(true);
+    setSlugError(null);
+
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
+    fetchJsonWithRetry(
+      `/api/files/by-slug/${encodeURIComponent(slugTarget.subjectSlug)}/${encodeURIComponent(slugTarget.fileSlug)}`,
+      { headers },
+      'Dosya bilgisi alınamadı.',
+      1
+    )
+      .then((res) => {
+        if (cancelled) return;
+        if (res.status >= 200 && res.status < 300 && res.data?.file) {
+          const loaded: StoredFileRecord = res.data.file;
+          setSlugFile(loaded);
+          setSlugPreviewText(typeof res.data.previewText === 'string' ? res.data.previewText : null);
+
+          // Update document title & canonical URL for this specific file
+          try {
+            const customPath = getFileCustomPath(loaded);
+            const fullCanonical = `${window.location.origin}${customPath}`;
+            document.title = `${loaded.fileName} — ${loaded.subject} | EduWiki Akademi`;
+            const canonicalEl = document.querySelector('link[rel="canonical"]');
+            if (canonicalEl) canonicalEl.setAttribute('href', fullCanonical);
+            const robotsEl = document.querySelector('meta[name="robots"]');
+            if (robotsEl) {
+              robotsEl.setAttribute('content', loaded.visibility === 'public' ? 'index, follow' : 'noindex, nofollow');
+            }
+          } catch {}
+        } else {
+          setSlugFile(null);
+          setSlugPreviewText(null);
+          setSlugError({
+            message: res.data?.error || 'Bu bağlantıya ait dosya bulunamadı.',
+            requiresAuth: Boolean(res.data?.requiresAuth),
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSlugLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slugTarget?.subjectSlug, slugTarget?.fileSlug, authToken]);
 
   useEffect(() => {
     if (globalSearchIntent?.fileQuery) {
@@ -314,6 +417,7 @@ export const FileVaultView: React.FC = () => {
 
       const uploaded: StoredFileRecord = result.data.file;
       setFiles((prev) => [uploaded, ...prev]);
+      setJustUploadedFile(uploaded);
       syncFileMetaToFirestore(uploaded).catch(() => {});
 
       setSelectedFile(null);
@@ -323,9 +427,7 @@ export const FileVaultView: React.FC = () => {
 
       addXP(20, `"${uploaded.fileName}" arşivine eklendi`);
       showToast(
-        `"${uploaded.fileName}" ${
-          uploaded.visibility === 'public' ? 'herkese açık olarak' : 'özel arşive'
-        } kaydedildi (+20 XP)`,
+        `"${uploaded.fileName}" kaydedildi! Özel Adres: ${getFileCustomPath(uploaded)}`,
         'reward'
       );
     } catch (err: any) {
@@ -400,8 +502,16 @@ export const FileVaultView: React.FC = () => {
   };
 
   const getFileContentUrl = (fileId: string, download = false) => {
-    const t = encodeURIComponent(authToken || '');
-    return `/api/files/${fileId}/content?token=${t}${download ? '&download=1' : ''}`;
+    const t = authToken ? `token=${encodeURIComponent(authToken)}` : '';
+    return `/api/files/${fileId}/content?${t}${download ? `${t ? '&' : ''}download=1` : ''}`;
+  };
+
+  const getSlugContentUrl = (sSlug: string, fSlug: string, download = false) => {
+    const params = new URLSearchParams();
+    if (authToken) params.set('token', authToken);
+    if (download) params.set('download', '1');
+    const qs = params.toString();
+    return `/api/files/by-slug/${encodeURIComponent(sSlug)}/${encodeURIComponent(fSlug)}/content${qs ? `?${qs}` : ''}`;
   };
 
   const handleAnalyzeFile = async (file: StoredFileRecord, mode: 'summary' | 'quiz') => {
@@ -522,6 +632,231 @@ export const FileVaultView: React.FC = () => {
     audio: 'Ses Kaydı',
   };
 
+  // Render dedicated Custom File URL View (/dosyalar/<subjectSlug>/<fileSlug>/)
+  if (slugTarget) {
+    const slugInlineUrl = getSlugContentUrl(slugTarget.subjectSlug, slugTarget.fileSlug, false);
+    const slugDownloadUrl = getSlugContentUrl(slugTarget.subjectSlug, slugTarget.fileSlug, true);
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigateToPath('/dosyalar', 'files')}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 transition"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Tüm Dosya Arşivine Dön</span>
+          </button>
+
+          {slugFile && (
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 break-all">
+              {getFileCustomPath(slugFile)}
+            </div>
+          )}
+        </div>
+
+        {slugLoading ? (
+          <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900 space-y-3">
+            <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mx-auto" />
+            <div className="text-sm font-bold text-slate-700 dark:text-slate-300">
+              Dosya bağlantısı hazırlanıyor...
+            </div>
+          </div>
+        ) : slugError ? (
+          <div className="rounded-3xl border border-slate-200 bg-white p-8 sm:p-10 text-center dark:border-slate-800 dark:bg-slate-900 space-y-4">
+            {slugError.requiresAuth ? (
+              <Lock className="h-10 w-10 text-amber-600 mx-auto" />
+            ) : (
+              <AlertCircle className="h-10 w-10 text-rose-600 mx-auto" />
+            )}
+            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+              {slugError.requiresAuth ? 'Bu Dosya Özel (Gizli) Olarak İşaretlenmiş' : 'Dosya Bulunamadı'}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+              {slugError.message}
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {slugError.requiresAuth && !authToken && (
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-xs font-extrabold text-white transition"
+                >
+                  Hesabına Giriş Yap
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigateToPath('/dosyalar', 'files')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                Herkese Açık Dosyalara Göz At
+              </button>
+            </div>
+          </div>
+        ) : slugFile ? (
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-900 space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+              <div className="flex items-start gap-4 min-w-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800">
+                  {renderCategoryIcon(slugFile.category)}
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white break-words">
+                    {slugFile.fileName}
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-indigo-600 dark:text-indigo-400">{slugFile.subject}</span>
+                    {slugFile.unitTitle && (
+                      <>
+                        <span>·</span>
+                        <span>{slugFile.unitTitle}</span>
+                      </>
+                    )}
+                    <span>·</span>
+                    <span>{categoryLabel[slugFile.category]}</span>
+                    <span>·</span>
+                    <span className="tabular-nums">{formatBytes(slugFile.sizeBytes)}</span>
+                    <span>·</span>
+                    <span className="tabular-nums">{formatDateTR(slugFile.updatedAt || slugFile.createdAt)}</span>
+                    <span>·</span>
+                    {slugFile.visibility === 'public' ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                        <Globe className="h-3.5 w-3.5" />
+                        <span>Herkese Açık · {slugFile.ownerName}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>Özel Dosya</span>
+                      </span>
+                    )}
+                  </div>
+                  {slugFile.description && (
+                    <p className="text-sm text-slate-600 dark:text-slate-300 pt-1">
+                      {slugFile.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => copyCustomUrl(slugFile)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0 transition"
+                >
+                  {copiedId === slugFile.id ? (
+                    <Check className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  <span>{copiedId === slugFile.id ? 'Adres Kopyalandı' : 'Özel Linki Kopyala'}</span>
+                </button>
+
+                {authToken && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleAnalyzeFile(slugFile, 'summary')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 whitespace-nowrap shrink-0 transition"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span>AI Özetle</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewFile(slugFile)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0 transition"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      <span>Düzenle</span>
+                    </button>
+                  </>
+                )}
+
+                <a
+                  href={slugDownloadUrl}
+                  download={slugFile.fileName}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white whitespace-nowrap shrink-0 transition"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>İndir</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Inline Content Preview */}
+            <div className="space-y-3">
+              {slugFile.category === 'pdf' && (
+                <iframe
+                  src={slugInlineUrl}
+                  title={slugFile.fileName}
+                  className="w-full h-[70vh] rounded-2xl border border-slate-200 bg-white dark:border-slate-700"
+                />
+              )}
+
+              {slugFile.category === 'image' && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950 flex justify-center">
+                  <img
+                    src={slugInlineUrl}
+                    alt={slugFile.fileName}
+                    className="max-h-[70vh] rounded-xl object-contain"
+                  />
+                </div>
+              )}
+
+              {slugFile.category === 'audio' && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-800/40 space-y-2">
+                  <div className="text-xs font-bold text-slate-600 dark:text-slate-300">Ses Kaydı Oynatıcısı</div>
+                  <audio controls src={slugInlineUrl} className="w-full" />
+                </div>
+              )}
+
+              {(slugFile.category === 'word' || slugPreviewText) && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-950/60 space-y-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                    Doküman Metni Önizlemesi
+                  </div>
+                  {slugPreviewText ? (
+                    <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-200 font-medium">
+                      {slugPreviewText}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      Bu Word belgesinin önizleme metni çıkarılamadı; yukarıdaki İndir düğmesiyle dosyanın aslını açabilirsiniz.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Shared Modals stay active even inside Slug Detail View */}
+        {previewFile && authToken && (
+          <FileViewerEditorModal
+            file={previewFile}
+            authToken={authToken}
+            selectedModel={selectedModel}
+            subjectOptions={SUBJECT_OPTIONS}
+            getFileContentUrl={getFileContentUrl}
+            fetchJsonWithRetry={fetchJsonWithRetry}
+            onClose={() => setPreviewFile(null)}
+            onFileUpdated={(updated) => {
+              setPreviewFile(updated);
+              setSlugFile(updated);
+              setFiles((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+            }}
+            onAnalyze={(target, mode) => handleAnalyzeFile(target, mode)}
+            showToast={showToast}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -536,7 +871,7 @@ export const FileVaultView: React.FC = () => {
                 Ders Dosyaları & Çalışma Arşivi
               </h1>
               <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                5. Sınıf Maarif Modeli ders notlarını, PDF çalışma kağıtlarını, Word ödevlerini, görselleri ve ses kayıtlarını ister yalnızca kendine özel ister tüm kullanıcılara açık yükle; indirmeden incele ve sadece kendi hesabında düzenle.
+                Yüklenen her dosyaya ders ve adına özel kalıcı adres (ör. /dosyalar/turkce/konusma-sinavi-icin-ornek-metin/) atanır; ister yalnızca kendine özel sakla ister tüm öğrencilere açık paylaş.
               </p>
             </div>
           </div>
@@ -557,8 +892,70 @@ export const FileVaultView: React.FC = () => {
         </div>
       </div>
 
+      {/* Upload Confirmation Banner showing Assigned Custom Slug URL */}
+      {justUploadedFile && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span>“{justUploadedFile.fileName}” için özel URL oluşturuldu:</span>
+            </div>
+            <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 break-all">
+              {window.location.origin}{getFileCustomPath(justUploadedFile)}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => copyCustomUrl(justUploadedFile)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 border border-emerald-200 hover:bg-emerald-100 dark:bg-slate-900 dark:text-emerald-300 dark:border-emerald-800 whitespace-nowrap shrink-0"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>Linki Kopyala</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToPath(getFileCustomPath(justUploadedFile), 'files')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap shrink-0"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Özel Sayfaya Git</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Upload Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {!authToken ? (
+          <div className="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 flex flex-col justify-center space-y-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+              <UploadCloud className="h-6 w-6" />
+            </div>
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              Kendi Dosyalarını Yükle & Özel URL Oluştur
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Sağdaki herkese açık ders dosyalarını giriş yapmadan görüntüleyebilir ve indirebilirsin. Kendi PDF, Word, görsel veya ses dosyanı yükleyip özel link almak için hesabına giriş yap.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-xs font-extrabold text-white transition"
+              >
+                Giriş Yap
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuthModal('role_select')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition"
+              >
+                Ücretsiz Üye Ol
+              </button>
+            </div>
+          </div>
+        ) : (
         <form
           onSubmit={handleUploadSubmit}
           className="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 space-y-4"
@@ -728,6 +1125,7 @@ export const FileVaultView: React.FC = () => {
             <span>{isUploading ? 'Veritabanına Kaydediliyor...' : 'Dosyayı Arşive Kaydet (+20 XP)'}</span>
           </button>
         </form>
+        )}
 
         {/* File Archive List */}
         <div className="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 flex flex-col justify-between space-y-4">
@@ -762,18 +1160,20 @@ export const FileVaultView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
                 {(
-                  [
-                    { id: 'all', label: `Tümü (${stats.total})` },
-                    { id: 'mine', label: `Benim Dosyalarım (${stats.mine})` },
-                    { id: 'public', label: `Herkese Açık (${stats.publicCount})` },
-                  ] as { id: ScopeFilter; label: string }[]
+                  authToken
+                    ? [
+                        { id: 'all', label: `Tümü (${stats.total})` },
+                        { id: 'mine', label: `Benim Dosyalarım (${stats.mine})` },
+                        { id: 'public', label: `Herkese Açık (${stats.publicCount})` },
+                      ]
+                    : [{ id: 'public', label: `Herkese Açık Paylaşılanlar (${stats.publicCount})` }]
                 ).map((sTab) => (
                   <button
                     key={sTab.id}
                     type="button"
-                    onClick={() => setScopeFilter(sTab.id)}
+                    onClick={() => setScopeFilter(sTab.id as ScopeFilter)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold tabular-nums whitespace-nowrap shrink-0 transition ${
-                      scopeFilter === sTab.id
+                      (authToken ? scopeFilter : 'public') === sTab.id
                         ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                     }`}
@@ -823,14 +1223,25 @@ export const FileVaultView: React.FC = () => {
                   {files.length === 0 ? 'Henüz yüklenmiş bir dosya yok' : 'Filtreye uygun dosya bulunamadı'}
                 </div>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Soldaki yükleme alanından PDF, Word, görsel veya ses kaydını özel ya da herkese açık olarak ekleyebilirsin.
+                  {authToken
+                    ? 'Soldaki yükleme alanından PDF, Word, görsel veya ses kaydını özel ya da herkese açık olarak ekleyebilirsin.'
+                    : 'Henüz herkese açık paylaşılmış bir dosya bulunmuyor.'}
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[480px] overflow-y-auto pr-1">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[520px] overflow-y-auto pr-1">
                 {filteredFiles.map((file) => {
                   const isOwner = file.isOwner !== false;
                   const isPublic = file.visibility === 'public';
+                  const customPath = getFileCustomPath(file);
+                  const downloadHref = authToken
+                    ? getFileContentUrl(file.id, true)
+                    : getSlugContentUrl(
+                        file.subjectSlug || subjectToSlug(file.subject),
+                        file.fileSlug || slugifyTR(file.fileName.replace(/\.[^.]+$/, '')) || file.id,
+                        true
+                      );
+
                   return (
                     <div
                       key={file.id}
@@ -841,13 +1252,20 @@ export const FileVaultView: React.FC = () => {
                           {renderCategoryIcon(file.category)}
                         </div>
                         <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewFile(file)}
+                          <a
+                            href={customPath}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              if (authToken) {
+                                setPreviewFile(file);
+                              } else {
+                                navigateToPath(customPath, 'files');
+                              }
+                            }}
                             className="text-left text-sm font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400 truncate block max-w-full"
                           >
                             {file.fileName}
-                          </button>
+                          </a>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                             <span className="font-semibold text-indigo-600 dark:text-indigo-400">{file.subject}</span>
                             {file.unitTitle && (
@@ -888,41 +1306,75 @@ export const FileVaultView: React.FC = () => {
                               {file.description}
                             </p>
                           )}
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                            <a
+                              href={customPath}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                navigateToPath(customPath, 'files');
+                              }}
+                              className="inline-flex items-center gap-1 font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 truncate max-w-[260px] sm:max-w-[340px]"
+                              title={`Özel Sayfa: ${customPath}`}
+                            >
+                              <Link2 className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{customPath}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => copyCustomUrl(file)}
+                              className="inline-flex items-center gap-1 font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 whitespace-nowrap shrink-0"
+                              title="Dosyanın özel adresini kopyala"
+                            >
+                              {copiedId === file.id ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>{copiedId === file.id ? 'Kopyalandı' : 'Linki Kopyala'}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleAnalyzeFile(file, 'summary')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300 whitespace-nowrap shrink-0 transition"
-                          title="Gemini ile Özetle"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>Özetle</span>
-                        </button>
+                        {authToken && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleAnalyzeFile(file, 'summary')}
+                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300 whitespace-nowrap shrink-0 transition"
+                              title="Gemini ile Özetle"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>Özetle</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleAnalyzeFile(file, 'quiz')}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300 whitespace-nowrap shrink-0 transition"
+                              title="Bu Dosyadan 5 Soruluk Test Çıkar"
+                            >
+                              <HelpCircle className="h-3.5 w-3.5" />
+                              <span>5 Soru Çıkar</span>
+                            </button>
+                          </>
+                        )}
 
                         <button
                           type="button"
-                          onClick={() => handleAnalyzeFile(file, 'quiz')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300 whitespace-nowrap shrink-0 transition"
-                          title="Bu Dosyadan 5 Soruluk Test Çıkar"
-                        >
-                          <HelpCircle className="h-3.5 w-3.5" />
-                          <span>5 Soru Çıkar</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setPreviewFile(file)}
+                          onClick={() => {
+                            if (authToken) setPreviewFile(file);
+                            else navigateToPath(customPath, 'files');
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0 transition"
-                          title="İndirmeden Tamamını Gör & Hesabında Düzenle"
+                          title={authToken ? 'İndirmeden Tamamını Gör & Hesabında Düzenle' : 'Dosya Sayfasını Aç'}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
-                          <span>Aç & Düzenle</span>
+                          {authToken ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          <span>{authToken ? 'Aç & Düzenle' : 'Görüntüle'}</span>
                         </button>
 
-                        {isOwner && (
+                        {authToken && isOwner && (
                           <button
                             type="button"
                             disabled={togglingVisibilityId === file.id}
@@ -942,7 +1394,7 @@ export const FileVaultView: React.FC = () => {
                         )}
 
                         <a
-                          href={getFileContentUrl(file.id, true)}
+                          href={downloadHref}
                           download={file.fileName}
                           className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition"
                           title="İndir"
@@ -950,7 +1402,7 @@ export const FileVaultView: React.FC = () => {
                           <Download className="h-3.5 w-3.5" />
                         </a>
 
-                        {isOwner &&
+                        {authToken && isOwner &&
                           (confirmDeleteId === file.id ? (
                             <button
                               type="button"

@@ -321,6 +321,28 @@ export const LandingPage: React.FC = () => {
               </a>
 
               <a
+                href="/sozluk"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('dictionary');
+                }}
+                className="hover:text-[#e11d48] transition font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap shrink-0"
+              >
+                Sözlük (TDK)
+              </a>
+
+              <a
+                href="/dosyalar"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('files');
+                }}
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
+              >
+                Dosyalar
+              </a>
+
+              <a
                 href="/bursluluk"
                 onClick={(e) => {
                   e.preventDefault();
@@ -460,6 +482,26 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="flex flex-col space-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <button
+                onClick={() => {
+                  setActiveTab('dictionary');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left font-bold text-rose-600 dark:text-rose-400"
+              >
+                <span>Türkçe Sözlük & Atasözleri (TDK)</span>
+                <span className="text-[10px] font-extrabold">Girişsiz</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab('files');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
+              >
+                <span>Paylaşılan Ders Dosyaları</span>
+                <span className="text-[10px] font-bold text-indigo-600">Arşiv</span>
+              </button>
               <button
                 onClick={() => {
                   setActiveTab('about-us');
@@ -1496,6 +1538,26 @@ export const LandingPage: React.FC = () => {
                 className="hover:text-[#e11d48] transition"
               >
                 Dersler
+              </a>
+              <a
+                href="/sozluk"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('dictionary');
+                }}
+                className="hover:text-[#e11d48] font-bold text-rose-600 dark:text-rose-400 transition"
+              >
+                Türkçe Sözlük (TDK)
+              </a>
+              <a
+                href="/dosyalar"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('files');
+                }}
+                className="hover:text-[#e11d48] transition"
+              >
+                Dosyalar
               </a>
               <a
                 href="/ingilizce"

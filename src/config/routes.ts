@@ -142,13 +142,26 @@ export const APP_ROUTES: RouteMetadata[] = [
     indexable: false,
   },
   {
+    tab: 'dictionary',
+    path: '/sozluk',
+    aliases: ['/turkce-sozluk', '/atasozleri', '/deyimler'],
+    title: 'Türkçe Sözlük, Atasözleri ve Deyimler (TDK) | EduWiki Akademi',
+    description:
+      'TDK Güncel Türkçe Sözlük verileriyle kelime anlamları, köken bilgisi, edebiyat örnekleri, atasözleri ve deyimler arama portalı. Giriş yapmadan ücretsiz kullanın.',
+    siteName: 'EduWiki Akademi Türkçe Sözlük',
+    publicAccess: true,
+    indexable: true,
+    keywords: 'TDK sözlük, türkçe sözlük, atasözleri ve deyimler, kelime anlamı, eduwiki sözlük',
+  },
+  {
     tab: 'files',
     path: '/dosyalar',
-    title: 'Kişisel Dosya Arşivi & AI Özetleme | EduWiki Akademi',
-    description: 'PDF, Word, görsel ve ses dosyalarını yükle, özetle ve 5 soruluk testler üret.',
+    title: 'Paylaşılan Ders Dosyaları & Özel Arşiv | EduWiki Akademi',
+    description:
+      'Ders notları, konuşma sınavı örnek metinleri, PDF ve Word dokümanlarını özel bağlantıyla paylaş, incele ve AI ile özetle.',
     siteName: 'EduWiki Akademi',
-    publicAccess: false,
-    indexable: false,
+    publicAccess: true,
+    indexable: true,
   },
   {
     tab: 'google-classroom',
@@ -343,4 +356,69 @@ export function getRouteByLocation(pathname: string, hostname = '', search = '')
   );
 
   return matched || APP_ROUTES[0];
+}
+
+export function slugifyTR(text: string): string {
+  const map: Record<string, string> = {
+    ç: 'c',
+    Ç: 'c',
+    ğ: 'g',
+    Ğ: 'g',
+    ı: 'i',
+    I: 'i',
+    İ: 'i',
+    ö: 'o',
+    Ö: 'o',
+    ş: 's',
+    Ş: 's',
+    ü: 'u',
+    Ü: 'u',
+    â: 'a',
+    Â: 'a',
+    î: 'i',
+    Î: 'i',
+    û: 'u',
+    Û: 'u',
+  };
+  return (text || '')
+    .split('')
+    .map((ch) => map[ch] ?? ch)
+    .join('')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+}
+
+export function subjectToSlug(subject: string): string {
+  const s = slugifyTR(subject || '');
+  if (!s) return 'genel';
+  if (s.startsWith('turkce')) return 'turkce';
+  if (s.startsWith('sosyal-bilgiler')) return 'sosyal-bilgiler';
+  if (s.startsWith('din-kulturu')) return 'din-kulturu';
+  if (s.startsWith('bilisim')) return 'bilisim';
+  return s;
+}
+
+export function parseFileSlugPath(pathname: string): { subjectSlug: string; fileSlug: string } | null {
+  const clean = normalizePathname(pathname);
+  const match = clean.match(/^\/dosyalar\/([a-z0-9-]+)\/([a-z0-9-]+)$/i);
+  if (!match) return null;
+  return {
+    subjectSlug: match[1].toLowerCase(),
+    fileSlug: match[2].toLowerCase(),
+  };
+}
+
+export function parseDictionaryPath(pathname: string): string | null {
+  const clean = normalizePathname(pathname);
+  const match = clean.match(/^\/sozluk\/(.+)$/i);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).trim();
+  } catch {
+    return match[1].trim();
+  }
 }

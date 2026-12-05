@@ -117,6 +117,11 @@ const StudyGoalsCertificateView = lazy(() =>
     default: m.StudyGoalsCertificateView,
   }))
 );
+const TurkishDictionaryView = lazy(() =>
+  import('./components/dictionary/TurkishDictionaryView').then((m) => ({
+    default: m.TurkishDictionaryView,
+  }))
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="min-h-[45vh] flex items-center justify-center">
@@ -129,6 +134,8 @@ const RouteLoadingFallback: React.FC = () => (
 
 const PUBLIC_NAV_LINKS = [
   { tab: 'dashboard', label: 'Anasayfa', href: '/anasayfa' },
+  { tab: 'dictionary', label: 'Sözlük (TDK)', href: '/sozluk' },
+  { tab: 'files', label: 'Dosyalar', href: '/dosyalar' },
   { tab: 'unit-explorer', label: 'Dersler', href: '/dersler' },
   { tab: 'english-portal', label: 'İngilizce Portalı', href: '/ingilizce' },
   { tab: 'meb-exams', label: 'Yazılılar', href: '/yazililar' },
@@ -209,6 +216,8 @@ const MainLayout: React.FC = () => {
         return <MistakeNotebookView />;
       case 'simulations':
         return <InteractiveLabsView />;
+      case 'dictionary':
+        return <TurkishDictionaryView />;
       case 'files':
         return <FileVaultView />;
       case 'google-classroom':

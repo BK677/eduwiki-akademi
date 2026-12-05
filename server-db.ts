@@ -72,6 +72,8 @@ db.exec(`
     unit_title TEXT DEFAULT '',
     description TEXT DEFAULT '',
     visibility TEXT DEFAULT 'private',
+    subject_slug TEXT DEFAULT '',
+    file_slug TEXT DEFAULT '',
     edited_content TEXT DEFAULT NULL,
     is_edited INTEGER DEFAULT 0,
     original_stored_name TEXT DEFAULT NULL,
@@ -114,6 +116,17 @@ try {
 } catch {}
 try {
   db.exec(`ALTER TABLE user_files ADD COLUMN updated_at TEXT DEFAULT NULL`);
+} catch {}
+try {
+  db.exec(`ALTER TABLE user_files ADD COLUMN subject_slug TEXT DEFAULT ''`);
+} catch {}
+try {
+  db.exec(`ALTER TABLE user_files ADD COLUMN file_slug TEXT DEFAULT ''`);
+} catch {}
+try {
+  db.exec(
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_user_files_slug ON user_files(subject_slug, file_slug) WHERE subject_slug != '' AND file_slug != ''`
+  );
 } catch {}
 
 // One-time migration: move any legacy owner-level edits on user_files into user_file_personal_edits
@@ -544,6 +557,87 @@ export function syncUserProgress(
 // ==========================================
 // FILE VAULT / STORAGE FUNCTIONS
 // ==========================================
+export function slugifyTR(text: string): string {
+  const map: Record<string, string> = {
+    ç: 'c',
+    Ç: 'c',
+    ğ: 'g',
+    Ğ: 'g',
+    ı: 'i',
+    I: 'i',
+    İ: 'i',
+    ö: 'o',
+    Ö: 'o',
+    ş: 's',
+    Ş: 's',
+    ü: 'u',
+    Ü: 'u',
+    â: 'a',
+    Â: 'a',
+    î: 'i',
+    Î: 'i',
+    û: 'u',
+    Û: 'u',
+  };
+  return (text || '')
+    .split('')
+    .map((ch) => map[ch] ?? ch)
+    .join('')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+}
+
+export function subjectToSlug(subject: string): string {
+  const s = slugifyTR(subject || '');
+  if (!s) return 'genel';
+  if (s.startsWith('turkce')) return 'turkce';
+  if (s.startsWith('sosyal-bilgiler')) return 'sosyal-bilgiler';
+  if (s.startsWith('din-kulturu')) return 'din-kulturu';
+  if (s.startsWith('bilisim')) return 'bilisim';
+  return s;
+}
+
+export function ensureUniqueFileSlug(subjectSlug: string, fileName: string, excludeId?: string): string {
+  const baseName = fileName.replace(/\.[^.]+$/, '');
+  const baseSlug = slugifyTR(baseName) || 'dosya';
+  let candidate = baseSlug;
+  let suffix = 2;
+
+  while (true) {
+    const existing = excludeId
+      ? db
+          .prepare(`SELECT id FROM user_files WHERE subject_slug = ? AND file_slug = ? AND id != ?`)
+          .get(subjectSlug, candidate, excludeId)
+      : db
+          .prepare(`SELECT id FROM user_files WHERE subject_slug = ? AND file_slug = ?`)
+          .get(subjectSlug, candidate);
+
+    if (!existing) {
+      return candidate;
+    }
+    candidate = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+}
+
+// Backfill slugs for any pre-existing files missing subject_slug / file_slug
+try {
+  const missingSlugRows = db
+    .prepare(`SELECT id, file_name, subject FROM user_files WHERE subject_slug IS NULL OR subject_slug = '' OR file_slug IS NULL OR file_slug = ''`)
+    .all() as any[];
+  for (const row of missingSlugRows) {
+    const sSlug = subjectToSlug(row.subject || 'Genel');
+    const fSlug = ensureUniqueFileSlug(sSlug, row.file_name || 'dosya', row.id);
+    db.prepare(`UPDATE user_files SET subject_slug = ?, file_slug = ? WHERE id = ?`).run(sSlug, fSlug, row.id);
+  }
+} catch (err) {
+  console.warn('File slug backfill notice:', err);
+}
+
 export interface StoredFileRecord {
   id: string;
   ownerId: string;
@@ -558,6 +652,9 @@ export interface StoredFileRecord {
   unitTitle: string;
   description: string;
   visibility: 'private' | 'public';
+  subjectSlug?: string;
+  fileSlug?: string;
+  publicUrl?: string;
   isOwner?: boolean;
   editedContent?: string | null;
   isEdited?: boolean;
@@ -569,6 +666,8 @@ export interface StoredFileRecord {
 function mapFileRow(row: any, viewerId?: string): StoredFileRecord {
   const hasPersonalEdit = Boolean(row.pe_file_id);
   const hasPersonalStored = Boolean(row.pe_edited_stored_name);
+  const subjectSlug = row.subject_slug || subjectToSlug(row.pe_subject || row.subject || 'Genel');
+  const fileSlug = row.file_slug || slugifyTR((row.file_name || 'dosya').replace(/\.[^.]+$/, '')) || row.id;
   return {
     id: row.id,
     ownerId: row.owner_id,
@@ -589,7 +688,10 @@ function mapFileRow(row: any, viewerId?: string): StoredFileRecord {
         ? row.pe_description
         : row.description || '',
     visibility: row.visibility === 'public' ? 'public' : 'private',
-    isOwner: viewerId ? row.owner_id === viewerId : true,
+    subjectSlug,
+    fileSlug,
+    publicUrl: `/dosyalar/${subjectSlug}/${fileSlug}/`,
+    isOwner: viewerId ? row.owner_id === viewerId : false,
     editedContent:
       row.pe_edited_content !== undefined ? row.pe_edited_content : row.edited_content ?? null,
     isEdited: hasPersonalEdit || Boolean(row.is_edited),
@@ -633,13 +735,16 @@ export function saveUploadedFile(input: {
   const category = detectFileCategory(input.mimeType, input.fileName);
   const createdAt = new Date().toISOString();
   const visibility: 'private' | 'public' = input.visibility === 'public' ? 'public' : 'private';
+  const subjectClean = input.subject || 'Genel';
+  const subjectSlug = subjectToSlug(subjectClean);
+  const fileSlug = ensureUniqueFileSlug(subjectSlug, input.fileName);
 
   db.prepare(`
     INSERT INTO user_files (
       id, owner_id, owner_email, owner_name, file_name, stored_name,
       mime_type, category, size_bytes, subject, unit_title, description, visibility,
-      edited_content, is_edited, original_stored_name, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      subject_slug, file_slug, edited_content, is_edited, original_stored_name, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     input.ownerId,
@@ -650,10 +755,12 @@ export function saveUploadedFile(input: {
     input.mimeType,
     category,
     input.sizeBytes,
-    input.subject || 'Genel',
+    subjectClean,
     input.unitTitle || '',
     input.description || '',
     visibility,
+    subjectSlug,
+    fileSlug,
     null,
     0,
     null,
@@ -717,6 +824,60 @@ export function getFileForViewer(fileId: string, viewerId: string): StoredFileRe
     `)
     .get(viewerId, fileId, viewerId) as any;
   return row ? mapFileRow(row, viewerId) : null;
+}
+
+export function getFileRawMetaBySlugs(subjectSlug: string, fileSlug: string): StoredFileRecord | null {
+  const sSlug = slugifyTR(subjectSlug);
+  const fSlug = slugifyTR(fileSlug);
+  if (!sSlug || !fSlug) return null;
+  const row = db
+    .prepare(`SELECT * FROM user_files WHERE subject_slug = ? AND file_slug = ? LIMIT 1`)
+    .get(sSlug, fSlug) as any;
+  return row ? mapFileRow(row) : null;
+}
+
+export function getFileBySlugs(subjectSlug: string, fileSlug: string, viewerId?: string): StoredFileRecord | null {
+  const sSlug = slugifyTR(subjectSlug);
+  const fSlug = slugifyTR(fileSlug);
+  if (!sSlug || !fSlug) return null;
+
+  if (viewerId) {
+    const row = db
+      .prepare(`
+        SELECT
+          uf.*,
+          pe.file_id AS pe_file_id,
+          pe.file_name AS pe_file_name,
+          pe.subject AS pe_subject,
+          pe.unit_title AS pe_unit_title,
+          pe.description AS pe_description,
+          pe.edited_content AS pe_edited_content,
+          pe.edited_stored_name AS pe_edited_stored_name,
+          pe.edited_mime_type AS pe_edited_mime_type,
+          pe.edited_size_bytes AS pe_edited_size_bytes,
+          pe.updated_at AS pe_updated_at
+        FROM user_files uf
+        LEFT JOIN user_file_personal_edits pe
+          ON pe.file_id = uf.id AND pe.user_id = ?
+        WHERE uf.subject_slug = ? AND uf.file_slug = ? AND (uf.owner_id = ? OR uf.visibility = 'public')
+        LIMIT 1
+      `)
+      .get(viewerId, sSlug, fSlug, viewerId) as any;
+    return row ? mapFileRow(row, viewerId) : null;
+  }
+
+  const row = db
+    .prepare(`SELECT * FROM user_files WHERE subject_slug = ? AND file_slug = ? AND visibility = 'public' LIMIT 1`)
+    .get(sSlug, fSlug) as any;
+  return row ? mapFileRow(row) : null;
+}
+
+export function listPublicFiles(limit = 50): StoredFileRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
+  const rows = db
+    .prepare(`SELECT * FROM user_files WHERE visibility = 'public' ORDER BY created_at DESC LIMIT ?`)
+    .all(safeLimit) as any[];
+  return rows.map((r) => mapFileRow(r));
 }
 
 export function updateFileVisibility(
