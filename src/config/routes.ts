@@ -145,13 +145,13 @@ export const APP_ROUTES: RouteMetadata[] = [
     tab: 'dictionary',
     path: '/sozluk',
     aliases: ['/turkce-sozluk', '/atasozleri', '/deyimler'],
-    title: 'Türkçe Sözlük, Atasözleri ve Deyimler (TDK) | EduWiki Akademi',
+    title: 'EduWiki Sözlük — Güncel Türkçe Sözlük, Atasözleri ve Deyimler (TDK)',
     description:
-      'TDK Güncel Türkçe Sözlük verileriyle kelime anlamları, köken bilgisi, edebiyat örnekleri, atasözleri ve deyimler arama portalı. Giriş yapmadan ücretsiz kullanın.',
-    siteName: 'EduWiki Akademi Türkçe Sözlük',
+      'TDK Güncel Türkçe Sözlük verileriyle kelime anlamları, köken bilgisi, edebî örnekler, atasözleri ve deyimler arama portalı. Giriş yapmadan ücretsiz kullanın.',
+    siteName: 'EduWiki Sözlük',
     publicAccess: true,
     indexable: true,
-    keywords: 'TDK sözlük, türkçe sözlük, atasözleri ve deyimler, kelime anlamı, eduwiki sözlük',
+    keywords: 'EduWiki Sözlük, TDK sözlük, türkçe sözlük, atasözleri ve deyimler, kelime anlamı',
   },
   {
     tab: 'files',

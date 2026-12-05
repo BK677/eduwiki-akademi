@@ -1179,6 +1179,63 @@ app.get('/api/tdk/search', async (req, res) => {
   }
 });
 
+let tdkHighlightsCache: { data: any; fetchedAt: number } | null = null;
+
+app.get('/api/tdk/highlights', async (_req, res) => {
+  try {
+    const now = Date.now();
+    if (tdkHighlightsCache && now - tdkHighlightsCache.fetchedAt < 30 * 60 * 1000) {
+      return res.json(tdkHighlightsCache.data);
+    }
+
+    const icerik = await fetchTdkJson('/icerik');
+    if (!icerik || typeof icerik !== 'object') {
+      return res.json(
+        tdkHighlightsCache?.data || {
+          karistirma: [],
+          syyd: [],
+          yabanci: null,
+          kural: [],
+        }
+      );
+    }
+
+    const stripHtml = (s: unknown) =>
+      typeof s === 'string' ? s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+
+    const yabanciRaw = icerik.yabanci && typeof icerik.yabanci === 'object' ? icerik.yabanci : null;
+    const payload = {
+      karistirma: Array.isArray(icerik.karistirma) ? icerik.karistirma.slice(0, 8) : [],
+      syyd: Array.isArray(icerik.syyd) ? icerik.syyd.slice(0, 6) : [],
+      yabanci: yabanciRaw
+        ? {
+            karsid: String(yabanciRaw.karsid || ''),
+            kkelime: stripHtml(yabanciRaw.kkelime),
+            kkoken: stripHtml(yabanciRaw.kkoken),
+            kkarsilik: stripHtml(yabanciRaw.kkarsilik),
+            anlam: stripHtml(yabanciRaw.anlam),
+          }
+        : null,
+      kural: Array.isArray(icerik.kural) ? icerik.kural.slice(0, 4) : [],
+      sayac: Array.isArray(icerik.sayac) && icerik.sayac[0]?.deger ? icerik.sayac[0].deger : null,
+      source: 'Türk Dil Kurumu (sozluk.gov.tr)',
+    };
+
+    tdkHighlightsCache = { data: payload, fetchedAt: now };
+    return res.json(payload);
+  } catch (err) {
+    console.warn('TDK highlights notice:', err);
+    return res.json(
+      tdkHighlightsCache?.data || {
+        karistirma: [],
+        syyd: [],
+        yabanci: null,
+        kural: [],
+      }
+    );
+  }
+});
+
 function decodeXmlEntities(str: string): string {
   return str
     .replace(/&amp;/g, '&')

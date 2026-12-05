@@ -201,6 +201,14 @@ const MainLayout: React.FC = () => {
     );
   }
 
+  if (activeTab === 'dictionary') {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <TurkishDictionaryView />
+      </Suspense>
+    );
+  }
+
   // Render active screen by tab
   const renderActiveScreen = () => {
     switch (activeTab) {

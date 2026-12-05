@@ -381,7 +381,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : meta.path;
       const canonicalUrl = `${origin}${canonicalPath}`;
       const pageTitle = dictQuery
-        ? `"${dictQuery}" TDK Sözlük Anlamı, Deyim ve Atasözleri | EduWiki Akademi`
+        ? `"${dictQuery}" TDK Sözlük Anlamı, Deyim ve Atasözleri | EduWiki Sözlük`
         : meta.title;
 
       document.title = pageTitle;
