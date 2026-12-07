@@ -30,13 +30,21 @@ import {
   updateUserFileEdits,
   resetUserFileEdits,
   deleteFileRecord,
+  createPasswordResetRequest,
+  completePasswordReset,
+  createSupportTicket,
+  lookupSupportTicket,
 } from './server-db';
 import {
   APP_ROUTES,
   getRouteByLocation,
   parseFileSlugPath,
   parseDictionaryPath,
+  parseBlogSlugPath,
 } from './src/config/routes';
+import { BLOG_POSTS_METADATA, findBlogMetaBySlug } from './src/data/blogMetadata';
+import { buildMinimalDocxBuffer } from './server-docx';
+import { seedCuratedPublicFiles } from './server-seed-files';
 
 dotenv.config();
 
@@ -492,6 +500,165 @@ app.post('/api/auth/logout', (req, res) => {
   return res.json({ ok: true });
 });
 
+// Forgot Password — Step 1: Request 6-digit verification code
+app.post('/api/auth/forgot-password', (req, res) => {
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi giriniz.' });
+    }
+
+    const result = createPasswordResetRequest(email);
+    const hasSmtp = Boolean(process.env.SMTP_HOST);
+    return res.json({
+      ok: true,
+      expiresInMinutes: result.expiresInMinutes,
+      isGoogleUser: result.isGoogleUser,
+      ...(hasSmtp ? {} : { previewResetCode: result.resetCode }),
+      message: hasSmtp
+        ? 'Doğrulama kodunuz e-posta adresinize gönderildi.'
+        : '6 haneli doğrulama kodunuz oluşturuldu.',
+    });
+  } catch (err: any) {
+    if (err?.message === 'USER_NOT_FOUND') {
+      return res.status(404).json({ error: 'Bu e-posta adresine kayıtlı bir hesap bulunamadı.' });
+    }
+    console.error('Forgot password error:', err);
+    return res.status(500).json({ error: 'Şifre sıfırlama kodu oluşturulamadı.' });
+  }
+});
+
+// Forgot Password — Step 2: Verify 6-digit code & update password
+app.post('/api/auth/reset-password', (req, res) => {
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi giriniz.' });
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({ error: 'Lütfen 6 haneli doğrulama kodunu eksiksiz giriniz.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Yeni şifreniz en az 6 karakter olmalıdır.' });
+    }
+
+    completePasswordReset(email, code, newPassword);
+    return res.json({
+      ok: true,
+      message: 'Şifreniz başarıyla güncellendi! Artık yeni şifrenizle giriş yapabilirsiniz.',
+    });
+  } catch (err: any) {
+    const codeMsgMap: Record<string, { status: number; msg: string }> = {
+      RESET_NOT_FOUND: {
+        status: 400,
+        msg: 'Aktif bir şifre sıfırlama talebi bulunamadı. Lütfen yeniden kod isteyin.',
+      },
+      CODE_EXPIRED: {
+        status: 400,
+        msg: 'Doğrulama kodunun süresi dolmuş. Lütfen yeni bir kod oluşturun.',
+      },
+      TOO_MANY_ATTEMPTS: {
+        status: 429,
+        msg: 'Çok fazla hatalı deneme yapıldı. Lütfen yeni bir doğrulama kodu isteyin.',
+      },
+      INVALID_CODE: {
+        status: 400,
+        msg: 'Doğrulama kodu hatalı. Lütfen kontrol edip tekrar deneyin.',
+      },
+      WEAK_PASSWORD: {
+        status: 400,
+        msg: 'Yeni şifreniz en az 6 karakter olmalıdır.',
+      },
+    };
+    const matched = codeMsgMap[err?.message];
+    if (matched) {
+      return res.status(matched.status).json({ error: matched.msg });
+    }
+    console.error('Reset password error:', err);
+    return res.status(500).json({ error: 'Şifre güncellenirken bir hata oluştu.' });
+  }
+});
+
+// Support Center Tickets (/destek)
+app.post('/api/support/tickets', (req, res) => {
+  try {
+    const viewerId = getOptionalAuthUserId(req);
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const category = typeof req.body?.category === 'string' ? req.body.category.trim() : 'Genel Destek';
+    const subject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+
+    if (name.length < 2) {
+      return res.status(400).json({ error: 'Lütfen adınızı ve soyadınızı giriniz.' });
+    }
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi giriniz.' });
+    }
+    if (subject.length < 3) {
+      return res.status(400).json({ error: 'Lütfen kısa ve açıklayıcı bir konu başlığı giriniz.' });
+    }
+    if (message.length < 10) {
+      return res.status(400).json({ error: 'Lütfen sorununuzu en az 10 karakter ile açıklayınız.' });
+    }
+
+    const ticket = createSupportTicket({
+      userId: viewerId,
+      name,
+      email,
+      category,
+      subject,
+      message,
+    });
+
+    return res.status(201).json({
+      ok: true,
+      ticket: {
+        ticketCode: ticket.ticketCode,
+        category: ticket.category,
+        subject: ticket.subject,
+        status: ticket.status,
+        createdAt: ticket.createdAt,
+      },
+    });
+  } catch (err) {
+    console.error('Support ticket create error:', err);
+    return res.status(500).json({ error: 'Destek talebiniz kaydedilemedi. Lütfen tekrar deneyin.' });
+  }
+});
+
+app.post('/api/support/tickets/status', (req, res) => {
+  try {
+    const ticketCode = typeof req.body?.ticketCode === 'string' ? req.body.ticketCode.trim() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+
+    if (!ticketCode || !email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Takip kodu ve e-posta adresi zorunludur.' });
+    }
+
+    const ticket = lookupSupportTicket(ticketCode, email);
+    if (!ticket) {
+      return res.status(404).json({ error: 'Bu takip kodu ve e-posta ile eşleşen destek talebi bulunamadı.' });
+    }
+
+    return res.json({
+      ticket: {
+        ticketCode: ticket.ticketCode,
+        category: ticket.category,
+        subject: ticket.subject,
+        status: ticket.status,
+        createdAt: ticket.createdAt,
+      },
+    });
+  } catch (err) {
+    console.error('Support ticket lookup error:', err);
+    return res.status(500).json({ error: 'Talep durumu sorgulanamadı.' });
+  }
+});
+
 // Sync Progress, Tasks, Settings, Read Articles, Exam Results & Mistake Notes
 app.post('/api/user/sync', requireAuth, (req: AuthedRequest, res) => {
   try {
@@ -736,7 +903,7 @@ function getOptionalAuthUserId(req: express.Request): string | undefined {
 // Public Shared Files Directory (No login required — returns only public files, strips private emails)
 app.get('/api/files/public', (req, res) => {
   try {
-    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 40;
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 100;
     const files = listPublicFiles(limit).map((f) => sanitizeFileForViewer(f));
     return res.json({ files });
   } catch (err) {
@@ -1419,133 +1586,8 @@ function extractPdfTextBestEffort(buffer: Buffer, maxChars = 150000): string {
   }
 }
 
-// CRC32 helper + minimal valid .docx generator for edited Word documents
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let k = 0; k < 8; k++) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
+// Shared .docx builder imported from ./server-docx
 
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) {
-    crc = CRC32_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function escapeXmlText(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function buildMinimalDocxBuffer(plainText: string): Buffer {
-  const paragraphs = (plainText || '')
-    .split(/\r?\n/)
-    .map(
-      (line) =>
-        `<w:p><w:r><w:t xml:space="preserve">${escapeXmlText(line)}</w:t></w:r></w:p>`
-    )
-    .join('');
-
-  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:body>${paragraphs}<w:sectPr/></w:body>
-</w:document>`;
-
-  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-</Types>`;
-
-  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`;
-
-  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`;
-
-  const files: { name: string; data: Buffer }[] = [
-    { name: '[Content_Types].xml', data: Buffer.from(contentTypesXml, 'utf8') },
-    { name: '_rels/.rels', data: Buffer.from(relsXml, 'utf8') },
-    { name: 'word/_rels/document.xml.rels', data: Buffer.from(docRelsXml, 'utf8') },
-    { name: 'word/document.xml', data: Buffer.from(documentXml, 'utf8') },
-  ];
-
-  const localChunks: Buffer[] = [];
-  const centralChunks: Buffer[] = [];
-  let offset = 0;
-
-  for (const f of files) {
-    const nameBuf = Buffer.from(f.name, 'utf8');
-    const compressed = zlib.deflateRawSync(f.data);
-    const sum = crc32(f.data);
-
-    const lh = Buffer.alloc(30 + nameBuf.length);
-    lh.writeUInt32LE(0x04034b50, 0);
-    lh.writeUInt16LE(20, 4);
-    lh.writeUInt16LE(0, 6);
-    lh.writeUInt16LE(8, 8);
-    lh.writeUInt16LE(0, 10);
-    lh.writeUInt16LE(0, 12);
-    lh.writeUInt32LE(sum, 14);
-    lh.writeUInt32LE(compressed.length, 18);
-    lh.writeUInt32LE(f.data.length, 22);
-    lh.writeUInt16LE(nameBuf.length, 26);
-    lh.writeUInt16LE(0, 28);
-    nameBuf.copy(lh, 30);
-
-    const ch = Buffer.alloc(46 + nameBuf.length);
-    ch.writeUInt32LE(0x02014b50, 0);
-    ch.writeUInt16LE(20, 4);
-    ch.writeUInt16LE(20, 6);
-    ch.writeUInt16LE(0, 8);
-    ch.writeUInt16LE(8, 10);
-    ch.writeUInt16LE(0, 12);
-    ch.writeUInt16LE(0, 14);
-    ch.writeUInt32LE(sum, 16);
-    ch.writeUInt32LE(compressed.length, 20);
-    ch.writeUInt32LE(f.data.length, 24);
-    ch.writeUInt16LE(nameBuf.length, 28);
-    ch.writeUInt16LE(0, 30);
-    ch.writeUInt16LE(0, 32);
-    ch.writeUInt16LE(0, 34);
-    ch.writeUInt16LE(0, 36);
-    ch.writeUInt32LE(0, 38);
-    ch.writeUInt32LE(offset, 42);
-    nameBuf.copy(ch, 46);
-
-    localChunks.push(lh, compressed);
-    centralChunks.push(ch);
-    offset += lh.length + compressed.length;
-  }
-
-  const centralBuf = Buffer.concat(centralChunks);
-  const eocd = Buffer.alloc(22);
-  eocd.writeUInt32LE(0x06054b50, 0);
-  eocd.writeUInt16LE(0, 4);
-  eocd.writeUInt16LE(0, 6);
-  eocd.writeUInt16LE(files.length, 8);
-  eocd.writeUInt16LE(files.length, 10);
-  eocd.writeUInt32LE(centralBuf.length, 12);
-  eocd.writeUInt32LE(offset, 16);
-  eocd.writeUInt16LE(0, 20);
-
-  return Buffer.concat([...localChunks, centralBuf, eocd]);
-}
 
 function extractReadableTextFromRecord(fileRecord: ReturnType<typeof getFileById>): {
   text: string;
@@ -1928,14 +1970,19 @@ Ders: ${fileRecord.subject}
   }
 });
 
-// 1. Health check & status
+// 1. Lightweight ping & Health check
+app.get('/api/ping', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('text/plain').send('ok');
+});
+
 app.get('/api/health', (req, res) => {
   const customKey = req.headers['x-gemini-api-key'] as string;
   const hasKey = !!(customKey || process.env.GEMINI_API_KEY);
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     status: 'ok',
     hasKey,
-    availableModels: ALLOWED_GEMINI_MODELS,
     timestamp: new Date().toISOString(),
   });
 });
@@ -3115,6 +3162,22 @@ function renderHtmlWithSeo(rawHtml: string, req: express.Request): string {
     }
   }
 
+  // Dynamic SEO for EduWiki Blog articles (/blog/<slug>)
+  const blogSlug = parseBlogSlugPath(reqPath);
+  if (blogSlug) {
+    const post = findBlogMetaBySlug(blogSlug);
+    if (post) {
+      meta = {
+        ...meta,
+        title: `${post.title} | EduWiki Blog`,
+        description: post.summary,
+        siteName: 'EduWiki Blog',
+        indexable: true,
+      };
+      canonicalPath = `/blog/${post.slug}`;
+    }
+  }
+
   const canonicalUrl = `${origin}${canonicalPath}`;
   const ogImageUrl = `${origin}/logo.jpg`;
 
@@ -3201,15 +3264,17 @@ app.get('/robots.txt', (req, res) => {
 app.get('/sitemap.xml', (req, res) => {
   const origin = resolveRequestOrigin(req);
   const today = new Date().toISOString().split('T')[0];
-  const publicFiles = listPublicFiles(100);
+  const publicFiles = listPublicFiles(200);
   const publicFilePaths = publicFiles
     .map((f) => f.publicUrl)
     .filter((u): u is string => Boolean(u));
+  const blogPaths = BLOG_POSTS_METADATA.map((b) => `/blog/${b.slug}`);
 
   const indexablePaths = Array.from(
     new Set([
       '/',
       ...APP_ROUTES.filter((r) => r.indexable).map((r) => r.path),
+      ...blogPaths,
       ...publicFilePaths,
     ])
   );
@@ -3221,7 +3286,8 @@ app.get('/sitemap.xml', (req, res) => {
         routePath === '/anasayfa' ||
         routePath === '/ingilizce' ||
         routePath === '/dersler' ||
-        routePath === '/sozluk'
+        routePath === '/sozluk' ||
+        routePath === '/blog'
           ? '1.0'
           : '0.8';
       return `  <url>\n    <loc>${origin}${routePath}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
@@ -3574,6 +3640,13 @@ function startNextQuestion(room: ArenaRoom) {
 
 // Setup Vite or Static File Serving + HTTP/WebSocket Server
 async function startServer() {
+  try {
+    const { seededCount } = seedCuratedPublicFiles();
+    console.log(`EduWiki curated public files synchronized (${seededCount} documents ready).`);
+  } catch (seedErr) {
+    console.error('Curated file seeding error:', seedErr);
+  }
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },

@@ -113,10 +113,39 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     correctAnswer: 0,
     explanation: 'Aktarma sözden önce virgül, alıntı uyarısının sonunda ünlem veya nokta, cümle sonunda nokta kullanılır.',
   },
-
-  // MATEMATİK (7-12)
   {
     id: 7,
+    subject: 'Türkçe',
+    topic: 'Söz Sanatları ve Benzetme',
+    question:
+      '"Kış güneşinin altında bembeyaz kar taneleri pamuk tarlası gibi uzanıyordu." cümlesinde aşağıdaki söz sanatlarından hangisi vardır?',
+    options: [
+      'Kişileştirme (İnsana özgü özellik verme)',
+      'Benzetme (Teşbih)',
+      'Abartma (Mübalağa)',
+      'Konuşturma (İntak)',
+    ],
+    correctAnswer: 1,
+    explanation: '"Pamuk tarlası gibi" ifadesiyle karla kaplı alan pamuk tarlasına benzetilmiştir.',
+  },
+  {
+    id: 8,
+    subject: 'Türkçe',
+    topic: 'Öznel ve Nesnel Yargılar',
+    question: 'Aşağıdaki cümlelerin hangisinde kişiden kişiye değişmeyen "nesnel" bir yargı vardır?',
+    options: [
+      'Türkiye’nin en büyüleyici şehri kesinlikle İzmir’dir.',
+      'Bu macera romanı şimdiye kadar okuduğum en sürükleyici kitaptı.',
+      'Cumhuriyet 29 Ekim 1923 tarihinde ilan edilmiştir.',
+      'Sonbahar mevsimi insana her zaman tarifsiz bir huzur verir.',
+    ],
+    correctAnswer: 2,
+    explanation: 'Cumhuriyetin ilan tarihi herkesçe kanıtlanabilir, kişisel görüş içermeyen nesnel bir bilgidir.',
+  },
+
+  // MATEMATİK (9-16)
+  {
+    id: 9,
     subject: 'Matematik',
     topic: 'Doğal Sayılar ve Bölükler',
     question:
@@ -126,7 +155,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Binler bölüğü 852’dir. Rakamların sayı değerleri toplamı 8 + 5 + 2 = 15 olur.',
   },
   {
-    id: 8,
+    id: 10,
     subject: 'Matematik',
     topic: 'Kesirlerle İşlemler',
     question:
@@ -136,7 +165,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Roman: 120 × 2/5 = 48. Bilim: 120 × 1/4 = 30. Şiir: 120 − (48 + 30) = 42.',
   },
   {
-    id: 9,
+    id: 11,
     subject: 'Matematik',
     topic: 'Ondalık Gösterim ve Yüzdeler',
     question:
@@ -146,7 +175,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: '250 × 20/100 = 50 TL indirim yapılır. İndirimli fiyat = 250 − 50 = 200 TL.',
   },
   {
-    id: 10,
+    id: 12,
     subject: 'Matematik',
     topic: 'Geometrik Kavramlar & Açılar',
     question:
@@ -161,7 +190,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Üçgenin iç açıları toplamı 180°dir: 180 − (48 + 67) = 65°. Tüm açılar 90°den küçük olduğu için dar açılıdır.',
   },
   {
-    id: 11,
+    id: 13,
     subject: 'Matematik',
     topic: 'Alan ve Çevre Ölçme',
     question:
@@ -171,7 +200,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Kısa + Uzun = 44 ÷ 2 = 22 cm. (22 − 6) ÷ 2 = 8 cm kısa, 14 cm uzun kenar. Alan = 8 × 14 = 112 cm².',
   },
   {
-    id: 12,
+    id: 14,
     subject: 'Matematik',
     topic: 'Veri Toplama ve Aritmetik Ortalama',
     question:
@@ -180,10 +209,30 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     correctAnswer: 2,
     explanation: 'Toplam puan 4 × 90 = 360 olmalı. İlk üç toplam: 82 + 88 + 94 = 264. 360 − 264 = 96.',
   },
-
-  // FEN BİLİMLERİ (13-18)
   {
-    id: 13,
+    id: 15,
+    subject: 'Matematik',
+    topic: 'Üslü İfadeler ve İşlem Önceliği',
+    question:
+      '4² + 3³ × 2 işleminin sonucu kaçtır?',
+    options: ['43', '70', '86', '98'],
+    correctAnswer: 1,
+    explanation: 'Önce üslü ifadeler hesaplanır: 4² = 16, 3³ = 27. Çarpma önceliklidir: 27 × 2 = 54. Son olarak 16 + 54 = 70.',
+  },
+  {
+    id: 16,
+    subject: 'Matematik',
+    topic: 'Zaman Ölçme ve Süre Hesabı',
+    question:
+      'Saat 09:45’te başlayan bir bilim atölyesi 2 saat 35 dakika sürmüştür. Atölye saat kaçta sona ermiştir?',
+    options: ['11:20', '12:10', '12:20', '12:30'],
+    correctAnswer: 2,
+    explanation: '09:45 + 2 saat = 11:45. 11:45 üzerine 35 dakika eklenirse (15 dk -> 12:00, kalan 20 dk -> 12:20) sonuç 12:20 olur.',
+  },
+
+  // FEN BİLİMLERİ (17-24)
+  {
+    id: 17,
     subject: 'Fen Bilimleri',
     topic: 'Güneş, Dünya ve Ay',
     question:
@@ -198,7 +247,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Ay ışık kaynağı değildir; Dünya etrafında dolanırken Güneş’ten aldığı ışığı farklı açılarla yansıttığı için evreler oluşur.',
   },
   {
-    id: 14,
+    id: 18,
     subject: 'Fen Bilimleri',
     topic: 'Canlılar Dünyası',
     question:
@@ -208,7 +257,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Vücudu tüylerle kaplı olan, yumurtayla çoğalan ve akciğer solunumu yapan omurgalı sınıfı kuşlardır.',
   },
   {
-    id: 15,
+    id: 19,
     subject: 'Fen Bilimleri',
     topic: 'Kuvvetin Ölçülmesi ve Sürtünme',
     question:
@@ -218,7 +267,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Buz pisti en az pürüzlü yüzeydir; sürtünme kuvveti en küçük olduğu için araba en uzağa gider.',
   },
   {
-    id: 16,
+    id: 20,
     subject: 'Fen Bilimleri',
     topic: 'Maddenin Değişimi ve Hal Değişimi',
     question:
@@ -228,7 +277,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Odadaki su buharının (gaz) soğuk cama çarparak ısı verip sıvı hâle geçmesi yoğuşmadır.',
   },
   {
-    id: 17,
+    id: 21,
     subject: 'Fen Bilimleri',
     topic: 'Işığın Yayılması',
     question:
@@ -243,7 +292,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Opak cisim ışık kaynağına yaklaştırıldığında perde üzerindeki tam gölgenin boyu büyür.',
   },
   {
-    id: 18,
+    id: 22,
     subject: 'Fen Bilimleri',
     topic: 'Basit Elektrik Devreleri',
     question:
@@ -257,10 +306,30 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     correctAnswer: 1,
     explanation: 'Pil sayısı sabitken ampul sayısı artırılırsa enerji paylaşılır ve her ampulün parlaklığı azalır.',
   },
-
-  // SOSYAL, DİN & İNGİLİZCE (19-24)
   {
-    id: 19,
+    id: 23,
+    subject: 'Fen Bilimleri',
+    topic: 'Isı ve Sıcaklık',
+    question:
+      'Sıcaklığı 80 °C olan bir miktar su ile sıcaklığı 20 °C olan bir miktar su birbirine karıştırılırsa son denge sıcaklığı aşağıdakilerden hangisi OLABİLİR?',
+    options: ['15 °C', '20 °C', '48 °C', '85 °C'],
+    correctAnswer: 2,
+    explanation: 'Isı alışverişi sonunda denge sıcaklığı daima iki başlangıç sıcaklığının (20 °C ile 80 °C) arasında bir değer olur.',
+  },
+  {
+    id: 24,
+    subject: 'Fen Bilimleri',
+    topic: 'İnsan ve Çevre · Biyoçeşitlilik',
+    question:
+      'Aşağıdakilerden hangisi ülkemizde nesli tükenme tehlikesiyle karşı karşıya olan canlı türlerinden biridir?',
+    options: ['Kelaynak kuşu', 'Ev serçesi', 'Karasinek', 'Kültür mantarı'],
+    correctAnswer: 0,
+    explanation: 'Şanlıurfa Birecik bölgesinde koruma altında tutulan Kelaynak kuşları ülkemizde nesli tehlike altındaki türlerdendir.',
+  },
+
+  // SOSYAL, DİN & İNGİLİZCE (25-32)
+  {
+    id: 25,
     subject: 'Sosyal, Din & İngilizce',
     topic: 'Sosyal Bilgiler · Evimiz Dünya',
     question:
@@ -275,7 +344,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Fiziki haritalarda renkler deniz seviyesinden yüksekliği (yükselti basamaklarını) gösterir.',
   },
   {
-    id: 20,
+    id: 26,
     subject: 'Sosyal, Din & İngilizce',
     topic: 'Sosyal Bilgiler · Ortak Mirasımız',
     question:
@@ -285,7 +354,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Göbeklitepe (Şanlıurfa), yaklaşık 12.000 yıllık geçmişiyle bilinen en eski anıtsal yapı topluluğudur.',
   },
   {
-    id: 21,
+    id: 27,
     subject: 'Sosyal, Din & İngilizce',
     topic: 'Sosyal Bilgiler · Haklarım ve Sorumluluklarım',
     question:
@@ -300,7 +369,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Bilinçli tüketici ayıplı mal durumunda fiş/fatura ile değişim veya iade hakkını kullanır.',
   },
   {
-    id: 22,
+    id: 28,
     subject: 'Sosyal, Din & İngilizce',
     topic: 'Din Kültürü · Ramazan ve Oruç',
     question:
@@ -310,7 +379,27 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'Oruca başlamadan önce imsak vaktinden evvel yenilen yemeğe sahur denir.',
   },
   {
-    id: 23,
+    id: 29,
+    subject: 'Sosyal, Din & İngilizce',
+    topic: 'Din Kültürü · Allah İnancı',
+    question:
+      'Allah’ın gizli veya açık söylenen her sesi eksiksiz duyması ve işitmesi anlamına gelen güzel ismi hangisidir?',
+    options: ['Basir', 'Semi', 'Alim', 'Kadir'],
+    correctAnswer: 1,
+    explanation: 'Semi ismi Allah’ın her şeyi işitmesi anlamına gelir.',
+  },
+  {
+    id: 30,
+    subject: 'Sosyal, Din & İngilizce',
+    topic: 'Din Kültürü · Çevremizde Dinin İzleri',
+    question:
+      'Camilerde cuma ve bayram günleri imamın hutbe okumak için çıktığı yüksek merdivenli bölüme ne ad verilir?',
+    options: ['Mihrap', 'Minber', 'Şadırvan', 'Kubbe'],
+    correctAnswer: 1,
+    explanation: 'Hatibin hutbe okumak üzere çıktığı merdivenli yapıya minber denir.',
+  },
+  {
+    id: 31,
     subject: 'Sosyal, Din & İngilizce',
     topic: 'İngilizce · Neighbourhood & Directions',
     question:
@@ -320,7 +409,7 @@ const IOKBS_QUESTION_BANK: IokbsQuestion[] = [
     explanation: 'İki yerin ("the bakery and the library") arasında olduğunu ifade etmek için "between" kullanılır.',
   },
   {
-    id: 24,
+    id: 32,
     subject: 'Sosyal, Din & İngilizce',
     topic: 'İngilizce · Life in Nature',
     question:
@@ -348,17 +437,17 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 export const BurslulukMockExamView: React.FC = () => {
   const { addXP, unlockBadge, recordExamResult, addMistakeNote, showToast } = useApp();
 
-  const [mode, setMode] = useState<'full24' | 'quick12'>('full24');
+  const [mode, setMode] = useState<'full32' | 'quick12'>('full32');
   const [stage, setStage] = useState<'intro' | 'active' | 'results'>('intro');
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [flaggedIds, setFlaggedIds] = useState<number[]>([]);
-  const [timeLeftSec, setTimeLeftSec] = useState(36 * 60);
+  const [timeLeftSec, setTimeLeftSec] = useState(48 * 60);
   const [filterSubject, setFilterSubject] = useState<BurslulukSubject | 'all'>('all');
   const [mistakesExported, setMistakesExported] = useState(false);
 
   const examQuestions = useMemo(() => {
-    if (mode === 'full24') return IOKBS_QUESTION_BANK;
+    if (mode === 'full32') return IOKBS_QUESTION_BANK;
     // Balanced 12-question mock: 3 per subject
     return SUBJECT_ORDER.flatMap((subj) =>
       IOKBS_QUESTION_BANK.filter((q) => q.subject === subj).slice(0, 3)
@@ -367,14 +456,14 @@ export const BurslulukMockExamView: React.FC = () => {
 
   const currentQuestion = examQuestions[currentIdx] || examQuestions[0];
 
-  const startExam = (chosenMode: 'full24' | 'quick12') => {
+  const startExam = (chosenMode: 'full32' | 'quick12') => {
     setMode(chosenMode);
     setAnswers({});
     setFlaggedIds([]);
     setCurrentIdx(0);
     setFilterSubject('all');
     setMistakesExported(false);
-    setTimeLeftSec(chosenMode === 'full24' ? 36 * 60 : 18 * 60);
+    setTimeLeftSec(chosenMode === 'full32' ? 48 * 60 : 18 * 60);
     setStage('active');
   };
 
@@ -394,9 +483,9 @@ export const BurslulukMockExamView: React.FC = () => {
     const estimatedScore = Math.round(100 + (totalNet / examQuestions.length) * 400);
 
     recordExamResult({
-      examPackId: mode === 'full24' ? 'iokbs-5-full-24' : 'iokbs-5-quick-12',
+      examPackId: mode === 'full32' ? 'iokbs-5-full-32' : 'iokbs-5-quick-12',
       subject: 'Bursluluk (İOKBS) Genel Deneme',
-      examTerm: mode === 'full24' ? '24 Soruluk Tam Deneme' : '12 Soruluk Hızlı Deneme',
+      examTerm: mode === 'full32' ? '32 Soruluk Tam Deneme' : '12 Soruluk Hızlı Deneme',
       gradeLevel: '5. Sınıf',
       mode: 'written',
       score: estimatedScore,
@@ -561,19 +650,19 @@ export const BurslulukMockExamView: React.FC = () => {
                 Tam Kapsamlı Sınav
               </div>
               <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                5. Sınıf İOKBS Genel Deneme (24 Soru)
+                5. Sınıf İOKBS Genel Deneme (32 Soru)
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Türkçe (6) · Matematik (6) · Fen Bilimleri (6) · Sosyal, Din & İngilizce (6) branşlarından 24 özgün soru. Süre: 36 dakika.
+                Türkçe (8) · Matematik (8) · Fen Bilimleri (8) · Sosyal, Din & İngilizce (8) branşlarından 32 özgün soru. Süre: 48 dakika.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => startExam('full24')}
+              onClick={() => startExam('full32')}
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 px-5 py-3 text-xs font-black text-white transition"
             >
               <Play className="h-4 w-4" />
-              <span>24 Soruluk Denemeyi Başlat</span>
+              <span>32 Soruluk Denemeyi Başlat</span>
             </button>
           </div>
 

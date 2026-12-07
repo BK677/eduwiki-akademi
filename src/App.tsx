@@ -122,6 +122,16 @@ const TurkishDictionaryView = lazy(() =>
     default: m.TurkishDictionaryView,
   }))
 );
+const EduWikiBlogView = lazy(() =>
+  import('./components/blog/EduWikiBlogView').then((m) => ({
+    default: m.EduWikiBlogView,
+  }))
+);
+const SupportCenterView = lazy(() =>
+  import('./components/support/SupportCenterView').then((m) => ({
+    default: m.SupportCenterView,
+  }))
+);
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="min-h-[45vh] flex items-center justify-center">
@@ -134,6 +144,7 @@ const RouteLoadingFallback: React.FC = () => (
 
 const PUBLIC_NAV_LINKS = [
   { tab: 'dashboard', label: 'Anasayfa', href: '/anasayfa' },
+  { tab: 'blog', label: 'Blog', href: '/blog' },
   { tab: 'dictionary', label: 'Sözlük (TDK)', href: '/sozluk' },
   { tab: 'files', label: 'Dosyalar', href: '/dosyalar' },
   { tab: 'unit-explorer', label: 'Dersler', href: '/dersler' },
@@ -144,6 +155,7 @@ const PUBLIC_NAV_LINKS = [
   { tab: 'turkey-spelling', label: 'Harita & Yazım', href: '/harita-yazim' },
   { tab: 'live-arena', label: 'Canlı Arena', href: '/canli-arena' },
   { tab: 'articles', label: 'Makaleler', href: '/makaleler' },
+  { tab: 'support', label: 'Destek', href: '/destek' },
   { tab: 'about-us', label: 'Hakkımızda', href: '/hakkimizda' },
 ];
 
@@ -203,9 +215,25 @@ const MainLayout: React.FC = () => {
 
   if (activeTab === 'dictionary') {
     return (
-      <Suspense fallback={<RouteLoadingFallback />}>
-        <TurkishDictionaryView />
-      </Suspense>
+      <>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <TurkishDictionaryView />
+        </Suspense>
+        {renderSharedModals()}
+        <OfflineIndicator />
+      </>
+    );
+  }
+
+  if (activeTab === 'blog') {
+    return (
+      <>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <EduWikiBlogView />
+        </Suspense>
+        {renderSharedModals()}
+        <OfflineIndicator />
+      </>
     );
   }
 
@@ -272,6 +300,10 @@ const MainLayout: React.FC = () => {
         return <TurkeyMapAndSpellingView />;
       case 'goals-cert':
         return <StudyGoalsCertificateView />;
+      case 'blog':
+        return <EduWikiBlogView />;
+      case 'support':
+        return <SupportCenterView />;
       case 'legal':
         return <LegalDocsView />;
       default:

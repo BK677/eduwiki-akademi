@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { ArticleCategory, Article } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { generateGeminiArticle } from '../../services/geminiService';
+import studyStrategyImg from '../../assets/images/blog_study_strategy_1796660301030.jpg';
+import scienceLabImg from '../../assets/images/blog_science_lab_1796660299732.jpg';
+import digitalCodingImg from '../../assets/images/blog_digital_coding_1796660299985.jpg';
+import examCalmImg from '../../assets/images/blog_exam_calm_1796660300780.jpg';
 import {
   X,
   Sparkles,
@@ -47,15 +51,15 @@ export const GenerateArticleModal: React.FC<GenerateArticleModalProps> = ({
   const getCategoryImage = (cat: ArticleCategory) => {
     switch (cat) {
       case 'Sınav Stratejileri':
-        return 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1200&q=80';
+        return studyStrategyImg;
       case 'Verimli Çalışma':
-        return 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1200&q=80';
+        return examCalmImg;
       case 'Yapay Zeka & Teknoloji':
-        return 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80';
+        return digitalCodingImg;
       case 'Maarif Modeli':
-        return 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80';
+        return scienceLabImg;
       case 'Bilim & Kodlama':
-        return 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80';
+        return digitalCodingImg;
     }
   };
 

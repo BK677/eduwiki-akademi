@@ -95,6 +95,31 @@ db.exec(`
     updated_at TEXT NOT NULL,
     PRIMARY KEY (file_id, user_id)
   );
+
+  CREATE TABLE IF NOT EXISTS password_resets (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    code_salt TEXT NOT NULL,
+    attempts INTEGER DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    used_at TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS support_tickets (
+    id TEXT PRIMARY KEY,
+    ticket_code TEXT UNIQUE NOT NULL,
+    user_id TEXT DEFAULT NULL,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    category TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT DEFAULT 'open',
+    created_at TEXT NOT NULL
+  );
 `);
 
 try {
@@ -872,12 +897,96 @@ export function getFileBySlugs(subjectSlug: string, fileSlug: string, viewerId?:
   return row ? mapFileRow(row) : null;
 }
 
-export function listPublicFiles(limit = 50): StoredFileRecord[] {
-  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
+export function listPublicFiles(limit = 100): StoredFileRecord[] {
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
   const rows = db
     .prepare(`SELECT * FROM user_files WHERE visibility = 'public' ORDER BY created_at DESC LIMIT ?`)
     .all(safeLimit) as any[];
   return rows.map((r) => mapFileRow(r));
+}
+
+export function upsertSeededPublicFile(input: {
+  id: string;
+  fileName: string;
+  storedName: string;
+  mimeType: string;
+  sizeBytes: number;
+  subject: string;
+  unitTitle: string;
+  description: string;
+  subjectSlug: string;
+  fileSlug: string;
+  createdAt: string;
+}): void {
+  const existingById = db
+    .prepare(`SELECT id, owner_id FROM user_files WHERE id = ?`)
+    .get(input.id) as { id: string; owner_id: string } | undefined;
+
+  if (existingById) {
+    if (existingById.owner_id === 'eduwiki_editorial') {
+      db.prepare(`
+        UPDATE user_files SET
+          file_name = ?,
+          stored_name = ?,
+          mime_type = ?,
+          category = 'word',
+          size_bytes = ?,
+          subject = ?,
+          unit_title = ?,
+          description = ?,
+          visibility = 'public',
+          subject_slug = ?,
+          file_slug = ?,
+          updated_at = ?
+        WHERE id = ? AND owner_id = 'eduwiki_editorial'
+      `).run(
+        input.fileName,
+        input.storedName,
+        input.mimeType,
+        input.sizeBytes,
+        input.subject,
+        input.unitTitle,
+        input.description,
+        input.subjectSlug,
+        input.fileSlug,
+        input.createdAt,
+        input.id
+      );
+    }
+    return;
+  }
+
+  const existingBySlug = db
+    .prepare(`SELECT id FROM user_files WHERE subject_slug = ? AND file_slug = ?`)
+    .get(input.subjectSlug, input.fileSlug);
+
+  if (existingBySlug) {
+    return;
+  }
+
+  db.prepare(`
+    INSERT INTO user_files (
+      id, owner_id, owner_email, owner_name, file_name, stored_name,
+      mime_type, category, size_bytes, subject, unit_title, description, visibility,
+      subject_slug, file_slug, edited_content, is_edited, original_stored_name, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'word', ?, ?, ?, ?, 'public', ?, ?, NULL, 0, NULL, ?, ?)
+  `).run(
+    input.id,
+    'eduwiki_editorial',
+    '',
+    'EduWiki Akademi Yayın Kurulu',
+    input.fileName,
+    input.storedName,
+    input.mimeType,
+    input.sizeBytes,
+    input.subject,
+    input.unitTitle,
+    input.description,
+    input.subjectSlug,
+    input.fileSlug,
+    input.createdAt,
+    input.createdAt
+  );
 }
 
 export function updateFileVisibility(
@@ -1072,3 +1181,185 @@ try {
 } catch (err) {
   console.warn('Demo seed notice:', err);
 }
+
+// ==========================================
+// PASSWORD RESET (ŞİFREMİ UNUTTUM) FUNCTIONS
+// ==========================================
+export function createPasswordResetRequest(email: string): {
+  resetCode: string;
+  expiresInMinutes: number;
+  isGoogleUser: boolean;
+} {
+  const normalizedEmail = email.trim().toLowerCase();
+  const userRow = db
+    .prepare(`SELECT id, email, is_google_user FROM users WHERE email = ?`)
+    .get(normalizedEmail) as { id: string; email: string; is_google_user: number } | undefined;
+
+  if (!userRow) {
+    throw new Error('USER_NOT_FOUND');
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const { hash, salt } = hashPassword(code);
+  const id = 'rst_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  const now = new Date();
+  const expiresMinutes = 15;
+  const expiresAt = new Date(now.getTime() + expiresMinutes * 60 * 1000).toISOString();
+
+  // Invalidate any previous unused reset codes for this user
+  db.prepare(`UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL`).run(
+    now.toISOString(),
+    userRow.id
+  );
+
+  db.prepare(`
+    INSERT INTO password_resets (
+      id, user_id, email, code_hash, code_salt, attempts, expires_at, used_at, created_at
+    ) VALUES (?, ?, ?, ?, ?, 0, ?, NULL, ?)
+  `).run(id, userRow.id, normalizedEmail, hash, salt, expiresAt, now.toISOString());
+
+  return {
+    resetCode: code,
+    expiresInMinutes: expiresMinutes,
+    isGoogleUser: Boolean(userRow.is_google_user),
+  };
+}
+
+export function completePasswordReset(email: string, code: string, newPassword: string): void {
+  const normalizedEmail = email.trim().toLowerCase();
+  const cleanCode = code.trim();
+  if (!cleanCode || cleanCode.length !== 6) {
+    throw new Error('INVALID_CODE');
+  }
+  if (!newPassword || newPassword.length < 6) {
+    throw new Error('WEAK_PASSWORD');
+  }
+
+  const resetRow = db
+    .prepare(`
+      SELECT * FROM password_resets
+      WHERE email = ? AND used_at IS NULL
+      ORDER BY created_at DESC
+      LIMIT 1
+    `)
+    .get(normalizedEmail) as
+    | {
+        id: string;
+        user_id: string;
+        code_hash: string;
+        code_salt: string;
+        attempts: number;
+        expires_at: string;
+      }
+    | undefined;
+
+  if (!resetRow) {
+    throw new Error('RESET_NOT_FOUND');
+  }
+
+  if (new Date(resetRow.expires_at).getTime() < Date.now()) {
+    throw new Error('CODE_EXPIRED');
+  }
+
+  if (Number(resetRow.attempts || 0) >= 5) {
+    throw new Error('TOO_MANY_ATTEMPTS');
+  }
+
+  const valid = verifyPassword(cleanCode, resetRow.code_hash, resetRow.code_salt);
+  if (!valid) {
+    db.prepare(`UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?`).run(resetRow.id);
+    throw new Error('INVALID_CODE');
+  }
+
+  const { hash, salt } = hashPassword(newPassword);
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    UPDATE users SET
+      password_hash = ?,
+      password_salt = ?,
+      updated_at = ?
+    WHERE id = ?
+  `).run(hash, salt, now, resetRow.user_id);
+
+  db.prepare(`UPDATE password_resets SET used_at = ? WHERE id = ?`).run(now, resetRow.id);
+
+  // Revoke all previous sessions for security after password change
+  db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(resetRow.user_id);
+}
+
+// ==========================================
+// SUPPORT TICKETS (/destek) FUNCTIONS
+// ==========================================
+export interface SupportTicketRecord {
+  id: string;
+  ticketCode: string;
+  name: string;
+  email: string;
+  category: string;
+  subject: string;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
+export function createSupportTicket(input: {
+  userId?: string;
+  name: string;
+  email: string;
+  category: string;
+  subject: string;
+  message: string;
+}): SupportTicketRecord {
+  const id = 'tkt_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  const ticketCode = `EDW-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const createdAt = new Date().toISOString();
+
+  const name = input.name.trim().slice(0, 100);
+  const email = input.email.trim().toLowerCase().slice(0, 140);
+  const category = input.category.trim().slice(0, 60);
+  const subject = input.subject.trim().slice(0, 160);
+  const message = input.message.trim().slice(0, 2500);
+
+  db.prepare(`
+    INSERT INTO support_tickets (
+      id, ticket_code, user_id, name, email, category, subject, message, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)
+  `).run(id, ticketCode, input.userId || null, name, email, category, subject, message, createdAt);
+
+  return {
+    id,
+    ticketCode,
+    name,
+    email,
+    category,
+    subject,
+    message,
+    status: 'open',
+    createdAt,
+  };
+}
+
+export function lookupSupportTicket(ticketCode: string, email: string): SupportTicketRecord | null {
+  const cleanCode = ticketCode.trim().toUpperCase();
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanCode || !cleanEmail) return null;
+
+  const row = db
+    .prepare(`SELECT * FROM support_tickets WHERE ticket_code = ? AND email = ? LIMIT 1`)
+    .get(cleanCode, cleanEmail) as any;
+
+  if (!row) return null;
+  return {
+    id: row.id,
+    ticketCode: row.ticket_code,
+    name: row.name,
+    email: row.email,
+    category: row.category,
+    subject: row.subject,
+    message: row.message,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+

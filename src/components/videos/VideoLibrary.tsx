@@ -38,11 +38,12 @@ export const VideoLibrary: React.FC = () => {
     MAARIF_5_SUBJECTS.forEach((subject) => {
       subject.units.forEach((unit) => {
         let mappedSubject: Subject = 'Matematik';
-        if (subject.id === 'fen') mappedSubject = 'Fen Bilimleri';
+        if (subject.id === 'fen-bilimleri') mappedSubject = 'Fen Bilimleri';
         else if (subject.id === 'turkce') mappedSubject = 'Türkçe & Edebiyat';
-        else if (subject.id === 'sosyal') mappedSubject = 'Sosyal Bilgiler & Tarih';
+        else if (subject.id === 'sosyal-bilgiler') mappedSubject = 'Sosyal Bilgiler & Tarih';
         else if (subject.id === 'ingilizce') mappedSubject = 'İngilizce';
-        else if (subject.id === 'bilisim') mappedSubject = 'Kodlama & Robotik';
+        else if (subject.id === 'din-kulturu') mappedSubject = 'Din Kültürü ve Ahlak Bilgisi';
+        else if (subject.id === 'bilisim-teknolojileri') mappedSubject = 'Kodlama & Robotik';
 
         list.push({
           id: `maarif5_${subject.id}_${unit.id}`,
@@ -68,17 +69,20 @@ export const VideoLibrary: React.FC = () => {
     return list;
   }, []);
 
+  const matchVideoFilter = (v: VideoLesson, filter: string): boolean => {
+    if (filter === 'Tümü') return true;
+    if (filter === 'Matematik') return v.subject === 'Matematik';
+    if (filter === 'Fen Bilimleri') return v.subject === 'Fen Bilimleri' || v.subject === 'Fizik';
+    if (filter === 'Türkçe') return v.subject === 'Türkçe & Edebiyat';
+    if (filter === 'Sosyal Bilgiler') return v.subject === 'Sosyal Bilgiler & Tarih';
+    if (filter === 'Din Kültürü') return v.subject === 'Din Kültürü ve Ahlak Bilgisi';
+    if (filter === 'İngilizce') return v.subject === 'İngilizce';
+    if (filter === 'Bilişim & Kodlama') return v.subject === 'Kodlama & Robotik';
+    return true;
+  };
+
   const filteredVideos = useMemo(() => {
-    if (selectedSubjectFilter === 'Tümü') return all5thGradeVideos;
-    return all5thGradeVideos.filter((v) => {
-      if (selectedSubjectFilter === 'Matematik') return v.subject === 'Matematik';
-      if (selectedSubjectFilter === 'Fen Bilimleri') return v.subject === 'Fen Bilimleri';
-      if (selectedSubjectFilter === 'Türkçe') return v.subject === 'Türkçe & Edebiyat';
-      if (selectedSubjectFilter === 'Sosyal Bilgiler') return v.subject === 'Sosyal Bilgiler & Tarih';
-      if (selectedSubjectFilter === 'İngilizce') return v.subject === 'İngilizce';
-      if (selectedSubjectFilter === 'Bilişim & Kodlama') return v.subject === 'Kodlama & Robotik';
-      return true;
-    });
+    return all5thGradeVideos.filter((v) => matchVideoFilter(v, selectedSubjectFilter));
   }, [all5thGradeVideos, selectedSubjectFilter]);
 
   const [activeVideo, setActiveVideo] = useState<VideoLesson>(filteredVideos[0] || all5thGradeVideos[0]);
@@ -197,31 +201,44 @@ export const VideoLibrary: React.FC = () => {
 
       {/* Subject Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {['Tümü', 'Matematik', 'Fen Bilimleri', 'Türkçe', 'Sosyal Bilgiler', 'İngilizce', 'Bilişim & Kodlama'].map((sub) => (
-          <button
-            key={sub}
-            onClick={() => {
-              setSelectedSubjectFilter(sub);
-              const list = sub === 'Tümü' ? all5thGradeVideos : all5thGradeVideos.filter((v) => {
-                if (sub === 'Matematik') return v.subject === 'Matematik';
-                if (sub === 'Fen Bilimleri') return v.subject === 'Fen Bilimleri';
-                if (sub === 'Türkçe') return v.subject === 'Türkçe & Edebiyat';
-                if (sub === 'Sosyal Bilgiler') return v.subject === 'Sosyal Bilgiler & Tarih';
-                if (sub === 'İngilizce') return v.subject === 'İngilizce';
-                if (sub === 'Bilişim & Kodlama') return v.subject === 'Kodlama & Robotik';
-                return true;
-              });
-              if (list.length > 0) setActiveVideo(list[0]);
-            }}
-            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-              selectedSubjectFilter === sub
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-            }`}
-          >
-            {sub}
-          </button>
-        ))}
+        {[
+          'Tümü',
+          'Matematik',
+          'Fen Bilimleri',
+          'Türkçe',
+          'Sosyal Bilgiler',
+          'İngilizce',
+          'Din Kültürü',
+          'Bilişim & Kodlama',
+        ].map((sub) => {
+          const count = all5thGradeVideos.filter((v) => matchVideoFilter(v, sub)).length;
+          return (
+            <button
+              key={sub}
+              onClick={() => {
+                setSelectedSubjectFilter(sub);
+                const list = all5thGradeVideos.filter((v) => matchVideoFilter(v, sub));
+                if (list.length > 0) setActiveVideo(list[0]);
+              }}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+                selectedSubjectFilter === sub
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <span>{sub}</span>
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                  selectedSubjectFilter === sub
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Video Stage */}

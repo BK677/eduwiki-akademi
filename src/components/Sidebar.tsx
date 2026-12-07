@@ -38,6 +38,8 @@ import {
   Zap,
   Compass,
   ClipboardCheck,
+  Newspaper,
+  LifeBuoy,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -276,6 +278,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       badge: '5. ÇYD',
       badgeColor: 'bg-violet-600 text-white font-bold',
       desc: 'Çoklu Yabancı Dil 8 tema, oyun, video & testler',
+    },
+    {
+      id: 'blog',
+      label: 'EduWiki Blog',
+      icon: Newspaper,
+      badge: 'REHBER',
+      badgeColor: 'bg-rose-600 text-white font-bold',
+      desc: 'Maarif Modeli, sınav ve çalışma yazıları',
+    },
+    {
+      id: 'support',
+      label: 'Destek Merkezi',
+      icon: LifeBuoy,
+      badge: 'YARDIM',
+      badgeColor: 'bg-teal-600 text-white font-bold',
+      desc: 'Sık sorulan sorular & talep takibi',
     },
     {
       id: 'about-us',

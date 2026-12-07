@@ -353,14 +353,27 @@ export const LandingPage: React.FC = () => {
                 Bursluluk
               </a>
 
-              <button
-                onClick={() => {
-                  document.getElementById('makaleler-section')?.scrollIntoView({ behavior: 'smooth' });
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('blog');
                 }}
                 className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
               >
-                Makaleler
-              </button>
+                Blog
+              </a>
+
+              <a
+                href="/destek"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('support');
+                }}
+                className="hover:text-[#e11d48] transition font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
+              >
+                Destek
+              </a>
 
               <button
                 onClick={() =>
@@ -511,6 +524,26 @@ export const LandingPage: React.FC = () => {
               >
                 <Info className="h-4 w-4" />
                 <span>EduWiki Akademi Hakkında</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab('blog');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left font-bold text-slate-800 dark:text-slate-100"
+              >
+                <span>EduWiki Blog & Eğitim Rehberleri</span>
+                <span className="text-[10px] font-extrabold text-rose-600">Girişsiz</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab('support');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
+              >
+                <span>Destek Merkezi & Şifre Yardımı</span>
+                <span className="text-[10px] font-bold text-emerald-600">7/24</span>
               </button>
               <button
                 onClick={() => {
@@ -1579,6 +1612,26 @@ export const LandingPage: React.FC = () => {
               >
                 <Info className="h-3.5 w-3.5" />
                 <span>Hakkımızda</span>
+              </a>
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('blog');
+                }}
+                className="hover:text-[#e11d48] font-bold transition"
+              >
+                EduWiki Blog
+              </a>
+              <a
+                href="/destek"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('support');
+                }}
+                className="hover:text-[#e11d48] font-bold transition"
+              >
+                Destek Merkezi
               </a>
               <button
                 type="button"

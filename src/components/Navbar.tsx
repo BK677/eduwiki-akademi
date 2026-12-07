@@ -24,7 +24,9 @@ import {
   Calendar,
   FileCheck,
   GraduationCap,
-  BookMarked
+  BookMarked,
+  Newspaper,
+  LifeBuoy
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -346,6 +348,28 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                   >
                     <Sliders className="h-4 w-4 text-slate-500" />
                     <span>Derslik Ayarları & API</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setActiveTab('blog');
+                    }}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                  >
+                    <Newspaper className="h-4 w-4 text-rose-600" />
+                    <span>EduWiki Blog</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setActiveTab('support');
+                    }}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                  >
+                    <LifeBuoy className="h-4 w-4 text-teal-600" />
+                    <span>Destek & Yardım Merkezi</span>
                   </button>
 
                   <button

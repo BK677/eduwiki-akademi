@@ -297,7 +297,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
     <div className="space-y-6 pb-12 animate-fadeIn">
 
       {/* ========================================================================= */}
-      {/* 1. MORPA KAMPÜS YUKARI DERSLER ŞERİDİ (SUBJECTS SELECTOR)                */}
+      {/* 1. YUKARI DERSLER ŞERİDİ (SUBJECTS SELECTOR)                             */}
       {/* ========================================================================= */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
         <div className="flex items-center justify-between mb-3 px-1">
@@ -469,7 +469,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. AŞAĞIDA SEÇİLEN DERSİN ÜNİTELERİ (MORPA KAMPÜS AKORDEON LİSTESİ)     */}
+      {/* 3. AŞAĞIDA SEÇİLEN DERSİN ÜNİTELERİ (EDUWİKİ AKORDEON LİSTESİ)        */}
       {/* ========================================================================= */}
       <div className="space-y-4">
         {filteredUnits.map((unit) => {
@@ -527,7 +527,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   </div>
                 </div>
 
-                {/* Right: Action Buttons & Prominent Morpa Plus (+) Button */}
+                {/* Right: Action Buttons & Prominent Plus (+) Button */}
                 <div className="flex items-center gap-2.5 self-end sm:self-auto flex-shrink-0">
                   
                   {/* Direct Launch Workspace Button */}
@@ -549,7 +549,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   </button>
 
                   {/* ============================================================== */}
-                  {/* BÜYÜK VE ŞIK MORPA KAMPÜS "+" (ARTIYA BASINCA KONULAR ÇIKAN) BUTON */}
+                  {/* BÜYÜK VE ŞIK EDUWİKİ "+" (ARTIYA BASINCA KONULAR ÇIKAN) BUTON */}
                   {/* ============================================================== */}
                   <button
                     onClick={() => toggleUnitAccordion(unit.id)}
@@ -574,7 +574,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
               </div>
 
               {/* ============================================================== */}
-              {/* EXPANDED ACCORDION: MORPA KAMPÜS KONULAR LİSTESİ               */}
+              {/* EXPANDED ACCORDION: ÜNİTE KONULAR LİSTESİ                        */}
               {/* ============================================================== */}
               {isExpanded && (
                 <div className="bg-slate-50/80 dark:bg-slate-850/60 border-t border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 animate-fadeIn">
@@ -622,7 +622,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                           </div>
                         </div>
 
-                        {/* Morpa Kampüs Topic Action Buttons */}
+                        {/* Topic Action Buttons */}
                         <div className="flex items-center gap-2 flex-wrap self-end md:self-auto flex-shrink-0 pt-2 md:pt-0">
                           
                           {/* 1. Dersi Çalış / Video */}
@@ -825,7 +825,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       )}
 
       {/* ========================================================================= */}
-      {/* 4. GENİŞ VE FERAH MORPA KAMPÜS DERS ÇALIŞMA EKRANI (STUDY THEATER)        */}
+      {/* 4. GENİŞ VE FERAH DERS ÇALIŞMA EKRANI (STUDY THEATER)                  */}
       {/* ========================================================================= */}
       {activeUnitModal && activeSubjectForModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
@@ -903,7 +903,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
 
             </div>
 
-            {/* 2. TABS BAR: Morpa Kampüs Study Navigation */}
+            {/* 2. TABS BAR: Study Navigation */}
             <div className="flex items-center gap-1 px-4 sm:px-6 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-800 overflow-x-auto text-xs sm:text-sm font-bold">
               <button
                 onClick={() => setModalTab('video')}
@@ -1027,7 +1027,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                         }`}
                       >
                         <GraduationCap className="w-3.5 h-3.5" />
-                        <span>🏫 Morpa Akıllı Tahta Dersi (İnteraktif)</span>
+                        <span>🏫 EduWiki Akıllı Tahta Dersi (İnteraktif)</span>
                       </button>
                     </div>
 
@@ -1062,7 +1062,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                         <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
                           <Lightbulb className="w-4 h-4 text-amber-500 flex-shrink-0" />
                           <span>
-                            <strong>İpucu:</strong> Eğer tarayıcınız YouTube gömmeyi kısıtlarsa, yukarıdan <strong>"Morpa Akıllı Tahta Dersi"</strong> moduna geçebilir veya <strong>"YouTube'da Aç"</strong> butonuna basabilirsiniz.
+                            <strong>İpucu:</strong> Eğer tarayıcınız YouTube gömmeyi kısıtlarsa, yukarıdan <strong>"EduWiki Akıllı Tahta Dersi"</strong> moduna geçebilir veya <strong>"YouTube'da Aç"</strong> butonuna basabilirsiniz.
                           </span>
                         </div>
                         <button
@@ -1074,7 +1074,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                       </div>
                     </div>
                   ) : (
-                    /* INTERACTIVE SMART CHALKBOARD (MORPA KAMPÜS MODU) */
+                    /* INTERACTIVE SMART CHALKBOARD (AKILLI TAHTA MODU) */
                     <div className="relative w-full min-h-[420px] bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-emerald-900 flex flex-col justify-between">
                       {/* Board Header */}
                       <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">

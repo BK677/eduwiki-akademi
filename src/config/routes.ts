@@ -154,6 +154,30 @@ export const APP_ROUTES: RouteMetadata[] = [
     keywords: 'EduWiki Sözlük, TDK sözlük, türkçe sözlük, atasözleri ve deyimler, kelime anlamı',
   },
   {
+    tab: 'blog',
+    path: '/blog',
+    aliases: ['/egitim-blogu'],
+    title: 'EduWiki Blog — Eğitim Rehberleri, Sınav Stratejileri ve Maarif Modeli',
+    description:
+      '5. sınıf Maarif Modeli rehberleri, LGS ve İOKBS bursluluk stratejileri, verimli çalışma teknikleri, okuduğunu anlama ve veli rehberliği yazıları. Giriş yapmadan ücretsiz okuyun.',
+    siteName: 'EduWiki Blog',
+    publicAccess: true,
+    indexable: true,
+    keywords: 'EduWiki Blog, eğitim blogu, verimli ders çalışma, maarif modeli rehberi, sınav stratejileri',
+  },
+  {
+    tab: 'support',
+    path: '/destek',
+    aliases: ['/yardim', '/iletisim'],
+    title: 'Destek Merkezi & Yardım | EduWiki Akademi',
+    description:
+      'EduWiki Akademi yardım merkezi, sıkça sorulan sorular, şifre sıfırlama desteği ve teknik destek talep formu.',
+    siteName: 'EduWiki Akademi',
+    publicAccess: true,
+    indexable: true,
+    keywords: 'EduWiki destek, yardım merkezi, şifre sıfırlama, iletişim',
+  },
+  {
     tab: 'files',
     path: '/dosyalar',
     title: 'Paylaşılan Ders Dosyaları & Özel Arşiv | EduWiki Akademi',
@@ -422,3 +446,11 @@ export function parseDictionaryPath(pathname: string): string | null {
     return match[1].trim();
   }
 }
+
+export function parseBlogSlugPath(pathname: string): string | null {
+  const clean = normalizePathname(pathname);
+  const match = clean.match(/^\/(?:blog|egitim-blogu)\/([a-z0-9-]+)$/i);
+  if (!match) return null;
+  return match[1].toLowerCase();
+}
+

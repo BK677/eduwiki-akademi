@@ -240,7 +240,7 @@ export const FileVaultView: React.FC = () => {
   const loadFiles = async () => {
     setIsLoading(true);
     try {
-      const endpoint = authToken ? '/api/files' : '/api/files/public';
+      const endpoint = authToken ? '/api/files' : '/api/files/public?limit=100';
       const headers: Record<string, string> = { Accept: 'application/json' };
       if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
@@ -1229,7 +1229,7 @@ export const FileVaultView: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[520px] overflow-y-auto pr-1">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[820px] overflow-y-auto pr-1">
                 {filteredFiles.map((file) => {
                   const isOwner = file.isOwner !== false;
                   const isPublic = file.visibility === 'public';

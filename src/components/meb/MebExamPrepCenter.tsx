@@ -118,21 +118,39 @@ export const MebExamPrepCenter: React.FC = () => {
       const ans = (studentAnswers[q.id] || '').trim();
       if (ans.length > 0) answeredCount++;
 
-      const expectedTokens = q.correctAnswer
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-        .split(/\s+/)
-        .filter((w) => w.length > 3);
-      const ansLower = ans.toLowerCase();
-      const matchedTokens = expectedTokens.filter((tok) => ansLower.includes(tok)).length;
-
       let qScore = 0;
-      if (ans.length >= 25 && (matchedTokens >= 2 || expectedTokens.length === 0)) {
-        qScore = q.points;
-      } else if (ans.length >= 15 || matchedTokens >= 1) {
-        qScore = Math.round(q.points * 0.8);
-      } else if (ans.length >= 5) {
-        qScore = Math.round(q.points * 0.5);
+
+      if (q.type === 'multiple_choice' && q.options && q.options.length > 0) {
+        const normalizedAns = ans.toLowerCase();
+        const normalizedCorrect = q.correctAnswer.trim().toLowerCase();
+        if (
+          normalizedAns &&
+          (normalizedAns === normalizedCorrect ||
+            normalizedAns.startsWith(`${normalizedCorrect})`) ||
+            normalizedCorrect.startsWith(normalizedAns))
+        ) {
+          qScore = q.points;
+        }
+      } else {
+        const expectedTokens = q.correctAnswer
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length > 2);
+        const ansLower = ans.toLowerCase();
+        const matchedTokens = expectedTokens.filter((tok) => ansLower.includes(tok)).length;
+
+        if (ans.length >= 20 && (matchedTokens >= 2 || (expectedTokens.length === 1 && matchedTokens === 1) || expectedTokens.length === 0)) {
+          qScore = q.points;
+        } else if (ans.length >= 8 && matchedTokens >= 1) {
+          qScore = Math.round(q.points * 0.85);
+        } else if (ans.length >= 12) {
+          qScore = Math.round(q.points * 0.6);
+        } else if (ans.length >= 3 && matchedTokens >= 1) {
+          qScore = Math.round(q.points * 0.65);
+        } else if (ans.length >= 3) {
+          qScore = Math.round(q.points * 0.35);
+        }
       }
 
       totalScore += qScore;
@@ -142,11 +160,11 @@ export const MebExamPrepCenter: React.FC = () => {
     });
 
     if (answeredCount === 0) {
-      showToast('Değerlendirme için en az bir soruya yanıt yazmalısın. Örnek çözümleri inceleyebilirsin.', 'info');
+      showToast('Değerlendirme için en az bir soruya yanıt yazmalı veya şık seçmelisin. Örnek çözümleri inceleyebilirsin.', 'info');
       return;
     }
 
-    totalScore = Math.min(100, Math.max(20, totalScore));
+    totalScore = Math.min(100, Math.max(0, totalScore));
     setEvaluatedScore(totalScore);
     setIsExamSubmitted(true);
 
@@ -321,7 +339,7 @@ export const MebExamPrepCenter: React.FC = () => {
         </div>
       </div>
 
-      {/* Numbered Questions with Lined Writing Areas */}
+      {/* Numbered Questions with Lined Writing Areas or Multiple Choice Options */}
       <div className="space-y-5">
         {activePack.writtenQuestions.map((q, idx) => (
           <div key={q.id} className="break-inside-avoid space-y-2 border-b border-slate-200 pb-4 last:border-b-0">
@@ -335,7 +353,24 @@ export const MebExamPrepCenter: React.FC = () => {
               </span>
             </div>
 
-            {studentAnswers[q.id]?.trim() ? (
+            {q.type === 'multiple_choice' && q.options && q.options.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-xs text-slate-800">
+                {q.options.map((opt, optIdx) => {
+                  const isPicked = studentAnswers[q.id] === opt;
+                  return (
+                    <div
+                      key={optIdx}
+                      className={`rounded-md border px-2.5 py-1.5 ${
+                        isPicked ? 'border-slate-800 bg-slate-100 font-bold' : 'border-slate-300'
+                      }`}
+                    >
+                      <span className="font-black mr-1.5">{String.fromCharCode(65 + optIdx)})</span>
+                      <MathRichText text={opt} inline />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : studentAnswers[q.id]?.trim() ? (
               <div className="rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-800 whitespace-pre-wrap">
                 {studentAnswers[q.id]}
               </div>
@@ -598,7 +633,11 @@ export const MebExamPrepCenter: React.FC = () => {
                         {idx + 1}
                       </span>
                       <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                        Açık Uçlu Soru
+                        {q.type === 'multiple_choice'
+                          ? 'Çoktan Seçmeli Soru'
+                          : q.type === 'short_answer'
+                          ? 'Kısa Cevaplı Soru'
+                          : 'Açık Uçlu Soru'}
                       </span>
                     </div>
                     <span className="rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 text-xs font-black px-3 py-1 tabular-nums">
@@ -610,19 +649,61 @@ export const MebExamPrepCenter: React.FC = () => {
                     <MathRichText text={q.question} />
                   </div>
 
-                  {/* Student Answer Textarea */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      Cevabınız ve İşlem Basamakları:
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={studentAnswers[q.id] || ''}
-                      onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                      placeholder="Cevabınızı ve çözüm adımlarınızı buraya yazınız..."
-                      className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs sm:text-sm text-slate-900 focus:outline-hidden focus:border-[#e11d48] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white transition"
-                    />
-                  </div>
+                  {/* Student Answer: Radio Buttons for Multiple Choice, Textarea for Open-Ended */}
+                  {q.type === 'multiple_choice' && q.options && q.options.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      {q.options.map((opt, optIdx) => {
+                        const letter = String.fromCharCode(65 + optIdx);
+                        const isSelected = studentAnswers[q.id] === opt;
+                        const isCorrectOpt =
+                          opt.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+
+                        let optClass =
+                          'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+                        if (isExamSubmitted) {
+                          if (isCorrectOpt) {
+                            optClass =
+                              'border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200';
+                          } else if (isSelected && !isCorrectOpt) {
+                            optClass =
+                              'border-rose-500 bg-rose-50 text-rose-900 dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-200';
+                          }
+                        } else if (isSelected) {
+                          optClass =
+                            'border-[#e11d48] bg-rose-50/70 text-rose-900 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-100';
+                        }
+
+                        return (
+                          <button
+                            key={optIdx}
+                            type="button"
+                            onClick={() => handleAnswerChange(q.id, opt)}
+                            className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left text-xs sm:text-sm font-semibold transition ${optClass}`}
+                          >
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/80 dark:bg-slate-900/80 border border-current/20 text-xs font-black">
+                              {letter}
+                            </span>
+                            <span className="flex-1">
+                              <MathRichText text={opt} inline />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        Cevabınız ve İşlem Basamakları:
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={studentAnswers[q.id] || ''}
+                        onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                        placeholder="Cevabınızı ve çözüm adımlarınızı buraya yazınız..."
+                        className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs sm:text-sm text-slate-900 focus:outline-hidden focus:border-[#e11d48] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white transition"
+                      />
+                    </div>
+                  )}
 
                   {/* Solution & Teacher Rubric Toggle */}
                   <div className="pt-1 flex items-center justify-between">

@@ -14,6 +14,7 @@ export type Subject =
   | 'Biyoloji' 
   | 'Türkçe & Edebiyat' 
   | 'Sosyal Bilgiler & Tarih' 
+  | 'Din Kültürü ve Ahlak Bilgisi'
   | 'İngilizce' 
   | 'Kodlama & Robotik';
 

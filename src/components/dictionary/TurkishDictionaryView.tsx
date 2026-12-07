@@ -228,7 +228,7 @@ export const TurkishDictionaryView: React.FC = () => {
     if (pathTerm && pathTerm !== query) {
       setQuery(pathTerm);
       performSearch(pathTerm, mode, false);
-    } else if (!pathTerm && result) {
+    } else if (!pathTerm && (result || errorMsg)) {
       setQuery('');
       setResult(null);
       setErrorMsg(null);

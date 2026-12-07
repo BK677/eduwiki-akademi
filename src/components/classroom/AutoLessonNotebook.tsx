@@ -114,69 +114,103 @@ ${studentNotes || 'Henüz ek not yazılmadı.'}
     showToast('Ders notu Markdown (.md) dosyası olarak indirildi! 📄', 'reward');
   };
 
-  // Export as Printable PDF / HTML Print
+  // Export as Printable PDF / HTML Print (no window.open popup, HTML-escaped)
   const handleExportPDF = () => {
-    const topicTitle = currentTopic || `${subject} Konu Notları`;
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      showToast('Yazdırma penceresi açılamadı. Lütfen açılır pencere (popup) engellemesini kaldırın.', 'info');
-      return;
+    const escapeHtml = (raw: string) =>
+      raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const safeSubject = escapeHtml(subject);
+    const safeTopic = escapeHtml(currentTopic || `${subject} Konu Notları`);
+    const safeUserName = escapeHtml(user?.name || 'Öğrenci');
+    const safeBoard = escapeHtml(boardContent || 'Ders anlatımı esnasında tahtaya not düşülmedi.');
+    const safeNotes = escapeHtml(studentNotes || 'Bu seans için ek çalışma notu girilmedi.');
+    const dateStr = escapeHtml(new Date().toLocaleDateString('tr-TR'));
+
+    const htmlContent = `<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>EduWiki Ders Notu - ${safeSubject}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 36px; color: #1e293b; max-width: 800px; margin: 0 auto; }
+    .header { border-bottom: 2px solid #e11d48; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 22px; font-weight: 900; color: #e11d48; }
+    .badge { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .section { margin-bottom: 24px; }
+    .title { font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .board-box { background: #1e3427; color: #d1fae5; padding: 16px; border-radius: 12px; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin-bottom: 20px; }
+    .notes-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 12px; font-size: 14px; white-space: pre-wrap; line-height: 1.6; }
+    .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="logo">eduwiki akademi</div>
+      <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Öğrenci: <strong>${safeUserName}</strong> · ${safeSubject} · ${safeTopic}</div>
+    </div>
+    <div class="badge">MEB MAARİF UYUMLU DERSLİK</div>
+  </div>
+  <div class="section">
+    <div class="title">Sanal Karatahta Notu ve Formülleri</div>
+    <div class="board-box">${safeBoard}</div>
+  </div>
+  <div class="section">
+    <div class="title">Öğrenci Çalışma Notları</div>
+    <div class="notes-box">${safeNotes}</div>
+  </div>
+  <div class="footer">
+    Tarih: ${dateStr} · EduWiki Akademi Sanal Derslik Platformu Dökümü
+  </div>
+</body>
+</html>`;
+
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(iframe);
+
+      const frameWin = iframe.contentWindow;
+      const frameDoc = iframe.contentDocument || frameWin?.document;
+      if (!frameDoc || !frameWin) {
+        iframe.remove();
+        window.print();
+        return;
+      }
+
+      frameDoc.open();
+      frameDoc.write(htmlContent);
+      frameDoc.close();
+
+      setTimeout(() => {
+        try {
+          frameWin.focus();
+          frameWin.print();
+        } catch {
+          window.print();
+        }
+        setTimeout(() => {
+          iframe.remove();
+        }, 1500);
+      }, 150);
+
+      addXP(20, 'Ders notunu PDF yazdırma dökümü alma');
+      showToast('Ders notu yazdırma penceresi açıldı!', 'reward');
+    } catch {
+      window.print();
     }
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html lang="tr">
-      <head>
-        <meta charset="UTF-8">
-        <title>EduWiki Ders Notu - ${subject}</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 40px; color: #1e293b; max-width: 800px; mx-auto; }
-          .header { border-bottom: 2px solid #e11d48; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
-          .logo { font-size: 24px; font-weight: 900; color: #e11d48; }
-          .badge { background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
-          .section { margin-bottom: 24px; }
-          .title { font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 8px; border-left: 4px solid #4f46e5; padding-left: 8px; }
-          .board-box { background: #1e3427; color: #d1fae5; padding: 16px; border-radius: 12px; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin-bottom: 20px; }
-          .notes-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 12px; font-size: 14px; white-space: pre-wrap; line-height: 1.6; }
-          .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center; }
-          @media print {
-            body { padding: 0; }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <div>
-            <div class="logo">eduwiki akademi</div>
-            <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Öğrenci: <strong>${user?.name || 'Öğrenci'}</strong> • ${subject} Dersi</div>
-          </div>
-          <div class="badge">MEB MAARİF UYUMLU DERSLİK</div>
-        </div>
-
-        <div class="section">
-          <div class="title">🖍️ Sanal Karatahta Notu ve Formülleri</div>
-          <div class="board-box">${boardContent || 'Ders anlatımı esnasında tahtaya not düşülmedi.'}</div>
-        </div>
-
-        <div class="section">
-          <div class="title">✍️ Öğrenci Çalışma Notları</div>
-          <div class="notes-box">${studentNotes || 'Bu seans için ek çalışma notu girilmedi.'}</div>
-        </div>
-
-        <div class="footer">
-          Tarih: ${new Date().toLocaleDateString('tr-TR')} • EduWiki Akademi Sanal Derslik Platformu Dökümü
-        </div>
-        <script>
-          window.onload = function() { window.print(); }
-        </script>
-      </body>
-      </html>
-    `;
-
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-    addXP(20, 'Ders notunu PDF yazdırma dökümü alma');
-    showToast('Ders notu yazdırma & PDF penceresi açıldı! 🖨️', 'reward');
   };
 
   const handleCopyAll = () => {

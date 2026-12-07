@@ -1,4 +1,8 @@
 import { Article } from '../types';
+import studyStrategyImg from '../assets/images/blog_study_strategy_1796660301030.jpg';
+import scienceLabImg from '../assets/images/blog_science_lab_1796660299732.jpg';
+import digitalCodingImg from '../assets/images/blog_digital_coding_1796660299985.jpg';
+import examCalmImg from '../assets/images/blog_exam_calm_1796660300780.jpg';
 
 export const CURATED_ARTICLES: Article[] = [
   {
@@ -13,7 +17,7 @@ export const CURATED_ARTICLES: Article[] = [
       role: 'LGS & YKS Rehberlik Uzmanı',
       avatar: '👩‍🏫',
     },
-    coverImage: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1200&q=80',
+    coverImage: studyStrategyImg,
     summary: 'Sınav başarısı yalnızca bilgiye değil, dakikaları nasıl yönettiğinize bağlıdır. Turlama tekniğiyle panik yapmadan tüm soruları tarayabilir, en yüksek net potansiyelinize ulaşabilirsiniz.',
     content: `## Sınavda Neden Zaman Yetmez?
 
@@ -69,7 +73,7 @@ Turlama tekniği sınav kitapçığını tek seferde çözüp bitirmek yerine, 3
       role: 'Bilişsel Öğrenme Araştırmacısı',
       avatar: '👨‍🔬',
     },
-    coverImage: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1200&q=80',
+    coverImage: examCalmImg,
     summary: 'Kitabın altını renkli kalemlerle çizmek beyni kandırır. Kalıcı öğrenmenin sırrı, bilgiyi pasif okumak yerine hafızadan geri çağırma (Active Recall) antrenmanları yapmaktır.',
     content: `## Beynimiz Nasıl Öğrenir ve Nasıl Unutur?
 
@@ -122,7 +126,7 @@ EduWiki Çalışma Araçları sekmesindeki **Pomodoro Sayacı ve Flashcard Siste
       role: 'EduWiki Teknoloji Ekibi',
       avatar: '🤖',
     },
-    coverImage: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80',
+    coverImage: digitalCodingImg,
     summary: 'Yapay zekadan sadece cevap istemek tembellik yaratır. Doğru komutlarla Gemini’yi size soru soran, hatalarınızı gösteren ve sizi bir üst lige taşıyan sabırlı bir mentora dönüştürebilirsiniz.',
     content: `## Yapay Zeka Öğrenmede Bir Engel mi, Yoksa Süper Güç mü?
 
@@ -175,7 +179,7 @@ EduWiki platformunda sol menüdeki **"Sesli Etkileşim"** ve **"Canlı Ders Sim�
       role: 'MEB Maarif Modeli Danışmanı',
       avatar: '📐',
     },
-    coverImage: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80',
+    coverImage: scienceLabImg,
     summary: 'Yeni Maarif Modeli artık formül ezberleyen öğrencileri değil; veriyi okuyabilen, günlük hayatla ilişki kuran ve eleştirel düşünebilen öğrencileri ödüllendiriyor.',
     content: `## Türkiye Yüzyılı Maarif Modeli Neleri Değiştirdi?
 
@@ -225,7 +229,7 @@ Bir Matematik sorusunun içinde Fen Bilimleri deney verileri veya Türkçe parag
       role: 'Robotik & Kodlama Eğitmeni',
       avatar: '💻',
     },
-    coverImage: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80',
+    coverImage: digitalCodingImg,
     summary: 'Steve Jobs’un dediği gibi: "Bu ülkedeki herkes bilgisayar programlamayı öğrenmeli, çünkü insana nasıl düşüneceğini öğretir." Algoritmik düşünme, okul derslerinde de en büyük yardımcınızdır.',
     content: `## Kodlama Aslında Nedir?
 
@@ -271,7 +275,7 @@ EduWiki platformundaki **Kodlama Laboratuvarı**, öğrencilerin Python ve JavaS
       role: 'Çocuk & Genç Ruh Sağlığı',
       avatar: '🌱',
     },
-    coverImage: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80',
+    coverImage: examCalmImg,
     summary: 'Hafif düzeyde kaygı dikkati artırır ve faydalıdır; ancak panik düzeyine çıkan kaygı beynin mantık merkezini kilitler. İşte saniyeler içinde zihni sakinleştiren taktikler.',
     content: `## Sınav Sabahı Neden Midemiz Bulanır veya Kalbimiz Hızla Çarpar?
 
@@ -321,7 +325,7 @@ Bu egzersiz sonrasında ellerinizdeki titremenin durduğunu ve zihninizin berrak
       role: 'Olimpiyat & Sınav Koçu',
       avatar: '📊',
     },
-    coverImage: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1200&q=80',
+    coverImage: studyStrategyImg,
     summary: 'Yeni nesil matematik soruları aslında zor matematik değil, Türkçe okuduğunu anlama ve görseli matematik diline tercüme etme oyunudur.',
     content: `## Öğrenciler Yeni Nesil Sorularda Neden Zorlanıyor?
 
@@ -369,7 +373,7 @@ Bulduğunuz sonuç mantıklı mı? Örneğin bir insanın boyunu 4.5 metre veya 
       role: 'Fizik & Eğitim Bilimci',
       avatar: '👨‍🏫',
     },
-    coverImage: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
+    coverImage: scienceLabImg,
     summary: '"Bir şeyi basitçe anlatamıyorsanız, onu yeterince iyi anlamamışsınız demektir." Karmaşık terimlerin arkasına saklanmadan gerçek öğrenmeye ulaşın.',
     content: `## Richard Feynman Kimdir ve Bu Yöntem Nereden Çıktı?
 

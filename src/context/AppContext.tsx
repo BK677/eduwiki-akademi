@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { User, GradeLevel, AIModelType, StudyTask, DayOfWeek, AppSettings, Article, ExamResultRecord, MistakeNote } from '../types';
 import { ALL_BADGES } from '../data/mockData';
 import { CURATED_ARTICLES } from '../data/articlesData';
-import { getRouteByLocation, getRouteByTab, parseFileSlugPath, parseDictionaryPath } from '../config/routes';
+import { getRouteByLocation, getRouteByTab, parseFileSlugPath, parseDictionaryPath, parseBlogSlugPath } from '../config/routes';
 
 const loadFirebaseService = () => import('../services/firebase');
 const syncUserToFirestore = (u: User) =>
@@ -65,9 +65,9 @@ interface AppContextType {
   triggerSearchNavigation: (tab: string, intent?: Omit<GlobalSearchIntent, 'timestamp'>) => void;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
-  authModalMode: 'login' | 'register' | 'role_select';
-  setAuthModalMode: (mode: 'login' | 'register' | 'role_select') => void;
-  openAuthModal: (mode?: 'login' | 'register' | 'role_select') => void;
+  authModalMode: 'login' | 'register' | 'role_select' | 'forgot';
+  setAuthModalMode: (mode: 'login' | 'register' | 'role_select' | 'forgot') => void;
+  openAuthModal: (mode?: 'login' | 'register' | 'role_select' | 'forgot') => void;
   isSettingsOpen: boolean;
   setIsSettingsOpen: (open: boolean) => void;
   settings: AppSettings;
@@ -365,8 +365,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Dynamically update document <title>, OpenGraph, Twitter, canonical, and JSON-LD per route
   useEffect(() => {
     try {
-      // Let dedicated File Detail Slug view control its own document title & canonical URL
+      // Let dedicated File Detail Slug & Blog Article Slug views control their own document title & canonical URL
       if (activeTab === 'files' && parseFileSlugPath(currentPathname)) {
+        return;
+      }
+      if (activeTab === 'blog' && parseBlogSlugPath(currentPathname)) {
         return;
       }
 
@@ -435,11 +438,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [activeTab, currentPathname]);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'role_select'>('role_select');
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'role_select' | 'forgot'>('role_select');
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastData[]>([]);
 
-  const openAuthModal = (mode: 'login' | 'register' | 'role_select' = 'role_select') => {
+  const openAuthModal = (mode: 'login' | 'register' | 'role_select' | 'forgot' = 'role_select') => {
     setAuthModalMode(mode);
     setAuthModalOpen(true);
   };

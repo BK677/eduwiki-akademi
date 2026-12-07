@@ -50,6 +50,14 @@ export const AuthModal: React.FC = () => {
   const [inputCode, setInputCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
 
+  // Forgot Password Flow State
+  const [forgotStep, setForgotStep] = useState<'request' | 'verify'>('request');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [previewResetCode, setPreviewResetCode] = useState<string | null>(null);
+  const [forgotNotice, setForgotNotice] = useState<string | null>(null);
+
   // Validation / Error
   const [formError, setFormError] = useState<string | null>(null);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
@@ -327,6 +335,109 @@ export const AuthModal: React.FC = () => {
       setInputCode('');
     } catch (err: any) {
       setCodeError(err?.message || 'Kod doğrulanamadı.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Forgot Password Step 1: Request 6-digit reset code
+  const handleForgotRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    setForgotNotice(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      setFormError('Lütfen geçerli bir e-posta adresi giriniz.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || 'Sıfırlama talebi oluşturulamadı.');
+        return;
+      }
+
+      if (data.previewResetCode) {
+        setPreviewResetCode(String(data.previewResetCode));
+        setResetCode(String(data.previewResetCode));
+      } else {
+        setPreviewResetCode(null);
+      }
+      setForgotNotice(
+        data.message || 'E-posta adresiniz sistemde kayıtlıysa 6 haneli doğrulama kodu oluşturuldu.'
+      );
+      setForgotStep('verify');
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Forgot Password Step 2: Verify 6-digit code & update password
+  const handleForgotResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const cleanedCode = resetCode.trim();
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      setFormError('Lütfen e-posta adresinizi kontrol ediniz.');
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanedCode)) {
+      setFormError('Doğrulama kodu 6 haneli bir sayı olmalıdır.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setFormError('Yeni şifreniz en az 6 karakter olmalıdır.');
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setFormError('Girdiğiniz yeni şifreler birbiriyle eşleşmiyor.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          code: cleanedCode,
+          newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || 'Şifre sıfırlama işlemi başarısız oldu.');
+        return;
+      }
+
+      showToast(
+        data.message || 'Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz.',
+        'success'
+      );
+      setPassword('');
+      setNewPassword('');
+      setNewPasswordConfirm('');
+      setResetCode('');
+      setPreviewResetCode(null);
+      setForgotNotice(null);
+      setForgotStep('request');
+      setShowCodePanel(false);
+      setAuthModalMode('login');
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
     } finally {
       setIsSubmitting(false);
     }
@@ -984,10 +1095,16 @@ export const AuthModal: React.FC = () => {
                         </label>
                         <button
                           type="button"
-                          onClick={() => showToast('Kayıtlı şifrenizle giriş yapabilir veya yeni bir hesap oluşturabilirsiniz.', 'info')}
+                          onClick={() => {
+                            setFormError(null);
+                            setForgotNotice(null);
+                            setPreviewResetCode(null);
+                            setForgotStep('request');
+                            setAuthModalMode('forgot');
+                          }}
                           className="text-[11px] font-semibold text-pink-600 hover:underline"
                         >
-                          Yardım?
+                          Şifremi Unuttum?
                         </button>
                       </div>
                       <input
@@ -1039,6 +1156,216 @@ export const AuthModal: React.FC = () => {
                       Üye Ol
                     </button>
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 4: FORGOT PASSWORD (Şifremi Unuttum) */}
+        {authModalMode === 'forgot' && (
+          <div className="grid grid-cols-1 md:grid-cols-12 min-h-[480px]">
+            {/* Left Security Panel */}
+            <div className="md:col-span-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+              <div className="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full bg-rose-500/20 blur-2xl" />
+              <div>
+                <div className="mb-8">
+                  <BrandLogo variant="dark-panel" />
+                </div>
+
+                <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 border border-white/15 text-rose-300 mb-4">
+                  <KeyRound className="h-7 w-7" />
+                </div>
+                <h3 className="text-2xl font-bold tracking-tight mb-2">
+                  Şifrenizi Güvenle Yenileyin
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Kayıtlı e-posta adresinize tek kullanımlık 6 haneli sıfırlama kodu üretilir. Yeni şifre kaydedildiğinde eski aktif oturumlarınız güvenlik için kapatılır.
+                </p>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-white/15 space-y-2 text-[11px] text-slate-300">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>15 dakika geçerli tek kullanımlık kod</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-indigo-300 shrink-0" />
+                  <span>Şifre değişikliğinde eski cihazlardan çıkış</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Reset Form Panel */}
+            <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+              <div className="max-w-md mx-auto w-full">
+                <div className="mb-5">
+                  <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                    Şifremi <span className="text-pink-600">Unuttum</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {forgotStep === 'request'
+                      ? 'Adım 1/2: Hesabınıza kayıtlı e-posta adresini girin.'
+                      : 'Adım 2/2: 6 haneli kodu ve yeni şifrenizi belirleyin.'}
+                  </p>
+                </div>
+
+                {formError && (
+                  <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                    {formError}
+                  </div>
+                )}
+
+                {forgotNotice && (
+                  <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50/80 p-3 text-xs text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-200 space-y-1.5">
+                    <p className="font-semibold">{forgotNotice}</p>
+                    {previewResetCode && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-indigo-200 dark:bg-slate-900 dark:border-indigo-800 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Önizleme doğrulama kodu (SMTP yok):
+                        </span>
+                        <span className="font-mono text-sm font-black tracking-widest text-indigo-700 dark:text-indigo-300">
+                          {previewResetCode}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {forgotStep === 'request' ? (
+                  <form onSubmit={handleForgotRequest} className="space-y-4">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Kayıtlı E-posta Adresi
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <input
+                          type="email"
+                          placeholder="adiniz@ornek.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md transition"
+                    >
+                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{isSubmitting ? 'Kod Hazırlanıyor...' : 'Doğrulama Kodu Gönder'}</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleForgotResetSubmit} className="space-y-3.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        E-posta Adresi
+                      </label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        6 Haneli Doğrulama Kodu
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="6 haneli kodu girin"
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono tracking-widest text-slate-900 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Yeni Şifre (en az 6 hane)
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Yeni şifre"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Yeni Şifre Tekrar
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Şifreyi tekrar girin"
+                          value={newPasswordConfirm}
+                          onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError(null);
+                          setForgotStep('request');
+                        }}
+                        className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                      >
+                        Yeni Kod İste
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md transition"
+                      >
+                        {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                        <span>{isSubmitting ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setForgotNotice(null);
+                      setShowCodePanel(false);
+                      setAuthModalMode('login');
+                    }}
+                    className="font-bold text-pink-600 hover:underline"
+                  >
+                    ← Giriş Ekranına Dön
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setAuthModalMode('role_select');
+                    }}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                  >
+                    Yeni Hesap Oluştur
+                  </button>
                 </div>
               </div>
             </div>

@@ -73,6 +73,7 @@ export const SmartSummaryCard: React.FC = () => {
     'Fen Bilimleri',
     'Türkçe & Edebiyat',
     'Sosyal Bilgiler & Tarih',
+    'Din Kültürü ve Ahlak Bilgisi',
     'İngilizce',
     'Kodlama & Robotik',
   ];
@@ -115,6 +116,12 @@ export const SmartSummaryCard: React.FC = () => {
       'Python Döngüler (for & while)',
       'Değişkenler ve Koşullu İfadeler (if/else)',
       'Fonksiyonlar ve Modüler Kodlama',
+    ],
+    'Din Kültürü ve Ahlak Bilgisi': [
+      'Allah İnancı ve Evrendeki Düzen',
+      'İhlas Suresi ve Tevhid İnancı',
+      'Ramazan, Oruç ve Yardımlaşma',
+      'Adap, Nezaket ve İletişim Kuralları',
     ],
     Fizik: ['Kuvvet ve Hareket', 'Elektrik Akımı', 'Optik ve Dalgalar'],
     Kimya: ['Periyodik Cetvel', 'Kimyasal Tepkimeler', 'Asitler ve Bazlar'],
