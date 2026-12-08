@@ -45,5 +45,14 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@typescript-eslint/rule-tester": "8.72.2",
+    "@typescript-eslint/parser": "8.72.2",
+    "@typescript-eslint/utils": "8.72.2",
+    "@typescript-eslint/typescript-estree": "8.72.2",
+    "@typescript-eslint/types": "8.72.2",
+    "@typescript-eslint/scope-manager": "8.72.2",
+    "@typescript-eslint/visitor-keys": "8.72.2"
   }
 }
