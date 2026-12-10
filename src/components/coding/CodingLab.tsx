@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const CodingLab: React.FC = () => {
-  const { gradeLevel, addXP, unlockBadge } = useApp();
+  const { gradeLevel, selectedModel, addXP, unlockBadge } = useApp();
 
   const [language, setLanguage] = useState<'python' | 'javascript' | 'html'>('python');
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
@@ -119,7 +119,7 @@ export const CodingLab: React.FC = () => {
     setAiAnalysis('');
 
     try {
-      const result = await explainCodeWithGemini(code, language, gradeLevel, action);
+      const result = await explainCodeWithGemini(code, language, gradeLevel, action, selectedModel);
       setAiAnalysis(result);
       addXP(15, 'Yapay zekadan kod rehberliği alma');
     } catch (err: any) {

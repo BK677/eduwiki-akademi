@@ -1,10 +1,13 @@
 export type GradeLevel = 'ilkokul' | 'ortaokul' | 'lise';
 
-export type AIModelType = 
-  | 'gemini-4-hydrogen'
-  | 'gemini-3.8-flash' 
-  | 'gemini-3.1-pro-preview' 
-  | 'gemini-3.1-flash-lite';
+export type AIModelType =
+  | 'gemini-3.5-flash'
+  | 'gemini-3.8-flash'
+  | 'gemini-3.7-flash'
+  | 'gemini-3.6-flash'
+  | 'gemini-3.5-flash-lite'
+  | 'gemini-3.1-flash-lite'
+  | 'gemini-4-hydrogen';
 
 export type Subject = 
   | 'Matematik' 
@@ -37,7 +40,6 @@ export interface AppSettings {
   continuousVoiceMode: boolean;
   soundEffects: boolean;
   simplicityMode?: boolean;
-  customApiKey?: string;
 }
 
 export interface SubjectProgress {

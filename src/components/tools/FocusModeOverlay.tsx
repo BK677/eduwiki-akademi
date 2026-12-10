@@ -101,7 +101,7 @@ export const FocusModeOverlay: React.FC = () => {
     let isMounted = true;
     setLoadingSummary(true);
 
-    generateSummaryWithFlashcards(subject, topic, gradeLevel)
+    generateSummaryWithFlashcards(subject, topic, gradeLevel, selectedModel)
       .then((res: any) => {
         if (isMounted && res) {
           setSummaryData({

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { AIModelType } from '../types';
+import { WORKING_GEMINI_MODELS, getGeminiModelInfo } from '../config/geminiModels';
 import { SchoolProfileModal } from './profile/SchoolProfileModal';
 import { BrandLogo } from './BrandLogo';
 import { GlobalSearchBar } from './GlobalSearchBar';
@@ -109,12 +109,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
       ]
     : [];
 
-  const modelLabels: Record<AIModelType, { label: string; short: string }> = {
-    'gemini-4-hydrogen': { label: 'Gemini 4 Hydrogen (Yeni)', short: '4 Hydrogen' },
-    'gemini-3.8-flash': { label: 'Gemini 3.8 Flash (Önerilen)', short: '3.8 Flash' },
-    'gemini-3.1-flash-lite': { label: 'Gemini 3.1 Flash Lite', short: '3.1 Lite' },
-    'gemini-3.1-pro-preview': { label: 'Gemini 3.1 Pro (Derin)', short: '3.1 Pro' },
-  };
+  const activeModelInfo = getGeminiModelInfo(selectedModel);
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 sm:gap-4 border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/95">
@@ -158,30 +153,33 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             title="Gemini Yapay Zeka Modeli Seç"
           >
             <Sparkles className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-            <span className="hidden md:inline whitespace-nowrap">{modelLabels[selectedModel]?.short || '3.8 Flash'}</span>
+            <span className="hidden md:inline whitespace-nowrap">{activeModelInfo.short}</span>
             <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
           </button>
 
           {modelDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150 z-50">
+            <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150 z-50">
               <div className="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Gemini Model Seçimi
+                Çalışan Gemini Modelleri
               </div>
-              {(Object.keys(modelLabels) as AIModelType[]).map((mKey) => (
+              {WORKING_GEMINI_MODELS.map((m) => (
                 <button
-                  key={mKey}
+                  key={m.id}
                   onClick={() => {
-                    setSelectedModel(mKey);
+                    setSelectedModel(m.id);
                     setModelDropdownOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-left transition ${
-                    selectedModel === mKey
+                  className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-left transition ${
+                    selectedModel === m.id
                       ? 'bg-pink-50 text-[#e11d48] dark:bg-pink-950/50 dark:text-pink-400'
                       : 'text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span>{modelLabels[mKey].label}</span>
-                  {selectedModel === mKey && <span>✓</span>}
+                  <div className="min-w-0">
+                    <div className="truncate">{m.name}</div>
+                    <div className="text-[10px] font-medium text-slate-400 truncate">{m.badge}</div>
+                  </div>
+                  {selectedModel === m.id && <span className="shrink-0">✓</span>}
                 </button>
               ))}
             </div>
@@ -347,7 +345,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                     className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <Sliders className="h-4 w-4 text-slate-500" />
-                    <span>Derslik Ayarları & API</span>
+                    <span>Derslik & Model Ayarları</span>
                   </button>
 
                   <button

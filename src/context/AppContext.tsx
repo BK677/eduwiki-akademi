@@ -285,7 +285,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return user?.gradeLevel || 'ortaokul';
   });
 
-  const [selectedModel, setSelectedModel] = useState<AIModelType>('gemini-4-hydrogen');
+  const [selectedModel, setSelectedModel] = useState<AIModelType>('gemini-3.5-flash');
   const [activeTab, setActiveTabState] = useState<string>(() => {
     try {
       const route = getRouteByLocation(

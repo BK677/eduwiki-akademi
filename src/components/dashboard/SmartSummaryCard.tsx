@@ -141,7 +141,7 @@ export const SmartSummaryCard: React.FC = () => {
     setActiveCardIndex(0);
 
     try {
-      const data = await generateSummaryWithFlashcards(subj, top, gradeLevel);
+      const data = await generateSummaryWithFlashcards(subj, top, gradeLevel, selectedModel);
       if (data && data.summary) {
         setSummaryData(data);
         addXP(15, 'Akıllı özet inceleme');

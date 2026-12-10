@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export const VideoLibrary: React.FC = () => {
-  const { gradeLevel, user, completeLesson, addXP, showToast, enterFocusMode } = useApp();
+  const { gradeLevel, selectedModel, user, completeLesson, addXP, showToast, enterFocusMode } = useApp();
 
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('Tümü');
   const [playerMode, setPlayerMode] = useState<'youtube' | 'interactive_board'>('youtube');
@@ -126,14 +126,15 @@ export const VideoLibrary: React.FC = () => {
         activeVideo.title,
         activeVideo.subject,
         q,
-        gradeLevel
+        gradeLevel,
+        selectedModel
       );
       setQaList((prev) => [...prev, { q, a: answer }]);
       addXP(15, 'Video soru-cevap');
     } catch (err: any) {
       setQaList((prev) => [
         ...prev,
-        { q, a: `Cevap: 5. Sınıf ${activeVideo.subject} dersinde bu konuyu kavrarken dikkat edilmesi gereken ana nokta, işlem adımlarını sırasıyla uygulamak ve formülleri pekiştirmektir.` },
+        { q, a: `Yapay zeka bağlantısında bir sorun oluştu: ${err?.message || 'Lütfen birkaç saniye sonra tekrar deneyin.'}` },
       ]);
     } finally {
       setIsAsking(false);

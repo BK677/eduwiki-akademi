@@ -7,19 +7,10 @@ export interface ChatResponse {
 }
 
 function getHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {
+  return {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   };
-  try {
-    const customKey = localStorage.getItem('gemini_user_api_key');
-    if (customKey && customKey.trim()) {
-      headers['x-gemini-api-key'] = customKey.trim();
-    }
-  } catch {
-    // Ignore localStorage errors
-  }
-  return headers;
 }
 
 function parseSafeJson(rawText: string): { ok: boolean; data: any; isHtml: boolean } {
@@ -143,12 +134,13 @@ export async function explainCodeWithGemini(
   code: string,
   language: string,
   gradeLevel: GradeLevel,
-  action: 'explain' | 'debug' | 'run_explain'
+  action: 'explain' | 'debug' | 'run_explain',
+  model: AIModelType = 'gemini-3.5-flash'
 ): Promise<string> {
   try {
     const data = await postApiJson<{ result?: string }>(
       '/api/gemini/explain-code',
-      { code, language, gradeLevel, action },
+      { code, language, gradeLevel, action, model },
       'Kod açıklanamadı'
     );
     return data.result || 'Açıklama alınamadı.';
@@ -162,12 +154,13 @@ export async function askVideoQuestion(
   videoTitle: string,
   videoTopic: string,
   question: string,
-  gradeLevel: GradeLevel
+  gradeLevel: GradeLevel,
+  model: AIModelType = 'gemini-3.5-flash'
 ): Promise<string> {
   try {
     const data = await postApiJson<{ answer?: string }>(
       '/api/gemini/ask-video',
-      { videoTitle, videoTopic, question, gradeLevel },
+      { videoTitle, videoTopic, question, gradeLevel, model },
       'Video sorusu yanıtlanamadı'
     );
     return data.answer || 'Cevap alınamadı.';
@@ -180,7 +173,7 @@ export async function askVideoQuestion(
 export async function generateWeeklySchedule(
   gradeLevel: GradeLevel,
   focusArea: string,
-  model: AIModelType
+  model: AIModelType = 'gemini-3.5-flash'
 ) {
   try {
     return await postApiJson<any>(
@@ -197,16 +190,17 @@ export async function generateWeeklySchedule(
 export async function generateSummaryWithFlashcards(
   subject: string,
   topic: string,
-  gradeLevel: GradeLevel
+  gradeLevel: GradeLevel,
+  model: AIModelType = 'gemini-3.5-flash'
 ) {
   try {
     return await postApiJson<any>(
       '/api/gemini/generate-summary',
-      { subject, topic, gradeLevel },
+      { subject, topic, gradeLevel, model },
       'Özet oluşturulamadı'
     );
   } catch (error: any) {
-    console.warn('generateSummaryWithFlashcards fallback triggered:', error?.message || error);
+    console.warn('generateSummaryWithFlashcards notice:', error?.message || error);
     throw error;
   }
 }
@@ -227,7 +221,7 @@ export async function askMaarif5Coach(
   subject: string,
   unitTitle: string,
   userQuestion: string,
-  model: AIModelType = 'gemini-4-hydrogen'
+  model: AIModelType = 'gemini-3.5-flash'
 ): Promise<ChatResponse> {
   const customMessage = `[Türkiye Yüzyılı Maarif Modeli - 5. Sınıf ${subject} Dersi, "${unitTitle}" Ünitesi]\nSoru / İstek: ${userQuestion}\nLütfen MEB Türkiye Yüzyılı Maarif Modeli 5. sınıf kazanımlarına tam uyumlu, 10-11 yaşındaki bir 5. sınıf öğrencisinin anlayacağı samimi, cesaretlendirici, net, adım adım pedagojik bir dille yanıtla. Sonuna pratik bir tahta özeti [TAHTA]...[/TAHTA] ekle.`;
   return askGeminiTeacher(customMessage, [], 'ortaokul', subject, model);
@@ -237,7 +231,7 @@ export async function generateGeminiArticle(
   topic: string,
   category: string,
   gradeLevel: GradeLevel = 'ortaokul',
-  model: AIModelType = 'gemini-4-hydrogen'
+  model: AIModelType = 'gemini-3.5-flash'
 ) {
   try {
     return await postApiJson<any>(
@@ -273,7 +267,7 @@ export async function analyzeUploadedFile(
   fileId: string,
   authToken: string,
   action: 'summary' | 'quiz',
-  model: AIModelType = 'gemini-4-hydrogen'
+  model: AIModelType = 'gemini-3.5-flash'
 ): Promise<FileSummaryResult | FileQuizResult> {
   return postApiJson<FileSummaryResult | FileQuizResult>(
     `/api/files/${encodeURIComponent(fileId)}/analyze`,
@@ -316,7 +310,7 @@ export async function solveQuestionFromPhoto(
   subject: string,
   prompt: string,
   gradeLevel: GradeLevel,
-  model: AIModelType = 'gemini-4-hydrogen'
+  model: AIModelType = 'gemini-3.5-flash'
 ): Promise<PhotoSolveResult> {
   return postApiJson<PhotoSolveResult>(
     '/api/gemini/solve-photo',
