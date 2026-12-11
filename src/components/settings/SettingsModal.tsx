@@ -1,7 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { WORKING_GEMINI_MODELS } from '../../config/geminiModels';
-import { X, RotateCcw, Moon, Sun, Leaf } from 'lucide-react';
+import {
+  X,
+  Sliders,
+  Cpu,
+  Volume2,
+  Moon,
+  Sun,
+  RotateCcw,
+  Leaf
+} from 'lucide-react';
 
 export const SettingsModal: React.FC = () => {
   const {
@@ -15,196 +24,194 @@ export const SettingsModal: React.FC = () => {
     toggleDarkMode,
     simplicityMode,
     toggleSimplicityMode,
+    showToast,
   } = useApp();
 
   const [localRate, setLocalRate] = useState(settings.speechRate || 1.0);
   const [localPitch, setLocalPitch] = useState(settings.speechPitch || 1.0);
 
-  useEffect(() => {
-    if (isSettingsOpen) {
-      setLocalRate(settings.speechRate || 1.0);
-      setLocalPitch(settings.speechPitch || 1.0);
-    }
-  }, [isSettingsOpen, settings.speechRate, settings.speechPitch]);
-
   if (!isSettingsOpen) return null;
 
-  const handleSave = () => {
+  const handleSaveSettings = () => {
     updateSettings({
       speechRate: localRate,
       speechPitch: localPitch,
+      autoSpeak: settings.autoSpeak,
+      continuousVoiceMode: settings.continuousVoiceMode,
     });
+
+    showToast('Tüm ayarlar başarıyla kaydedildi!', 'success');
     setIsSettingsOpen(false);
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
-      onClick={() => setIsSettingsOpen(false)}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Platform ayarları"
-    >
-      <div
-        className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200/80 px-6 py-4 dark:border-slate-800 shrink-0">
-          <div>
-            <h2 className="font-display text-lg font-semibold tracking-tight">
-              Ayarlar
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Çalışma görünümü, sesli okuma hızı ve öğretmen motoru tercihleri
-            </p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5 animate-in fade-in">
+      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 text-slate-800 dark:text-slate-100 overflow-hidden">
+        
+        {/* Fixed Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md">
+              <Sliders className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-black leading-tight">
+                EduWiki Akademi & Yapay Zeka Ayarları
+              </h2>
+              <p className="text-xs text-slate-400">
+                Gemini modelleri, sesli etkileşim ve basitlik modu
+              </p>
+            </div>
           </div>
           <button
-            type="button"
             onClick={() => setIsSettingsOpen(false)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
-            aria-label="Kapat"
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 transition"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {/* Model Selection */}
-          <section>
-            <div className="mb-2.5 flex items-baseline justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Yanıt Motoru (Gemini)
-              </h3>
-              <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums">
-                {WORKING_GEMINI_MODELS.length} model
-              </span>
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+
+          {/* Section 1: Gemini AI Model Selector */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                <Cpu className="h-4 w-4 text-purple-600" />
+                <span>Aktif Yapay Zeka Modeli ({WORKING_GEMINI_MODELS.length} Çalışan Model)</span>
+              </div>
+              <span className="text-[11px] text-slate-400">Canlı Değiştirilebilir</span>
             </div>
 
-            <div className="divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 dark:divide-slate-800 dark:border-slate-800">
+            <div className="grid grid-cols-1 gap-2.5">
               {WORKING_GEMINI_MODELS.map((model) => {
                 const isSelected = selectedModel === model.id;
                 return (
-                  <button
+                  <div
                     key={model.id}
-                    type="button"
                     onClick={() => setSelectedModel(model.id)}
-                    className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
+                    className={`group cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 ${
                       isSelected
-                        ? 'bg-slate-50 dark:bg-slate-800/70'
-                        : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/40'
+                        ? 'border-blue-500 bg-blue-50/60 shadow-xs dark:border-blue-400 dark:bg-blue-950/40'
+                        : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/60 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-slate-700'
                     }`}
                   >
-                    <span
-                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                        isSelected
-                          ? 'border-rose-700 bg-rose-700 dark:border-rose-500 dark:bg-rose-500'
-                          : 'border-slate-300 dark:border-slate-600'
-                      }`}
-                    >
-                      {isSelected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="text-sm font-medium text-slate-900 dark:text-white">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                            isSelected
+                              ? 'border-blue-600 bg-blue-600 text-white'
+                              : 'border-slate-300 dark:border-slate-600'
+                          }`}
+                        >
+                          {isSelected && <span className="h-2 w-2 rounded-full bg-white" />}
+                        </div>
+                        <span className="text-xs font-black text-slate-900 dark:text-white">
                           {model.name}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0">
-                          {model.tier}
-                        </span>
+                      </div>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                          isSelected
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {model.badge}
                       </span>
-                      <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        {model.description}
-                      </span>
-                    </span>
-                  </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-snug pl-6">
+                      {model.desc}
+                    </p>
+                  </div>
                 );
               })}
             </div>
-          </section>
+          </div>
 
-          {/* Display Preferences */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col justify-between rounded-xl border border-slate-200/90 p-4 dark:border-slate-800">
+          {/* Section 3: Basitlik Modu (Simple Mode) & Themes */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Simplicity Mode Card */}
+            <div className="rounded-2xl border border-emerald-300 bg-emerald-50/50 p-4 dark:border-emerald-800 dark:bg-emerald-950/20 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between text-sm font-medium">
-                  <span className="inline-flex items-center gap-2">
-                    <Leaf className="h-4 w-4 text-slate-400" />
-                    Odak görünümü
-                  </span>
-                  <span className="text-xs text-slate-400">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                    <Leaf className="h-4 w-4 text-emerald-600" />
+                    <span>Basitlik Modu</span>
+                  </div>
+                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                    simplicityMode ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                  }`}>
                     {simplicityMode ? 'Açık' : 'Kapalı'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Ana ekrandaki ek panelleri gizleyerek yalnızca temel ilerlemeye odaklanır.
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Tüm dikkat dağıtıcıları ve kalabalık panelleri gizler, sade ve temiz bir öğrenme alanı sunar.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={toggleSimplicityMode}
-                className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors"
+                className="mt-3 w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition"
               >
-                {simplicityMode ? 'Standart görünüme dön' : 'Odak görünümünü aç'}
+                {simplicityMode ? 'Standart Görünüme Geç' : 'Basitlik Modunu Etkinleştir'}
               </button>
             </div>
 
-            <div className="flex flex-col justify-between rounded-xl border border-slate-200/90 p-4 dark:border-slate-800">
+            {/* Dark Mode Card */}
+            <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between text-sm font-medium">
-                  <span className="inline-flex items-center gap-2">
-                    {darkMode ? (
-                      <Moon className="h-4 w-4 text-slate-400" />
-                    ) : (
-                      <Sun className="h-4 w-4 text-slate-400" />
-                    )}
-                    Tema
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    {darkMode ? 'Koyu' : 'Açık'}
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                    {darkMode ? <Moon className="h-4 w-4 text-purple-400" /> : <Sun className="h-4 w-4 text-amber-500" />}
+                    <span>Arayüz Teması</span>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {darkMode ? 'Karanlık' : 'Aydınlık'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Çalışma ortamınızı göz konforunuza göre açık veya koyu tonda kullanın.
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Göz yormayan koyu renkler veya ferah açık tema arasında tek tıkla geçiş yapın.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={toggleDarkMode}
-                className="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors"
+                className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition"
               >
-                {darkMode ? 'Açık temaya geç' : 'Koyu temaya geç'}
+                {darkMode ? '☀️ Açık Temaya Geç' : '🌙 Karanlık Temaya Geç'}
               </button>
             </div>
-          </section>
+          </div>
 
-          {/* Voice Settings */}
-          <section className="rounded-xl border border-slate-200/90 p-4 dark:border-slate-800">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Sesli okuma
-              </h3>
+          {/* Section 4: Web Speech Voice Controls */}
+          <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                <Volume2 className="h-4 w-4 text-blue-600" />
+                <span>Sesli Yanıt ve Konuşma Ayarları</span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setLocalRate(1.0);
                   setLocalPitch(1.0);
                 }}
-                className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <RotateCcw className="h-3 w-3" />
-                Sıfırla
+                <span>Sıfırla</span>
               </button>
             </div>
 
             <div className="space-y-4">
+              {/* Voice Rate */}
               <div>
-                <div className="mb-1 flex items-center justify-between text-xs font-medium">
-                  <span className="text-slate-700 dark:text-slate-300">Konuşma hızı</span>
-                  <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    {localRate.toFixed(1)}x
-                  </span>
+                <div className="flex items-center justify-between text-xs font-bold mb-1">
+                  <span className="text-slate-700 dark:text-slate-300">Konuşma Hızı</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-mono">{localRate.toFixed(1)}x</span>
                 </div>
                 <input
                   type="range"
@@ -213,16 +220,15 @@ export const SettingsModal: React.FC = () => {
                   step="0.1"
                   value={localRate}
                   onChange={(e) => setLocalRate(parseFloat(e.target.value))}
-                  className="w-full accent-rose-700"
+                  className="w-full accent-blue-600"
                 />
               </div>
 
+              {/* Voice Pitch */}
               <div>
-                <div className="mb-1 flex items-center justify-between text-xs font-medium">
-                  <span className="text-slate-700 dark:text-slate-300">Ses tonu</span>
-                  <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    {localPitch.toFixed(1)}
-                  </span>
+                <div className="flex items-center justify-between text-xs font-bold mb-1">
+                  <span className="text-slate-700 dark:text-slate-300">Ses Perdesi (Ton)</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-mono">{localPitch.toFixed(1)}</span>
                 </div>
                 <input
                   type="range"
@@ -231,30 +237,35 @@ export const SettingsModal: React.FC = () => {
                   step="0.1"
                   value={localPitch}
                   onChange={(e) => setLocalPitch(parseFloat(e.target.value))}
-                  className="w-full accent-rose-700"
+                  className="w-full accent-blue-600"
                 />
               </div>
             </div>
-          </section>
+          </div>
+
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200/80 bg-slate-50/70 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsSettingsOpen(false)}
-            className="rounded-lg px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-          >
-            Vazgeç
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 transition-colors"
-          >
-            Değişiklikleri kaydet
-          </button>
+        {/* Fixed Sticky Footer */}
+        <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-850 shrink-0">
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(false)}
+              className="rounded-xl px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition"
+            >
+              Kapat
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveSettings}
+              className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-blue-700 transition"
+            >
+              Kaydet & Uygula
+            </button>
+          </div>
         </div>
+
       </div>
     </div>
   );

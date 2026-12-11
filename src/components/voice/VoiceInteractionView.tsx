@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { askGeminiTeacher } from '../../services/geminiService';
 import { AIModelType, Subject } from '../../types';
+import { WORKING_GEMINI_MODELS } from '../../config/geminiModels';
 import {
   Mic,
   MicOff,
@@ -19,12 +20,11 @@ import {
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
-import { WORKING_GEMINI_MODELS } from '../../config/geminiModels';
 
-const MODEL_OPTIONS: { id: AIModelType; name: string; tag: string }[] = WORKING_GEMINI_MODELS.map((m) => ({
+const MODEL_OPTIONS = WORKING_GEMINI_MODELS.map((m) => ({
   id: m.id,
   name: m.name,
-  tag: m.tier,
+  tag: m.badge,
 }));
 
 export const VoiceInteractionView: React.FC = () => {

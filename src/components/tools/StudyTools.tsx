@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 export const StudyTools: React.FC = () => {
-  const { gradeLevel, addXP, selectedModel } = useApp();
+  const { gradeLevel, selectedModel, addXP } = useApp();
 
   // Pomodoro State
   const [pomodoroMode, setPomodoroMode] = useState<'work' | 'break'>('work');
@@ -155,7 +155,6 @@ export const StudyTools: React.FC = () => {
   const handleGenerateCards = async () => {
     const topicToUse = flashTopic.trim() || 'Temel Kavramlar';
     setIsGeneratingCards(true);
-    setCardError(null);
 
     try {
       const data = await generateSummaryWithFlashcards(flashSubject, topicToUse, gradeLevel, selectedModel);
