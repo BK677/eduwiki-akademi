@@ -37,19 +37,15 @@ import {
   Minimize2,
   CheckCircle2,
   Flame,
-  Star,
-  FileCheck
+  Star
 } from 'lucide-react';
 import { askGeminiTeacher } from '../../services/geminiService';
-import { MathRichText } from '../MathRichText';
 
 export const UnitExplorer: React.FC = () => {
-  const { addXP, showToast, selectedModel, setActiveTab, globalSearchIntent } = useApp();
+  const { addXP, showToast, selectedModel } = useApp();
   
   // Active subject state (Top bar selection)
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('matematik');
-  const [activeTermExamIndex, setActiveTermExamIndex] = useState<number>(0);
-  const [revealedTermExamSolutions, setRevealedTermExamSolutions] = useState<Set<string>>(new Set());
   const [semesterFilter, setSemesterFilter] = useState<'all' | '1' | '2'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   
@@ -83,24 +79,28 @@ export const UnitExplorer: React.FC = () => {
   const [aiChatMessages, setAiChatMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string; topicTag?: string }>>([]);
   const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
 
-  // React to top-bar GlobalSearchBar navigation intents
+  // User Personal Notebook state for the active lesson
+  const [userNotes, setUserNotes] = useState<string>('');
+  const [notesSaved, setNotesSaved] = useState<boolean>(false);
+
+  // Sync notes when active unit or topic changes
   useEffect(() => {
-    if (!globalSearchIntent) return;
-    if (globalSearchIntent.subjectId) {
-      setSelectedSubjectId(globalSearchIntent.subjectId);
-      setSemesterFilter('all');
-      setSearchQuery('');
+    if (activeUnitModal) {
+      const key = `maarif_study_notes_${activeUnitModal.id}_${activeTopicIndex}`;
+      const saved = localStorage.getItem(key);
+      setUserNotes(saved || '');
+      setNotesSaved(false);
     }
-    if (globalSearchIntent.unitId) {
-      setExpandedUnitIds((prev) => {
-        const next = new Set(prev);
-        next.add(globalSearchIntent.unitId!);
-        return next;
-      });
-    } else if (globalSearchIntent.query && !globalSearchIntent.subjectId) {
-      setSearchQuery(globalSearchIntent.query);
-    }
-  }, [globalSearchIntent]);
+  }, [activeUnitModal, activeTopicIndex]);
+
+  const handleSaveNotes = () => {
+    if (!activeUnitModal) return;
+    const key = `maarif_study_notes_${activeUnitModal.id}_${activeTopicIndex}`;
+    localStorage.setItem(key, userNotes);
+    setNotesSaved(true);
+    addXP(5, 'Ders Notu Kaydedildi');
+    showToast('Notun başarıyla kaydedildi! (+5 XP)', 'reward');
+  };
 
   // Current active subject from list
   const currentSubject = MAARIF_5_SUBJECTS.find(s => s.id === selectedSubjectId) || MAARIF_5_SUBJECTS[0];
@@ -297,18 +297,18 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
     <div className="space-y-6 pb-12 animate-fadeIn">
 
       {/* ========================================================================= */}
-      {/* 1. YUKARI DERSLER ŞERİDİ (SUBJECTS SELECTOR)                             */}
+      {/* 1. MORPA KAMPÜS YUKARI DERSLER ŞERİDİ (SUBJECTS SELECTOR)                */}
       {/* ========================================================================= */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
             <h2 className="text-xs sm:text-sm font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
-              5. Sınıf Türkiye Yüzyılı Maarif Modeli Dersleri
+              5. Sınıf Maarif Modeli Dersleri
             </h2>
           </div>
           <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-            2026-2027 Resmi Müfredat
+            Morpa & Derslig Standartı
           </span>
         </div>
 
@@ -321,7 +321,6 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                 key={subject.id}
                 onClick={() => {
                   setSelectedSubjectId(subject.id);
-                  setActiveTermExamIndex(0);
                   // Expand the first unit of the newly selected subject by default
                   const firstUnit = subject.units[0];
                   if (firstUnit) {
@@ -330,7 +329,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                 }}
                 className={`group relative flex flex-col items-center justify-center p-3 rounded-2xl border transition-all duration-200 text-center ${
                   isSelected
-                    ? 'bg-gradient-to-b from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 border-blue-500 shadow-md ring-2 ring-blue-500/20'
+                    ? 'bg-gradient-to-b from-white to-slate-50 dark:from-slate-800 dark:to-slate-900 border-blue-500 shadow-md ring-2 ring-blue-500/20 scale-[1.03]'
                     : 'bg-slate-50/80 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
@@ -339,7 +338,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   <span className="absolute -top-1.5 w-7 h-1.5 rounded-full bg-blue-600"></span>
                 )}
 
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-2 transition-colors ${
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-2 transition-transform group-hover:scale-110 ${
                   isSelected 
                     ? `bg-gradient-to-br ${subject.themeColor.primary} text-white shadow-md shadow-blue-500/20` 
                     : 'bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700'
@@ -385,9 +384,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   5. Sınıf {currentSubject.name}
                 </h1>
                 <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  2026-2027 Maarif Modeli
+                  2024-2025 Maarif Modeli
                 </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 tabular-nums">
+                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   Haftalık {currentSubject.mebWeeklyHours} Saat
                 </span>
               </div>
@@ -469,18 +468,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. AŞAĞIDA SEÇİLEN DERSİN ÜNİTELERİ (EDUWİKİ AKORDEON LİSTESİ)        */}
+      {/* 3. AŞAĞIDA SEÇİLEN DERSİN ÜNİTELERİ (MORPA KAMPÜS AKORDEON LİSTESİ)     */}
       {/* ========================================================================= */}
       <div className="space-y-4">
         {filteredUnits.map((unit) => {
           const isExpanded = expandedUnitIds.has(unit.id);
-          const isTheme = unit.title.startsWith('Theme') || unit.title.includes('Tema:');
-          const isLearningArea = unit.title.includes('Öğrenme Alanı');
-          const unitBadge = isTheme
-            ? unit.title.split(':')[0]
-            : isLearningArea
-            ? `${unit.unitNumber}. Öğrenme Alanı`
-            : `${unit.unitNumber}. Ünite`;
+          const isTheme = unit.title.startsWith('Theme');
+          const unitBadge = isTheme ? unit.title.split(':')[0] : `${unit.unitNumber}. Ünite`;
 
           return (
             <div
@@ -527,7 +521,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   </div>
                 </div>
 
-                {/* Right: Action Buttons & Prominent Plus (+) Button */}
+                {/* Right: Action Buttons & Prominent Morpa Plus (+) Button */}
                 <div className="flex items-center gap-2.5 self-end sm:self-auto flex-shrink-0">
                   
                   {/* Direct Launch Workspace Button */}
@@ -549,7 +543,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                   </button>
 
                   {/* ============================================================== */}
-                  {/* BÜYÜK VE ŞIK EDUWİKİ "+" (ARTIYA BASINCA KONULAR ÇIKAN) BUTON */}
+                  {/* BÜYÜK VE ŞIK MORPA KAMPÜS "+" (ARTIYA BASINCA KONULAR ÇIKAN) BUTON */}
                   {/* ============================================================== */}
                   <button
                     onClick={() => toggleUnitAccordion(unit.id)}
@@ -574,7 +568,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
               </div>
 
               {/* ============================================================== */}
-              {/* EXPANDED ACCORDION: ÜNİTE KONULAR LİSTESİ                        */}
+              {/* EXPANDED ACCORDION: MORPA KAMPÜS KONULAR LİSTESİ               */}
               {/* ============================================================== */}
               {isExpanded && (
                 <div className="bg-slate-50/80 dark:bg-slate-850/60 border-t border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 animate-fadeIn">
@@ -622,7 +616,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                           </div>
                         </div>
 
-                        {/* Topic Action Buttons */}
+                        {/* Morpa Kampüs Topic Action Buttons */}
                         <div className="flex items-center gap-2 flex-wrap self-end md:self-auto flex-shrink-0 pt-2 md:pt-0">
                           
                           {/* 1. Dersi Çalış / Video */}
@@ -708,124 +702,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       )}
 
       {/* ========================================================================= */}
-      {/* 3.5. 5. SINIF 1. DÖNEM 1. & 2. YAZILI SINAV PROVALARI (DERS BAZLI)        */}
-      {/* ========================================================================= */}
-      {currentSubject.termExams && currentSubject.termExams.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-900/50 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300 px-3 py-0.5 text-[11px] font-black mb-1.5">
-                <FileCheck className="w-3.5 h-3.5" />
-                <span>5. SINIF {currentSubject.name.toUpperCase()} — YAZILI SINAV PROVALARI</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                1. Dönem 1. ve 2. Yazılı Örnek Soruları
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {currentSubject.termExams.map((exam, idx) => (
-                <button
-                  key={exam.id}
-                  onClick={() => setActiveTermExamIndex(idx)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                    (activeTermExamIndex < currentSubject.termExams.length ? activeTermExamIndex : 0) === idx
-                      ? 'bg-[#e11d48] text-white shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {exam.term}
-                </button>
-              ))}
-              <button
-                onClick={() => setActiveTab('meb-exams')}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 transition flex items-center gap-1.5"
-              >
-                <span>Tam Sınav Simülatörü</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {(() => {
-            const safeIdx = activeTermExamIndex < currentSubject.termExams.length ? activeTermExamIndex : 0;
-            const activeExam = currentSubject.termExams[safeIdx];
-            if (!activeExam) return null;
-
-            return (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 tabular-nums">
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{activeExam.title}</span>
-                  <span>{activeExam.scenario} • {activeExam.durationMinutes} dk • {activeExam.totalPoints} Puan</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {activeExam.questions.map((eq, qIdx) => {
-                    const solKey = `${activeExam.id}_${eq.id}`;
-                    const isOpen = revealedTermExamSolutions.has(solKey);
-
-                    return (
-                      <div
-                        key={eq.id}
-                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 p-4 space-y-2.5 flex flex-col justify-between"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
-                              Soru {qIdx + 1} • {eq.kazanimKodu}
-                            </span>
-                            <span className="rounded-full bg-rose-100 dark:bg-rose-950/60 text-[#e11d48] dark:text-rose-300 px-2 py-0.5 text-[10px] font-black tabular-nums">
-                              {eq.points} Puan
-                            </span>
-                          </div>
-                          <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-line">
-                            {eq.question}
-                          </p>
-                          {eq.options && eq.options.length > 0 && (
-                            <div className="grid grid-cols-1 gap-1 pt-1">
-                              {eq.options.map((opt, oIdx) => (
-                                <div key={oIdx} className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200/70 dark:border-slate-700">
-                                  <strong className="mr-1.5">{String.fromCharCode(65 + oIdx)})</strong>
-                                  {opt}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2">
-                          <button
-                            onClick={() => {
-                              setRevealedTermExamSolutions((prev) => {
-                                const next = new Set(prev);
-                                if (next.has(solKey)) next.delete(solKey);
-                                else next.add(solKey);
-                                return next;
-                              });
-                            }}
-                            className="text-xs font-extrabold text-[#e11d48] hover:underline"
-                          >
-                            {isOpen ? 'Çözümü Gizle' : 'Örnek Çözümü Göster'}
-                          </button>
-
-                          {isOpen && (
-                            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-3 text-xs text-emerald-900 dark:text-emerald-200 whitespace-pre-line">
-                              <strong>Çözüm:</strong> {eq.solution}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 4. GENİŞ VE FERAH DERS ÇALIŞMA EKRANI (STUDY THEATER)                  */}
+      {/* 4. GENİŞ VE FERAH MORPA KAMPÜS DERS ÇALIŞMA EKRANI (STUDY THEATER)        */}
       {/* ========================================================================= */}
       {activeUnitModal && activeSubjectForModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
@@ -903,7 +780,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
 
             </div>
 
-            {/* 2. TABS BAR: Study Navigation */}
+            {/* 2. TABS BAR: Morpa Kampüs Study Navigation */}
             <div className="flex items-center gap-1 px-4 sm:px-6 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-800 overflow-x-auto text-xs sm:text-sm font-bold">
               <button
                 onClick={() => setModalTab('video')}
@@ -999,225 +876,354 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
 
               {/* ============================================================= */}
-              {/* TAB 1: VIDEO & AKILLI TAHTA OYNATICI                           */}
+              {/* TAB 1: VIDEO & AKILLI TAHTA OYNATICI (MASTERCLASS STUDIO)      */}
               {/* ============================================================= */}
               {modalTab === 'video' && (
-                <div className="space-y-4">
-                  {/* Mode Selector & External YouTube Button Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100 dark:bg-slate-800 p-2.5 rounded-2xl">
-                    <div className="flex items-center gap-2">
+                <div className="space-y-6">
+                  {/* Top Bar: Mode Selector & External YouTube Links */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100 dark:bg-slate-800/80 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => setVideoMode('youtube')}
-                        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                           videoMode === 'youtube'
-                            ? 'bg-red-600 text-white shadow-md'
-                            : 'text-slate-700 dark:text-slate-300 hover:text-slate-900'
+                            ? 'bg-rose-600 text-white shadow-md'
+                            : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>▶ YouTube Video Dersi</span>
+                        <span>▶ Gerçek Ders Videosu (HD)</span>
                       </button>
 
                       <button
                         onClick={() => setVideoMode('interactive_board')}
-                        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                           videoMode === 'interactive_board'
                             ? 'bg-emerald-600 text-white shadow-md'
-                            : 'text-slate-700 dark:text-slate-300 hover:text-slate-900'
+                            : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         <GraduationCap className="w-3.5 h-3.5" />
-                        <span>🏫 EduWiki Akıllı Tahta Dersi (İnteraktif)</span>
+                        <span>🏫 Morpa Akıllı Tahta Dersi (İnteraktif)</span>
                       </button>
                     </div>
 
-                    {/* Direct External YouTube Button with Targeted Search */}
-                    <a
-                      href={`https://www.youtube.com/results?search_query=5.+s%C4%B1n%C4%B1f+${encodeURIComponent(activeSubjectForModal.name)}+${encodeURIComponent(currentActiveTopic?.title || activeUnitModal.title)}+konu+anlat%C4%B1m%C4%B1`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-200 text-slate-800 dark:text-slate-100 text-xs font-bold border border-slate-200 dark:border-slate-600 shadow-sm transition-colors"
-                      title="YouTube üzerinde yeni sekmede tam ekran izle"
-                    >
-                      <span>YouTube'da Aç (HD)</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* Direct exact YouTube link for HD fullscreen */}
+                      <a
+                        href={`https://www.youtube.com/watch?v=${activeUnitModal.video.youtubeId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition-colors"
+                        title="YouTube üzerinde bu dersi tam ekran HD aç"
+                      >
+                        <span>YouTube'da Tam Ekran İzle</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+
+                      {/* Alternative teacher search link */}
+                      <a
+                        href={`https://www.youtube.com/results?search_query=5.+s%C4%B1n%C4%B1f+${encodeURIComponent(activeSubjectForModal.name)}+${encodeURIComponent(currentActiveTopic?.title || activeUnitModal.title)}+konu+anlat%C4%B1m%C4%B1`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-600 transition-colors"
+                        title="Farklı öğretmen ve kanallardan ara"
+                      >
+                        <Search className="w-3.5 h-3.5 text-slate-400" />
+                        <span>Farklı Anlatım Ara</span>
+                      </a>
+                    </div>
                   </div>
 
-                  {/* VIDEO CONTAINER (16:9 Widescreen Theater) */}
-                  {videoMode === 'youtube' ? (
-                    <div className="space-y-2">
-                      <div className="relative w-full aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl border border-slate-800">
-                        <iframe
-                          src={`https://www.youtube-nocookie.com/embed/${activeUnitModal.video.youtubeId}?rel=0&modestbranding=1&enablejsapi=1`}
-                          title={activeUnitModal.video.title}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      </div>
-
-                      {/* Helpful info pill if YouTube blocks third party embeds */}
-                      <div className="flex items-center justify-between gap-3 p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-2xl text-xs">
-                        <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                          <Lightbulb className="w-4 h-4 text-amber-500 flex-shrink-0" />
-                          <span>
-                            <strong>İpucu:</strong> Eğer tarayıcınız YouTube gömmeyi kısıtlarsa, yukarıdan <strong>"EduWiki Akıllı Tahta Dersi"</strong> moduna geçebilir veya <strong>"YouTube'da Aç"</strong> butonuna basabilirsiniz.
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => setVideoMode('interactive_board')}
-                          className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap transition-colors"
-                        >
-                          Tahtaya Geç
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    /* INTERACTIVE SMART CHALKBOARD (AKILLI TAHTA MODU) */
-                    <div className="relative w-full min-h-[420px] bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-emerald-900 flex flex-col justify-between">
-                      {/* Board Header */}
-                      <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-3 h-3 rounded-full bg-emerald-400"></span>
-                          <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
-                            Akıllı Tahta Dersi • Slayt {currentSlideIndex + 1} / 3
-                          </span>
-                        </div>
-
-                        {/* Read aloud TTS button */}
-                        <button
-                          onClick={() => {
-                            const slideTexts = [
-                              `${currentActiveTopic?.title || activeUnitModal.title}. ${activeUnitModal.description}`,
-                              `Kazanımlar ve önemli noktalar: ${activeUnitModal.kazanimlar.join('. ')}`,
-                              `Örnek soru ve çözüm: ${activeUnitModal.quiz.questions[0]?.question || ''}. Çözüm: ${activeUnitModal.quiz.questions[0]?.explanation || ''}`
-                            ];
-                            handleSpeakText(slideTexts[currentSlideIndex]);
-                          }}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                            isSpeakingSlide
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-emerald-800/80 hover:bg-emerald-700 text-emerald-200'
-                          }`}
-                        >
-                          {isSpeakingSlide ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                          <span>{isSpeakingSlide ? 'Durdur' : 'Sesli Dinle'}</span>
-                        </button>
-                      </div>
-
-                      {/* Board Interactive Slide Content */}
-                      <div className="py-6 sm:py-8 space-y-4">
-                        {currentSlideIndex === 0 && (
-                          <div className="space-y-4 animate-fadeIn">
-                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              Adım 1: Temel Kavramlar & Püf Noktalar
-                            </span>
-                            <h3 className="text-xl sm:text-2xl font-black text-emerald-100">
-                              {currentActiveTopic?.title || activeUnitModal.title}
-                            </h3>
-                            <div className="text-sm sm:text-base text-emerald-200/90 leading-relaxed font-mono">
-                              <MathRichText text={activeUnitModal.description} />
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                              {currentActiveTopic?.subtopics.map((sub, sIdx) => (
-                                <div key={sIdx} className="bg-white/10 p-3 rounded-xl border border-white/10 text-xs sm:text-sm text-emerald-100">
-                                  ✓ {sub}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {currentSlideIndex === 1 && (
-                          <div className="space-y-4 animate-fadeIn">
-                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                              Adım 2: MEB Kazanımları ve Sınav İpuçları
-                            </span>
-                            <h3 className="text-xl sm:text-2xl font-black text-amber-100">
-                              Kazanımlar & Sınavda Çıkacak Yerler
-                            </h3>
-                            <div className="space-y-2.5 pt-2">
-                              {activeUnitModal.kazanimlar.map((kaz, kIdx) => (
-                                <div key={kIdx} className="flex items-start gap-2.5 bg-black/30 p-3 rounded-xl border border-emerald-800/40 text-xs sm:text-sm text-emerald-200">
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-                                  <span>{kaz}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {currentSlideIndex === 2 && (
-                          <div className="space-y-4 animate-fadeIn">
-                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                              Adım 3: Örnek Çözümlü Soru
-                            </span>
-                            <h3 className="text-base sm:text-lg font-bold text-white">
-                              <MathRichText text={activeUnitModal.quiz.questions[0]?.question || ''} inline />
-                            </h3>
-                            <div className="bg-emerald-950/80 border border-emerald-600/60 p-4 rounded-2xl text-xs sm:text-sm space-y-2">
-                              <div className="font-bold text-emerald-300">💡 Öğretmenin Çözüm Yolu:</div>
-                              <div className="text-emerald-100 font-mono">
-                                <MathRichText text={activeUnitModal.quiz.questions[0]?.explanation || ''} />
-                              </div>
-                              <div className="text-emerald-300 text-xs">
-                                📌 İpucu: {activeUnitModal.quiz.questions[0]?.hint}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Board Navigation Controls */}
-                      <div className="flex items-center justify-between border-t border-emerald-800/60 pt-4">
-                        <button
-                          disabled={currentSlideIndex <= 0}
-                          onClick={() => setCurrentSlideIndex(prev => Math.max(0, prev - 1))}
-                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent text-xs font-bold transition-colors"
-                        >
-                          ← Önceki Adım
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                          {[0, 1, 2].map(idx => (
-                            <button
-                              key={idx}
-                              onClick={() => setCurrentSlideIndex(idx)}
-                              className={`w-3 h-3 rounded-full transition-all ${
-                                currentSlideIndex === idx ? 'bg-emerald-400 scale-125' : 'bg-emerald-800'
-                              }`}
+                  {/* 2-Column Responsive Studio Workspace */}
+                  <div className={`grid gap-6 ${isFullscreenTheater ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'} items-start`}>
+                    
+                    {/* LEFT COLUMN: Video Player or Smartboard */}
+                    <div className={isFullscreenTheater ? 'w-full' : 'lg:col-span-8 space-y-4'}>
+                      {videoMode === 'youtube' ? (
+                        <div className="space-y-3">
+                          <div className="relative w-full aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl border border-slate-800">
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${activeUnitModal.video.youtubeId}?rel=0&modestbranding=1&enablejsapi=1`}
+                              title={activeUnitModal.video.title}
+                              className="w-full h-full"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
                             />
-                          ))}
+                          </div>
+
+                          {/* Video metadata row */}
+                          <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+                                  {activeUnitModal.video.instructor}
+                                </span>
+                                <span className="text-xs font-semibold text-slate-500">
+                                  Süre: {activeUnitModal.video.duration}
+                                </span>
+                                <span className="text-xs px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold">
+                                  MEB Maarif Modeli
+                                </span>
+                              </div>
+                              <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {activeUnitModal.video.title}
+                              </h4>
+                              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                                {activeUnitModal.video.summary}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                onClick={() => setModalTab('quiz')}
+                                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-1.5"
+                              >
+                                <FileQuestion className="w-3.5 h-3.5" />
+                                <span>Test Çöz (+25 XP)</span>
+                              </button>
+                              <button
+                                onClick={() => setModalTab('summary')}
+                                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-1.5"
+                              >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                <span>Özet Oku</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Fallback tip */}
+                          <div className="flex items-center justify-between gap-3 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 rounded-2xl text-xs text-blue-950 dark:text-blue-200">
+                            <div className="flex items-center gap-2">
+                              <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                              <span>
+                                Video tarayıcı engeliyle karşılaşırsa tek tıkla <strong>"YouTube'da Tam Ekran İzle"</strong> diyebilir veya <strong>"Morpa Akıllı Tahta Dersi"</strong> interaktif slayt moduna geçebilirsiniz.
+                              </span>
+                            </div>
+                            <button
+                              onClick={() => setVideoMode('interactive_board')}
+                              className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs whitespace-nowrap"
+                            >
+                              Tahtaya Geç
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* INTERACTIVE SMART CHALKBOARD (MORPA KAMPÜS MODU) */
+                        <div className="relative w-full min-h-[440px] bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-emerald-900 flex flex-col justify-between">
+                          {/* Board Header */}
+                          <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                              <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                                Morpa Akıllı Tahta Dersi • Slayt {currentSlideIndex + 1} / 3
+                              </span>
+                            </div>
+
+                            {/* Read aloud TTS button */}
+                            <button
+                              onClick={() => {
+                                const slideTexts = [
+                                  `${currentActiveTopic?.title || activeUnitModal.title}. ${activeUnitModal.description}`,
+                                  `Kazanımlar ve önemli noktalar: ${activeUnitModal.kazanimlar.join('. ')}`,
+                                  `Örnek soru ve çözüm: ${activeUnitModal.quiz.questions[0]?.question || ''}. Çözüm: ${activeUnitModal.quiz.questions[0]?.explanation || ''}`
+                                ];
+                                handleSpeakText(slideTexts[currentSlideIndex]);
+                              }}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                                isSpeakingSlide
+                                  ? 'bg-rose-600 text-white animate-pulse'
+                                  : 'bg-emerald-800/80 hover:bg-emerald-700 text-emerald-200'
+                              }`}
+                            >
+                              {isSpeakingSlide ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                              <span>{isSpeakingSlide ? 'Durdur' : 'Sesli Dinle'}</span>
+                            </button>
+                          </div>
+
+                          {/* Board Interactive Slide Content */}
+                          <div className="py-6 sm:py-8 space-y-4">
+                            {currentSlideIndex === 0 && (
+                              <div className="space-y-4 animate-fadeIn">
+                                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                  Adım 1: Temel Kavramlar & Püf Noktalar
+                                </span>
+                                <h3 className="text-xl sm:text-2xl font-black text-emerald-100">
+                                  {currentActiveTopic?.title || activeUnitModal.title}
+                                </h3>
+                                <p className="text-sm sm:text-base text-emerald-200/90 leading-relaxed font-mono">
+                                  {activeUnitModal.description}
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                                  {currentActiveTopic?.subtopics.map((sub, sIdx) => (
+                                    <div key={sIdx} className="bg-white/10 p-3 rounded-xl border border-white/10 text-xs sm:text-sm text-emerald-100">
+                                      ✓ {sub}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {currentSlideIndex === 1 && (
+                              <div className="space-y-4 animate-fadeIn">
+                                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                  Adım 2: MEB Kazanımları ve Sınav İpuçları
+                                </span>
+                                <h3 className="text-xl sm:text-2xl font-black text-amber-100">
+                                  Kazanımlar & Sınavda Çıkacak Yerler
+                                </h3>
+                                <div className="space-y-2.5 pt-2">
+                                  {activeUnitModal.kazanimlar.map((kaz, kIdx) => (
+                                    <div key={kIdx} className="flex items-start gap-2.5 bg-black/30 p-3 rounded-xl border border-emerald-800/40 text-xs sm:text-sm text-emerald-200">
+                                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                                      <span>{kaz}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {currentSlideIndex === 2 && (
+                              <div className="space-y-4 animate-fadeIn">
+                                <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                                  Adım 3: Örnek Çözümlü Soru
+                                </span>
+                                <h3 className="text-base sm:text-lg font-bold text-white">
+                                  {activeUnitModal.quiz.questions[0]?.question}
+                                </h3>
+                                <div className="bg-emerald-950/80 border border-emerald-600/60 p-4 rounded-2xl text-xs sm:text-sm space-y-2">
+                                  <div className="font-bold text-emerald-300">💡 Öğretmenin Çözüm Yolu:</div>
+                                  <p className="text-emerald-100 font-mono">
+                                    {activeUnitModal.quiz.questions[0]?.explanation}
+                                  </p>
+                                  <div className="text-emerald-300 text-xs">
+                                    📌 İpucu: {activeUnitModal.quiz.questions[0]?.hint}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Board Navigation Controls */}
+                          <div className="flex items-center justify-between border-t border-emerald-800/60 pt-4">
+                            <button
+                              disabled={currentSlideIndex <= 0}
+                              onClick={() => setCurrentSlideIndex(prev => Math.max(0, prev - 1))}
+                              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent text-xs font-bold transition-colors"
+                            >
+                              ← Önceki Adım
+                            </button>
+
+                            <div className="flex items-center gap-2">
+                              {[0, 1, 2].map(idx => (
+                                <button
+                                  key={idx}
+                                  onClick={() => setCurrentSlideIndex(idx)}
+                                  className={`w-3 h-3 rounded-full transition-all ${
+                                    currentSlideIndex === idx ? 'bg-emerald-400 scale-125' : 'bg-emerald-800'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            <button
+                              disabled={currentSlideIndex >= 2}
+                              onClick={() => setCurrentSlideIndex(prev => Math.min(2, prev + 1))}
+                              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
+                            >
+                              Sonraki Adım →
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* RIGHT COLUMN: Study Companion Sidebar */}
+                    {!isFullscreenTheater && (
+                      <div className="lg:col-span-4 space-y-4">
+                        {/* 1. Ünitenin Konuları / İçindekiler */}
+                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-sm space-y-3">
+                          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                            <span className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                              <ListOrdered className="w-4 h-4 text-blue-600" />
+                              <span>Ünite Konuları ({activeUnitModal.topics.length})</span>
+                            </span>
+                            <span className="text-[11px] text-slate-500">Tıkla & Geç</span>
+                          </div>
+
+                          <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                            {activeUnitModal.topics.map((t, idx) => {
+                              const isSelected = activeTopicIndex === idx;
+                              return (
+                                <button
+                                  key={idx}
+                                  onClick={() => setActiveTopicIndex(idx)}
+                                  className={`w-full text-left p-2.5 rounded-2xl text-xs font-semibold transition-all flex items-center justify-between gap-2 ${
+                                    isSelected
+                                      ? 'bg-blue-600 text-white shadow-md'
+                                      : 'bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className={`w-5 h-5 rounded-lg flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                      isSelected ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600'
+                                    }`}>
+                                      {idx + 1}
+                                    </span>
+                                    <span className="truncate">{t.title}</span>
+                                  </div>
+                                  {isSelected && <Check className="w-4 h-4 shrink-0 text-white" />}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
 
-                        <button
-                          disabled={currentSlideIndex >= 2}
-                          onClick={() => setCurrentSlideIndex(prev => Math.min(2, prev + 1))}
-                          className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
-                        >
-                          Sonraki Adım →
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                        {/* 2. Kişisel Ders Not Defterim */}
+                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-sm space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                              <BookMarked className="w-4 h-4 text-purple-600" />
+                              <span>Kişisel Çalışma Notlarım</span>
+                            </span>
+                            {notesSaved && (
+                              <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+                                <Check className="w-3 h-3" /> Kaydedildi!
+                              </span>
+                            )}
+                          </div>
 
-                  {/* Video & Topic Summary Details Box */}
-                  <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                        {activeUnitModal.video.title}
+                          <textarea
+                            value={userNotes}
+                            onChange={e => {
+                              setUserNotes(e.target.value);
+                              setNotesSaved(false);
+                            }}
+                            placeholder="Bu ders videosunu izlerken aklına gelen önemli noktaları buraya yaz..."
+                            rows={3}
+                            className="w-full p-3 rounded-2xl text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none font-mono"
+                          />
+
+                          <button
+                            onClick={handleSaveNotes}
+                            className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition-colors shadow-sm flex items-center justify-center gap-1.5"
+                          >
+                            <span>Notumu Kaydet (+5 XP)</span>
+                          </button>
+                        </div>
+
+                        {/* 3. Maarif Püf Noktası */}
+                        <div className="bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-indigo-950/40 dark:to-blue-950/40 border border-indigo-200 dark:border-indigo-800/60 rounded-3xl p-4 space-y-2">
+                          <span className="text-[11px] font-extrabold uppercase text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                            <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+                            <span>Maarif Modeli Püf Noktası</span>
+                          </span>
+                          <p className="text-xs text-indigo-950 dark:text-indigo-200 leading-relaxed font-medium">
+                            {activeUnitModal.description}
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 font-semibold text-slate-700 dark:text-slate-300">
-                        {activeUnitModal.video.duration}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      {activeUnitModal.video.summary}
-                    </p>
-                    <div className="text-[11px] text-slate-500 font-medium">
-                      Anlatan: {activeUnitModal.video.instructor}
-                    </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1245,9 +1251,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                       </button>
                     </div>
 
-                    <div className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
-                      <MathRichText text={activeUnitModal.description} />
-                    </div>
+                    <p className="text-xs sm:text-sm text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
+                      {activeUnitModal.description}
+                    </p>
                   </div>
 
                   {/* Bulleted Points & Subtopics */}
@@ -1300,13 +1306,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                       🎯 Örnek Çözümlü Soru
                     </span>
                     <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                      <MathRichText text={activeUnitModal.quiz.questions[0]?.question || ''} inline />
+                      {activeUnitModal.quiz.questions[0]?.question}
                     </h4>
                     <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-blue-100 dark:border-blue-900 text-xs sm:text-sm space-y-1">
                       <div className="font-bold text-emerald-600 dark:text-emerald-400">Çözüm:</div>
-                      <div className="text-slate-700 dark:text-slate-300 font-mono">
-                        <MathRichText text={activeUnitModal.quiz.questions[0]?.explanation || ''} />
-                      </div>
+                      <p className="text-slate-700 dark:text-slate-300 font-mono">
+                        {activeUnitModal.quiz.questions[0]?.explanation}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -1352,8 +1358,8 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             <span className="w-8 h-8 rounded-xl bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center flex-shrink-0">
                               {qIndex + 1}
                             </span>
-                            <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-relaxed">
-                              <MathRichText text={q.question} />
+                            <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">
+                              {q.question}
                             </h4>
                           </div>
 
@@ -1389,7 +1395,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                                   }`}>
                                     {String.fromCharCode(65 + optIdx)}
                                   </span>
-                                  <MathRichText text={option} inline />
+                                  <span>{option}</span>
                                 </button>
                               );
                             })}
@@ -1406,9 +1412,9 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                                 {isCorrect ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-rose-600" />}
                                 <span>{isCorrect ? 'Tebrikler! Doğru cevap.' : 'Yanlış cevap.'}</span>
                               </div>
-                              <div className="font-mono text-xs">
-                                <strong>Çözüm:</strong> <MathRichText text={q.explanation} inline />
-                              </div>
+                              <p className="font-mono text-xs">
+                                <strong>Çözüm:</strong> {q.explanation}
+                              </p>
                               <div className="text-[11px] opacity-80">
                                 💡 İpucu: {q.hint}
                               </div>
@@ -1569,16 +1575,12 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             🎓
                           </div>
                         )}
-                        <div className={`p-4 rounded-2xl max-w-[85%] text-xs sm:text-sm leading-relaxed shadow-sm ${
+                        <div className={`p-4 rounded-2xl max-w-[85%] text-xs sm:text-sm whitespace-pre-line leading-relaxed shadow-sm ${
                           msg.role === 'user'
-                            ? 'bg-blue-600 text-white rounded-br-none whitespace-pre-line'
+                            ? 'bg-blue-600 text-white rounded-br-none'
                             : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-bl-none'
                         }`}>
-                          {msg.role === 'assistant' ? (
-                            <MathRichText text={msg.text} />
-                          ) : (
-                            msg.text
-                          )}
+                          {msg.text}
                         </div>
                       </div>
                     ))}

@@ -1,14 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { WORKING_GEMINI_MODELS } from '../../config/geminiModels';
+import { AIModelType, GradeLevel } from '../../types';
+import { checkSystemHealth } from '../../services/geminiService';
 import {
   X,
   Sliders,
   Cpu,
+  KeyRound,
   Volume2,
   Moon,
   Sun,
+  GraduationCap,
+  ShieldCheck,
+  CheckCircle2,
+  Activity,
   RotateCcw,
+  Eye,
+  EyeOff,
+  Sparkles,
+  Zap,
   Leaf
 } from 'lucide-react';
 
@@ -18,6 +28,8 @@ export const SettingsModal: React.FC = () => {
     setIsSettingsOpen,
     selectedModel,
     setSelectedModel,
+    gradeLevel,
+    setGradeLevel,
     settings,
     updateSettings,
     darkMode,
@@ -27,17 +39,121 @@ export const SettingsModal: React.FC = () => {
     showToast,
   } = useApp();
 
+  const [healthStatus, setHealthStatus] = useState<{ status: string; hasKey: boolean; pingMs?: number }>({
+    status: 'checking',
+    hasKey: true,
+  });
+
+  const [apiKeyInput, setApiKeyInput] = useState(() => {
+    try {
+      return localStorage.getItem('gemini_user_api_key') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [isVerifyingKey, setIsVerifyingKey] = useState(false);
+  const [keyVerificationMsg, setKeyVerificationMsg] = useState<string | null>(null);
+
   const [localRate, setLocalRate] = useState(settings.speechRate || 1.0);
   const [localPitch, setLocalPitch] = useState(settings.speechPitch || 1.0);
+  const [localAutoSpeak, setLocalAutoSpeak] = useState(settings.autoSpeak);
+  const [localContinuous, setLocalContinuous] = useState(settings.continuousVoiceMode);
+
+  // Check backend Gemini API connectivity
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+
+    let isMounted = true;
+    const start = performance.now();
+    checkSystemHealth().then((res) => {
+      if (isMounted) {
+        const pingMs = Math.round(performance.now() - start);
+        setHealthStatus({
+          status: res.status || 'ok',
+          hasKey: res.hasKey ?? true,
+          pingMs,
+        });
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isSettingsOpen]);
 
   if (!isSettingsOpen) return null;
 
+  const MODELS: { id: AIModelType; name: string; desc: string; badge: string }[] = [
+    {
+      id: 'gemini-3.1-flash-lite',
+      name: 'Gemini 3.1 Flash Lite',
+      desc: 'En düşük gecikme süresi, anlık sesli ve metin yanıtları için optimize edilmiş ultra hafif model.',
+      badge: 'Ultra Hızlı',
+    },
+    {
+      id: 'gemini-3.6-flash-lite',
+      name: 'Gemini 3.6 Flash Lite',
+      desc: 'Gelişmiş talimat takibi ve kompakt akıl yürütme sağlayan yeni nesil Flash Lite motoru.',
+      badge: '3.6 Lite',
+    },
+    {
+      id: 'gemini-3.7-flash-lite',
+      name: 'Gemini 3.7 Flash Lite',
+      desc: 'Yüksek verim, çoklu bağlam anlama ve akıcı pedagojik anlatım sunan Flash Lite sürümü.',
+      badge: '3.7 Lite',
+    },
+    {
+      id: 'gemini-3.8-flash',
+      name: 'Gemini 3.8 Flash (Önerilen)',
+      desc: 'Genel derslik, problem çözme, tahta notu çıkarma ve interaktif sohbet için mükemmel denge.',
+      badge: 'Standart & Dengeli',
+    },
+    {
+      id: 'gemini-3.1-pro-preview',
+      name: 'Gemini 3.1 Pro Preview',
+      desc: 'Karmaşık YKS/LGS problemleri, ileri kodlama ve derin mantıksal ispatlar için güçlü akıl yürütme.',
+      badge: 'Derin Akıl Yürütme',
+    },
+  ];
+
+  const handleTestApiKey = async () => {
+    setIsVerifyingKey(true);
+    setKeyVerificationMsg(null);
+    try {
+      if (apiKeyInput.trim()) {
+        localStorage.setItem('gemini_user_api_key', apiKeyInput.trim());
+      } else {
+        localStorage.removeItem('gemini_user_api_key');
+      }
+
+      const res = await checkSystemHealth();
+      if (res.hasKey) {
+        setKeyVerificationMsg('✅ Bağlantı Başarılı: API anahtarı doğrulandı ve aktif!');
+        showToast('Gemini API anahtar bağlantısı başarıyla doğrulandı!', 'success');
+      } else {
+        setKeyVerificationMsg('⚠️ Anahtar doğrulanamadı, lütfen geçerli bir Gemini anahtarı girdiğinizden emin olun.');
+      }
+    } catch (err: any) {
+      setKeyVerificationMsg('❌ Doğrulama hatası: ' + (err?.message || 'Bilinmeyen hata'));
+    } finally {
+      setIsVerifyingKey(false);
+    }
+  };
+
   const handleSaveSettings = () => {
+    if (apiKeyInput.trim()) {
+      localStorage.setItem('gemini_user_api_key', apiKeyInput.trim());
+    } else {
+      localStorage.removeItem('gemini_user_api_key');
+    }
+
     updateSettings({
       speechRate: localRate,
       speechPitch: localPitch,
-      autoSpeak: settings.autoSpeak,
-      continuousVoiceMode: settings.continuousVoiceMode,
+      autoSpeak: localAutoSpeak,
+      continuousVoiceMode: localContinuous,
+      customApiKey: apiKeyInput.trim() || undefined,
     });
 
     showToast('Tüm ayarlar başarıyla kaydedildi!', 'success');
@@ -59,7 +175,7 @@ export const SettingsModal: React.FC = () => {
                 EduWiki Akademi & Yapay Zeka Ayarları
               </h2>
               <p className="text-xs text-slate-400">
-                Gemini modelleri, sesli etkileşim ve basitlik modu
+                Gemini modelleri, API anahtarı, sesli etkileşim ve basitlik modu
               </p>
             </div>
           </div>
@@ -74,18 +190,72 @@ export const SettingsModal: React.FC = () => {
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
 
-          {/* Section 1: Gemini AI Model Selector */}
+          {/* Section 1: Custom Gemini API Key */}
+          <div className="rounded-2xl border-2 border-indigo-500/30 bg-indigo-50/40 p-4 dark:border-indigo-500/20 dark:bg-indigo-950/20">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                  Gemini API Anahtarı
+                </span>
+              </div>
+              <span className="rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold px-2 py-0.5">
+                İsteğe Bağlı
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">
+              Platformumuzda hazır sistem API anahtarı varsayılan olarak devrededir. Dilerseniz kendi Google AI Studio API anahtarınızı girerek sınırsız kotalı özel erişim kullanabilirsiniz.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center gap-2">
+              <div className="relative w-full flex-1">
+                <input
+                  type={showApiKey ? 'text' : 'password'}
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  placeholder="AIzaSy... (Boş bırakırsanız sistem varsayılanını kullanır)"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                  title={showApiKey ? 'Gizle' : 'Göster'}
+                >
+                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleTestApiKey}
+                disabled={isVerifyingKey}
+                className="w-full sm:w-auto rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition shrink-0"
+              >
+                {isVerifyingKey ? 'Doğrulanıyor...' : 'Doğrula & Test Et'}
+              </button>
+            </div>
+
+            {keyVerificationMsg && (
+              <p className="mt-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                {keyVerificationMsg}
+              </p>
+            )}
+          </div>
+
+          {/* Section 2: Gemini AI Model Selector */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                 <Cpu className="h-4 w-4 text-purple-600" />
-                <span>Aktif Yapay Zeka Modeli ({WORKING_GEMINI_MODELS.length} Çalışan Model)</span>
+                <span>Aktif Yapay Zeka Modeli</span>
               </div>
               <span className="text-[11px] text-slate-400">Canlı Değiştirilebilir</span>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5">
-              {WORKING_GEMINI_MODELS.map((model) => {
+              {MODELS.map((model) => {
                 const isSelected = selectedModel === model.id;
                 return (
                   <div
@@ -246,7 +416,11 @@ export const SettingsModal: React.FC = () => {
         </div>
 
         {/* Fixed Sticky Footer */}
-        <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-850 shrink-0">
+        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-850 shrink-0">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className={`h-2 w-2 rounded-full ${healthStatus.hasKey ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+            <span>{healthStatus.hasKey ? 'Yapay zeka servisi hazır' : 'Varsayılan servis devrede'}</span>
+          </div>
 
           <div className="flex items-center gap-2">
             <button

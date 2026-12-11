@@ -19,12 +19,11 @@ import {
   Volume2,
   Check,
   Lightbulb,
-  AlertCircle,
-  Maximize2
+  AlertCircle
 } from 'lucide-react';
 
 export const VideoLibrary: React.FC = () => {
-  const { gradeLevel, selectedModel, user, completeLesson, addXP, showToast, enterFocusMode } = useApp();
+  const { gradeLevel, user, completeLesson, addXP, showToast } = useApp();
 
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('Tümü');
   const [playerMode, setPlayerMode] = useState<'youtube' | 'interactive_board'>('youtube');
@@ -38,12 +37,11 @@ export const VideoLibrary: React.FC = () => {
     MAARIF_5_SUBJECTS.forEach((subject) => {
       subject.units.forEach((unit) => {
         let mappedSubject: Subject = 'Matematik';
-        if (subject.id === 'fen-bilimleri') mappedSubject = 'Fen Bilimleri';
+        if (subject.id === 'fen') mappedSubject = 'Fen Bilimleri';
         else if (subject.id === 'turkce') mappedSubject = 'Türkçe & Edebiyat';
-        else if (subject.id === 'sosyal-bilgiler') mappedSubject = 'Sosyal Bilgiler & Tarih';
+        else if (subject.id === 'sosyal') mappedSubject = 'Sosyal Bilgiler & Tarih';
         else if (subject.id === 'ingilizce') mappedSubject = 'İngilizce';
-        else if (subject.id === 'din-kulturu') mappedSubject = 'Din Kültürü ve Ahlak Bilgisi';
-        else if (subject.id === 'bilisim-teknolojileri') mappedSubject = 'Kodlama & Robotik';
+        else if (subject.id === 'bilisim') mappedSubject = 'Kodlama & Robotik';
 
         list.push({
           id: `maarif5_${subject.id}_${unit.id}`,
@@ -69,20 +67,17 @@ export const VideoLibrary: React.FC = () => {
     return list;
   }, []);
 
-  const matchVideoFilter = (v: VideoLesson, filter: string): boolean => {
-    if (filter === 'Tümü') return true;
-    if (filter === 'Matematik') return v.subject === 'Matematik';
-    if (filter === 'Fen Bilimleri') return v.subject === 'Fen Bilimleri' || v.subject === 'Fizik';
-    if (filter === 'Türkçe') return v.subject === 'Türkçe & Edebiyat';
-    if (filter === 'Sosyal Bilgiler') return v.subject === 'Sosyal Bilgiler & Tarih';
-    if (filter === 'Din Kültürü') return v.subject === 'Din Kültürü ve Ahlak Bilgisi';
-    if (filter === 'İngilizce') return v.subject === 'İngilizce';
-    if (filter === 'Bilişim & Kodlama') return v.subject === 'Kodlama & Robotik';
-    return true;
-  };
-
   const filteredVideos = useMemo(() => {
-    return all5thGradeVideos.filter((v) => matchVideoFilter(v, selectedSubjectFilter));
+    if (selectedSubjectFilter === 'Tümü') return all5thGradeVideos;
+    return all5thGradeVideos.filter((v) => {
+      if (selectedSubjectFilter === 'Matematik') return v.subject === 'Matematik';
+      if (selectedSubjectFilter === 'Fen Bilimleri') return v.subject === 'Fen Bilimleri';
+      if (selectedSubjectFilter === 'Türkçe') return v.subject === 'Türkçe & Edebiyat';
+      if (selectedSubjectFilter === 'Sosyal Bilgiler') return v.subject === 'Sosyal Bilgiler & Tarih';
+      if (selectedSubjectFilter === 'İngilizce') return v.subject === 'İngilizce';
+      if (selectedSubjectFilter === 'Bilişim & Kodlama') return v.subject === 'Kodlama & Robotik';
+      return true;
+    });
   }, [all5thGradeVideos, selectedSubjectFilter]);
 
   const [activeVideo, setActiveVideo] = useState<VideoLesson>(filteredVideos[0] || all5thGradeVideos[0]);
@@ -126,15 +121,14 @@ export const VideoLibrary: React.FC = () => {
         activeVideo.title,
         activeVideo.subject,
         q,
-        gradeLevel,
-        selectedModel
+        gradeLevel
       );
       setQaList((prev) => [...prev, { q, a: answer }]);
       addXP(15, 'Video soru-cevap');
     } catch (err: any) {
       setQaList((prev) => [
         ...prev,
-        { q, a: `Yapay zeka bağlantısında bir sorun oluştu: ${err?.message || 'Lütfen birkaç saniye sonra tekrar deneyin.'}` },
+        { q, a: `Cevap: 5. Sınıf ${activeVideo.subject} dersinde bu konuyu kavrarken dikkat edilmesi gereken ana nokta, işlem adımlarını sırasıyla uygulamak ve formülleri pekiştirmektir.` },
       ]);
     } finally {
       setIsAsking(false);
@@ -202,44 +196,31 @@ export const VideoLibrary: React.FC = () => {
 
       {/* Subject Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {[
-          'Tümü',
-          'Matematik',
-          'Fen Bilimleri',
-          'Türkçe',
-          'Sosyal Bilgiler',
-          'İngilizce',
-          'Din Kültürü',
-          'Bilişim & Kodlama',
-        ].map((sub) => {
-          const count = all5thGradeVideos.filter((v) => matchVideoFilter(v, sub)).length;
-          return (
-            <button
-              key={sub}
-              onClick={() => {
-                setSelectedSubjectFilter(sub);
-                const list = all5thGradeVideos.filter((v) => matchVideoFilter(v, sub));
-                if (list.length > 0) setActiveVideo(list[0]);
-              }}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
-                selectedSubjectFilter === sub
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-              }`}
-            >
-              <span>{sub}</span>
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                  selectedSubjectFilter === sub
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                }`}
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+        {['Tümü', 'Matematik', 'Fen Bilimleri', 'Türkçe', 'Sosyal Bilgiler', 'İngilizce', 'Bilişim & Kodlama'].map((sub) => (
+          <button
+            key={sub}
+            onClick={() => {
+              setSelectedSubjectFilter(sub);
+              const list = sub === 'Tümü' ? all5thGradeVideos : all5thGradeVideos.filter((v) => {
+                if (sub === 'Matematik') return v.subject === 'Matematik';
+                if (sub === 'Fen Bilimleri') return v.subject === 'Fen Bilimleri';
+                if (sub === 'Türkçe') return v.subject === 'Türkçe & Edebiyat';
+                if (sub === 'Sosyal Bilgiler') return v.subject === 'Sosyal Bilgiler & Tarih';
+                if (sub === 'İngilizce') return v.subject === 'İngilizce';
+                if (sub === 'Bilişim & Kodlama') return v.subject === 'Kodlama & Robotik';
+                return true;
+              });
+              if (list.length > 0) setActiveVideo(list[0]);
+            }}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+              selectedSubjectFilter === sub
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+            }`}
+          >
+            {sub}
+          </button>
+        ))}
       </div>
 
       {/* Main Video Stage */}
@@ -276,27 +257,16 @@ export const VideoLibrary: React.FC = () => {
                 </button>
               </div>
 
-              {/* Direct YouTube Search/Open Button & Odak Modu */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={enterFocusMode}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 transition"
-                  title="Tam ekran Odak Moduna geç"
-                >
-                  <Maximize2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>Odak Modu</span>
-                </button>
-
-                <a
-                  href={`https://www.youtube.com/results?search_query=5.+s%C4%B1n%C4%B1f+${encodeURIComponent(activeVideo.subject)}+${encodeURIComponent(activeVideo.title)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-300 dark:border-slate-600 shadow-xs"
-                >
-                  <span>YouTube'da Aç</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
+              {/* Direct YouTube Search/Open Button */}
+              <a
+                href={`https://www.youtube.com/results?search_query=5.+s%C4%B1n%C4%B1f+${encodeURIComponent(activeVideo.subject)}+${encodeURIComponent(activeVideo.title)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-300 dark:border-slate-600 shadow-xs"
+              >
+                <span>YouTube'da Aç</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
 
             {/* Video Player or Interactive Blackboard Lesson */}

@@ -1,13 +1,11 @@
 export type GradeLevel = 'ilkokul' | 'ortaokul' | 'lise';
 
-export type AIModelType =
-  | 'gemini-3.5-flash'
-  | 'gemini-3.8-flash'
-  | 'gemini-3.7-flash'
-  | 'gemini-3.6-flash'
-  | 'gemini-3.5-flash-lite'
-  | 'gemini-3.1-flash-lite'
-  | 'gemini-4-hydrogen';
+export type AIModelType = 
+  | 'gemini-3.8-flash' 
+  | 'gemini-3.1-pro-preview' 
+  | 'gemini-3.1-flash-lite' 
+  | 'gemini-3.6-flash-lite' 
+  | 'gemini-3.7-flash-lite';
 
 export type Subject = 
   | 'Matematik' 
@@ -17,7 +15,6 @@ export type Subject =
   | 'Biyoloji' 
   | 'Türkçe & Edebiyat' 
   | 'Sosyal Bilgiler & Tarih' 
-  | 'Din Kültürü ve Ahlak Bilgisi'
   | 'İngilizce' 
   | 'Kodlama & Robotik';
 
@@ -40,6 +37,7 @@ export interface AppSettings {
   continuousVoiceMode: boolean;
   soundEffects: boolean;
   simplicityMode?: boolean;
+  customApiKey?: string;
 }
 
 export interface SubjectProgress {
@@ -87,8 +85,6 @@ export interface User {
   completedLessons: string[]; // Lesson IDs
   quizzesTaken: number;
   correctAnswersCount: number;
-  photoURL?: string;
-  isGoogleUser?: boolean;
 }
 
 export interface Badge {
@@ -142,92 +138,3 @@ export interface Flashcard {
   front: string;
   back: string;
 }
-
-export type ArticleCategory =
-  | 'Sınav Stratejileri'
-  | 'Verimli Çalışma'
-  | 'Yapay Zeka & Teknoloji'
-  | 'Maarif Modeli'
-  | 'Bilim & Kodlama';
-
-export interface Article {
-  id: string;
-  title: string;
-  subtitle: string;
-  category: ArticleCategory;
-  readTime: string;
-  publishedDate: string;
-  author: {
-    name: string;
-    role: string;
-    avatar: string;
-  };
-  coverImage: string;
-  summary: string;
-  content: string;
-  keyTakeaways: string[];
-  proTip: string;
-  tags: string[];
-  likesCount: number;
-  isLiked?: boolean;
-  isBookmarked?: boolean;
-  featured?: boolean;
-  generatedByAI?: boolean;
-}
-
-export interface StoredFileRecord {
-  id: string;
-  ownerId: string;
-  ownerEmail: string;
-  ownerName: string;
-  fileName: string;
-  storedName: string;
-  mimeType: string;
-  category: 'pdf' | 'word' | 'image' | 'audio';
-  sizeBytes: number;
-  subject: string;
-  unitTitle: string;
-  description: string;
-  visibility: 'private' | 'public';
-  subjectSlug?: string;
-  fileSlug?: string;
-  publicUrl?: string;
-  isOwner?: boolean;
-  editedContent?: string | null;
-  isEdited?: boolean;
-  hasOriginalBackup?: boolean;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-export interface ExamResultRecord {
-  id: string;
-  examPackId: string;
-  subject: string;
-  examTerm: string;
-  gradeLevel?: string;
-  mode?: 'written' | 'oral';
-  score: number;
-  totalPoints: number;
-  createdAt: string;
-}
-
-export interface MistakeNote {
-  id: string;
-  source: 'quiz' | 'meb_written' | 'file_quiz' | 'manual';
-  subject: string;
-  topic: string;
-  question: string;
-  options?: string[];
-  correctAnswerIndex?: number;
-  correctAnswerText: string;
-  explanation: string;
-  studentAnswer?: string;
-  createdAt: string;
-  nextReviewAt: string;
-  reviewCount: number;
-  mastered: boolean;
-  masteredAt?: string;
-}
-
-

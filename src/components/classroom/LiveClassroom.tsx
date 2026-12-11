@@ -2,9 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { askGeminiTeacher } from '../../services/geminiService';
 import { ChatMessage, Subject } from '../../types';
-import { getGeminiModelInfo } from '../../config/geminiModels';
-import { AutoLessonNotebook } from './AutoLessonNotebook';
-import { MathRichText } from '../MathRichText';
 import {
   Send,
   Mic,
@@ -19,12 +16,11 @@ import {
   RotateCcw,
   BookOpen,
   HelpCircle,
-  Award,
-  Maximize2
+  Award
 } from 'lucide-react';
 
 export const LiveClassroom: React.FC = () => {
-  const { gradeLevel, selectedModel, addXP, unlockBadge, enterFocusMode } = useApp();
+  const { gradeLevel, selectedModel, addXP, unlockBadge } = useApp();
 
   const [selectedSubject, setSelectedSubject] = useState<Subject>('Matematik');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -197,7 +193,7 @@ export const LiveClassroom: React.FC = () => {
 
       // Add student XP
       addXP(15, 'Canlı derste soru sorma');
-      if (selectedModel === 'gemini-4-hydrogen' || selectedModel === 'gemini-3.8-flash') {
+      if (selectedModel === 'gemini-3.1-pro-preview') {
         unlockBadge('deep_thinker');
       }
 
@@ -264,23 +260,14 @@ export const LiveClassroom: React.FC = () => {
             ))}
           </select>
 
-          {/* Model info badge */}
+          {/* Model info pill */}
           <span className="rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
-            ⚡ {getGeminiModelInfo(selectedModel).name}
+            {selectedModel === 'gemini-3.8-flash' ? '⚡ Gemini Flash' : '🧠 Gemini Pro'}
           </span>
         </div>
 
-        {/* Live Audio Controls & Odak Modu */}
+        {/* Live Audio Controls */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={enterFocusMode}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold border border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300 transition"
-            title="Dersi tam ekranda dikkat dağıtıcısız dinle"
-          >
-            <Maximize2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>Odak Modu</span>
-          </button>
-
           <button
             onClick={() => setAutoSpeak(!autoSpeak)}
             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition ${
@@ -390,8 +377,8 @@ export const LiveClassroom: React.FC = () => {
             </div>
 
             {/* Blackboard content */}
-            <div className="flex-1 font-mono text-xs leading-relaxed text-emerald-50 tracking-wide select-text">
-              <MathRichText text={boardContent || 'Ders konusu tahtaya yazılmayı bekliyor...'} />
+            <div className="flex-1 font-mono text-xs whitespace-pre-wrap leading-relaxed text-emerald-50 tracking-wide select-text">
+              {boardContent || 'Ders konusu tahtaya yazılmayı bekliyor...'}
             </div>
 
             {/* Chalk tray footer */}
@@ -400,13 +387,6 @@ export const LiveClassroom: React.FC = () => {
               <span>EduWiki Akıllı Tahta</span>
             </div>
           </div>
-
-          {/* Otomatik Ders Not Defteri & PDF/MD Dışa Aktarma */}
-          <AutoLessonNotebook
-            subject={selectedSubject}
-            boardContent={boardContent}
-            currentTopic={`${selectedSubject} Canlı Dersi`}
-          />
 
           {/* Quick Hand Raise & Sample questions */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
@@ -475,11 +455,7 @@ export const LiveClassroom: React.FC = () => {
                         : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 rounded-tl-none'
                     }`}
                   >
-                    {isUser ? (
-                      <div className="whitespace-pre-wrap">{msg.content}</div>
-                    ) : (
-                      <MathRichText text={msg.content} />
-                    )}
+                    <div className="whitespace-pre-wrap">{msg.content}</div>
                     <div
                       className={`mt-1.5 flex items-center justify-between text-[10px] ${
                         isUser ? 'text-blue-100' : 'text-slate-400'

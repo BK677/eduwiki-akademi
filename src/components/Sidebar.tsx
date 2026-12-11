@@ -18,28 +18,8 @@ import {
   PanelLeftOpen,
   Gamepad2,
   BookOpen,
-  BookOpenCheck,
-  FileCheck,
-  ShieldCheck,
-  Maximize2,
-  Info,
-  FolderOpen,
   GraduationCap,
-  BookMarked,
-  FlaskConical,
-  Users,
-  X,
-  Headphones,
-  Network,
-  BarChart3,
-  Database,
-  Globe,
-  Target,
-  Zap,
-  Compass,
-  ClipboardCheck,
-  Newspaper,
-  LifeBuoy,
+  X
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -48,7 +28,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) => {
-  const { activeTab, setActiveTab, user, gradeLevel, setIsSettingsOpen, enterFocusMode, mistakeNotes, dueMistakeCount } = useApp();
+  const { activeTab, setActiveTab, user, gradeLevel, setIsSettingsOpen } = useApp();
   const [collapsed, setCollapsed] = useState(false);
 
   const menuItems = [
@@ -61,97 +41,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
     },
     {
       id: 'unit-explorer',
-      label: '5. Sınıf Maarif Üniteleri',
+      label: 'Morpa Kampüs Dersler & Üniteler',
       icon: BookOpen,
-      badge: 'MAARİF',
-      badgeColor: 'bg-blue-600 text-white font-bold',
-      desc: 'Yeni müfredat tema ve kazanımları',
+      badge: '5. SINIF',
+      badgeColor: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold',
+      desc: 'Yukarıda dersler, aşağıda üniteler ve + ile açılan konular',
     },
     {
       id: 'meb-exams',
-      label: '1. & 2. Dönem Yazılılar',
-      icon: FileCheck,
-      badge: '28 PAKET',
-      badgeColor: 'bg-rose-600 text-white font-bold',
-      desc: 'Tüm dersler açık uçlu yazılı & sözlü',
-    },
-    {
-      id: 'bursluluk',
-      label: 'Bursluluk (İOKBS) Denemesi',
-      icon: ClipboardCheck,
-      badge: 'OPTİK FORM',
-      badgeColor: 'bg-indigo-600 text-white font-bold',
-      desc: 'Süreli deneme, 3Y 1D net & puan',
-    },
-    {
-      id: 'mistakes',
-      label: 'Akıllı Hata Defterim',
-      icon: BookMarked,
-      badge: dueMistakeCount > 0 ? `${dueMistakeCount} TEKRAR` : mistakeNotes.length > 0 ? `${mistakeNotes.length} KAYIT` : 'ARALIKLI',
-      badgeColor: dueMistakeCount > 0 ? 'bg-rose-600 text-white font-bold' : 'bg-amber-500 text-white font-bold',
-      desc: 'Yanlış sorular & aralıklı tekrar',
-    },
-    {
-      id: 'simulations',
-      label: 'Fen & Matematik 3D Lab',
-      icon: FlaskConical,
-      badge: '3D DENEY',
-      badgeColor: 'bg-cyan-600 text-white font-bold',
-      desc: '3D Geometri, Madde, Güneş–Ay & Devre',
-    },
-    {
-      id: 'turkey-spelling',
-      label: 'Harita & Yazım Dedektifi',
-      icon: Compass,
-      badge: 'SOSYAL+TR',
-      badgeColor: 'bg-emerald-600 text-white font-bold',
-      desc: '7 Bölge Türkiye Haritası & TDK Oyunu',
-    },
-    {
-      id: 'dictionary',
-      label: 'Türkçe Sözlük (TDK)',
-      icon: BookOpen,
-      badge: 'TDK',
-      badgeColor: 'bg-rose-600 text-white font-bold',
-      desc: 'Kelimeler, atasözleri ve deyimler',
-    },
-    {
-      id: 'files',
-      label: 'Dosya Arşivi + AI',
-      icon: FolderOpen,
-      badge: 'GEMINI',
-      badgeColor: 'bg-indigo-600 text-white font-bold',
-      desc: 'Yükle, özetle & 5 soruluk test çıkar',
-    },
-    {
-      id: 'google-classroom',
-      label: 'Google Classroom',
+      label: 'MEB Yazılı Sınavları',
       icon: GraduationCap,
-      badge: 'GOOGLE',
+      badge: 'ORTAK',
       badgeColor: 'bg-emerald-600 text-white font-bold',
-      desc: 'Sınıflar, ödevler, duyurular & materyaller',
-    },
-    {
-      id: 'classrooms',
-      label: 'Sınıflar, Ödev & Düello',
-      icon: Users,
-      badge: 'LİG & KOD',
-      badgeColor: 'bg-gradient-to-r from-indigo-600 to-rose-600 text-white font-black',
-      desc: 'Sınıf kodu paylaşımı, lig & 5 soruluk düello',
-    },
-    {
-      id: 'articles',
-      label: 'EduWiki Kütüphane / Makaleler',
-      icon: BookOpenCheck,
-      badge: null,
-      desc: 'Sınav taktikleri, rehberlik & AI makaleleri',
+      desc: '1. ve 2. Senaryo yazılı sınav simülatörü',
     },
     {
       id: 'voice-mode',
       label: 'Sesli Etkileşim',
       icon: Mic,
       badge: 'SESLİ',
-      badgeColor: 'bg-purple-600 text-white',
+      badgeColor: 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white animate-pulse',
       desc: 'Web Speech ile sesli soru & cevap',
     },
     {
@@ -159,7 +68,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       label: 'Canlı Ders Simülasyonu',
       icon: Video,
       badge: 'CANLI',
-      badgeColor: 'bg-red-600 text-white',
+      badgeColor: 'bg-red-500 text-white animate-pulse',
       desc: 'Birebir AI Öğretmen & Tahta',
     },
     {
@@ -194,36 +103,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       desc: 'Otomatik test & soru çözümü',
     },
     {
-      id: 'live-arena',
-      label: 'Canlı Bilgi Arenası (Kahoot)',
-      icon: Zap,
-      badge: 'CANLI WS',
-      badgeColor: 'bg-violet-600 text-white font-bold',
-      desc: 'Oda kodu ile çok oyunculu yarışma',
-    },
-    {
       id: 'games',
-      label: 'Eğitici Oyunlar & Oxford',
+      label: 'Eğitici Oyunlar',
       icon: Gamepad2,
-      badge: 'OXFORD',
-      badgeColor: 'bg-indigo-600 text-white font-bold',
-      desc: 'Oxford İngilizce, Matematik & Hafıza',
+      badge: 'YENİ',
+      badgeColor: 'bg-violet-600 text-white',
+      desc: 'Matematik & Hafıza Oyunları',
     },
     {
       id: 'badges',
-      label: 'Dinamik Başarı Paneli',
+      label: 'Gelişim & Rozetler',
       icon: Award,
       badge: user ? `${user.badges.length} Rozet` : null,
-      badgeColor: 'bg-amber-500 text-white font-bold',
-      desc: 'Puanlar, seviye, görevler ve sıralama',
-    },
-    {
-      id: 'goals-cert',
-      label: 'Hedefler, Günlük & Sertifika',
-      icon: Target,
-      badge: 'A4 BELGE',
-      badgeColor: 'bg-amber-500 text-slate-950 font-bold',
-      desc: 'Çalışma grafiği, günlük & A4 sertifika',
+      badgeColor: 'bg-amber-500 text-white',
+      desc: 'Puanlar, seviye ve sıralama',
     },
     {
       id: 'study-tools',
@@ -238,78 +131,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
       icon: PenTool,
       badge: null,
       desc: 'Formül çizimi ve karalama',
-    },
-    {
-      id: 'speech-studio',
-      label: 'Konuşma & Dinleme Stüdyosu',
-      icon: Headphones,
-      badge: 'SINAV',
-      badgeColor: 'bg-rose-600 text-white font-bold',
-      desc: 'Türkçe sözlü, İngilizce dinleme & telaffuz',
-    },
-    {
-      id: 'mind-map',
-      label: 'Zihin Haritası & Kazanım Ağacı',
-      icon: Network,
-      badge: 'GÖRSEL',
-      badgeColor: 'bg-indigo-600 text-white font-bold',
-      desc: 'Sürüklenebilir ünite kavram haritaları',
-    },
-    {
-      id: 'parent-teacher',
-      label: 'Veli/Öğretmen & A/B Yazılı',
-      icon: BarChart3,
-      badge: 'VELİ/ÖĞR',
-      badgeColor: 'bg-emerald-600 text-white font-bold',
-      desc: 'Kazanım analitiği & A/B grubu yazılı üretimi',
-    },
-    {
-      id: 'data-lab',
-      label: 'SQL & Grafik Laboratuvarı',
-      icon: Database,
-      badge: 'SQL+GRAFİK',
-      badgeColor: 'bg-cyan-600 text-white font-bold',
-      desc: 'SQLite sorguları, ortalama, ranj & grafikler',
-    },
-    {
-      id: 'english-portal',
-      label: 'İngilizce Portalı (ingilizce.)',
-      icon: Globe,
-      badge: '5. ÇYD',
-      badgeColor: 'bg-violet-600 text-white font-bold',
-      desc: 'Çoklu Yabancı Dil 8 tema, oyun, video & testler',
-    },
-    {
-      id: 'blog',
-      label: 'EduWiki Blog',
-      icon: Newspaper,
-      badge: 'REHBER',
-      badgeColor: 'bg-rose-600 text-white font-bold',
-      desc: 'Maarif Modeli, sınav ve çalışma yazıları',
-    },
-    {
-      id: 'support',
-      label: 'Destek Merkezi',
-      icon: LifeBuoy,
-      badge: 'YARDIM',
-      badgeColor: 'bg-teal-600 text-white font-bold',
-      desc: 'Sık sorulan sorular & talep takibi',
-    },
-    {
-      id: 'about-us',
-      label: 'Hakkımızda',
-      icon: Info,
-      badge: 'BİZ KİMİZ',
-      badgeColor: 'bg-gradient-to-r from-rose-500 to-indigo-600 text-white font-black',
-      desc: 'Vizyon, Maarif Modeli & AI Studio',
-    },
-    {
-      id: 'legal',
-      label: 'Gizlilik & Kullanım Şartları',
-      icon: ShieldCheck,
-      badge: 'KVKK',
-      badgeColor: 'bg-emerald-600 text-white font-bold',
-      desc: 'Gizlilik politikası, şartlar ve KVKK',
     },
   ];
 
@@ -362,18 +183,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
           {/* Sınıf Seviyesi Durum Kartı (Expanded Only) */}
           {!collapsed && (
             <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <span>AKTİF MÜFREDAT</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold">Maarif Modeli</span>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span>AKTİF KADEME</span>
+                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  EduWiki AI
+                </span>
               </div>
               <div className="mt-1 font-bold text-slate-800 dark:text-slate-100 text-xs">
-                {user?.classGrade
-                  ? user.classGrade
-                  : gradeLevel === 'ilkokul'
-                  ? 'İlkokul (1-4. Sınıf)'
-                  : gradeLevel === 'ortaokul'
-                  ? '5. Sınıf (Maarif Modeli)'
-                  : 'Lise (9-12. Sınıf)'}
+                {gradeLevel === 'ilkokul' && '🎨 İlkokul (1-4. Sınıf)'}
+                {gradeLevel === 'ortaokul' && '🚀 Ortaokul (5-8. Sınıf)'}
+                {gradeLevel === 'lise' && '🎓 Lise (9-12. Sınıf)'}
               </div>
             </div>
           )}
@@ -460,31 +280,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) =
               <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
                 Web Speech ile sesli soru sorabilir, haftalık takvimde derslerini planlayabilirsin!
               </p>
-              <button
-                onClick={enterFocusMode}
-                className="mt-2.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-1.5 text-[11px] font-black text-white shadow-xs transition"
-              >
-                <Maximize2 className="h-3 w-3" />
-                <span>Odak Modunu Aç</span>
-              </button>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-1.5">
-              <button
-                onClick={enterFocusMode}
-                className="flex w-full items-center justify-center rounded-2xl p-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition"
-                title="Odak Modu"
-              >
-                <Maximize2 className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setIsSettingsOpen(true)}
-                className="flex w-full items-center justify-center rounded-2xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                title="EduWiki Ayarları"
-              >
-                <Sliders className="h-4 w-4" />
-              </button>
-            </div>
+            <button
+              onClick={() => setIsSettingsOpen(true)}
+              className="flex w-full items-center justify-center rounded-2xl p-2.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              title="EduWiki Ayarları"
+            >
+              <Sliders className="h-4 w-4" />
+            </button>
           )}
         </div>
       </aside>

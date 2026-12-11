@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { GradeLevel } from '../../types';
-import { OxfordVocabQuiz } from './OxfordVocabQuiz';
-import { CanvasArcadeGames } from './CanvasArcadeGames';
 import {
   Gamepad2,
   Sparkles,
@@ -20,11 +18,7 @@ import {
   Shuffle,
   Volume2,
   Check,
-  X,
-  Languages,
-  CakeSlice,
-  Crosshair,
-  Scale,
+  X
 } from 'lucide-react';
 
 // Web Audio API Sound Synthesizer
@@ -91,9 +85,7 @@ const playSound = (type: 'correct' | 'wrong' | 'win' | 'click') => {
 export const EducationalGames: React.FC = () => {
   const { user, gradeLevel, addXP, showToast } = useApp();
 
-  const [activeGame, setActiveGame] = useState<
-    'oxford' | 'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse' | 'bakery' | 'angle' | 'balance'
-  >('oxford');
+  const [activeGame, setActiveGame] = useState<'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse'>('math');
 
   // ==========================================
   // GAME 1: MATH SPEED RUN STATE
@@ -523,19 +515,7 @@ export const EducationalGames: React.FC = () => {
       </div>
 
       {/* Game Selection Tab Buttons */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-        <button
-          onClick={() => setActiveGame('oxford')}
-          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
-            activeGame === 'oxford'
-              ? 'border-indigo-600 bg-indigo-600 text-white shadow-md'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-          }`}
-        >
-          <Languages className="h-4 w-4" />
-          <span>🇬🇧 Oxford İngilizce</span>
-        </button>
-
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         <button
           onClick={() => setActiveGame('math')}
           className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
@@ -545,7 +525,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Zap className="h-4 w-4" />
-          <span>Matematik Düellosu</span>
+          <span>1. Matematik Düellosu</span>
         </button>
 
         <button
@@ -557,7 +537,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Brain className="h-4 w-4" />
-          <span>Bilim & Kavram</span>
+          <span>2. Bilim & Kavram</span>
         </button>
 
         <button
@@ -569,7 +549,7 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Sparkles className="h-4 w-4" />
-          <span>Zihin Kartları</span>
+          <span>3. Zihin Kartları</span>
         </button>
 
         <button
@@ -581,65 +561,21 @@ export const EducationalGames: React.FC = () => {
           }`}
         >
           <Shuffle className="h-4 w-4" />
-          <span>Anagram</span>
+          <span>4. Kelime Anagramı</span>
         </button>
 
         <button
           onClick={() => setActiveGame('truefalse')}
-          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
+          className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
             activeGame === 'truefalse'
               ? 'border-rose-500 bg-rose-600 text-white shadow-xs'
               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
           }`}
         >
           <Flame className="h-4 w-4" />
-          <span>Doğru / Yanlış</span>
-        </button>
-
-        <button
-          onClick={() => setActiveGame('bakery')}
-          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
-            activeGame === 'bakery'
-              ? 'border-rose-500 bg-rose-600 text-white shadow-xs'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-          }`}
-        >
-          <CakeSlice className="h-4 w-4" />
-          <span>Kesir Pastanesi</span>
-        </button>
-
-        <button
-          onClick={() => setActiveGame('angle')}
-          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
-            activeGame === 'angle'
-              ? 'border-blue-500 bg-blue-600 text-white shadow-xs'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-          }`}
-        >
-          <Crosshair className="h-4 w-4" />
-          <span>Açı Nişancısı</span>
-        </button>
-
-        <button
-          onClick={() => setActiveGame('balance')}
-          className={`flex items-center justify-center gap-1.5 rounded-2xl p-2.5 text-xs font-bold border transition ${
-            activeGame === 'balance'
-              ? 'border-emerald-500 bg-emerald-600 text-white shadow-xs'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-          }`}
-        >
-          <Scale className="h-4 w-4" />
-          <span>Terazi Denklem</span>
+          <span>5. Doğru mu? Yanlış mı?</span>
         </button>
       </div>
-
-      {/* CANVAS ARCADE MINI GAMES (#7) */}
-      {(activeGame === 'bakery' || activeGame === 'angle' || activeGame === 'balance') && (
-        <CanvasArcadeGames mode={activeGame} />
-      )}
-
-      {/* GAME 0: OXFORD VOCABULARY QUIZ ARENA */}
-      {activeGame === 'oxford' && <OxfordVocabQuiz />}
 
       {/* GAME 1: MATH SPEED RUN */}
       {activeGame === 'math' && (
