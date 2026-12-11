@@ -1,9 +1,9 @@
 import express from 'express';
-import dotenv from 'dotenv';
-import { GoogleGenAI, Type } from '@google/genai';
-import { createServer as createViteServer } from 'vite';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
 
@@ -11,15 +11,85 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: '10mb' }));
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '4mb' }));
 
-// Helper to get or initialize GoogleGenAI client
-function getAIClient(customKey?: string) {
-  const apiKey = (customKey && customKey.trim()) || process.env.GEMINI_API_KEY;
+// Prevent proxies/CDNs from caching API responses or transient errors
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
+const DEFAULT_MODEL = 'gemini-3.5-flash';
+
+const WORKING_MODELS = [
+  {
+    id: 'gemini-3.5-flash',
+    name: 'Gemini 3.5 Flash',
+    tier: 'Önerilen',
+    recommended: true,
+  },
+  {
+    id: 'gemini-3.6-flash',
+    name: 'Gemini 3.6 Flash',
+    tier: 'Dengeli',
+  },
+  {
+    id: 'gemini-3.7-flash',
+    name: 'Gemini 3.7 Flash',
+    tier: 'Gelişmiş',
+  },
+  {
+    id: 'gemini-3.8-flash',
+    name: 'Gemini 3.8 Flash',
+    tier: 'Yüksek Performans',
+  },
+  {
+    id: 'gemini-3.5-flash-lite',
+    name: 'Gemini 3.5 Flash Lite',
+    tier: 'Hızlı',
+  },
+  {
+    id: 'gemini-3.1-flash-lite',
+    name: 'Gemini 3.1 Flash Lite',
+    tier: 'Ultra Hafif',
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    name: 'Gemini 4 Hydrogen',
+    tier: 'Yeni Nesil',
+  },
+] as const;
+
+const ALLOWED_MODEL_IDS = new Set<string>(WORKING_MODELS.map((m) => m.id));
+
+const FALLBACK_CHAIN: string[] = [
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+  'gemini-3.7-flash',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
+
+function getServerApiKey(): string {
+  const key = (process.env.GEMINI_API_KEY || '').trim();
+  if (!key || key === 'MY_GEMINI_API_KEY' || key === 'your_api_key_here') {
+    return '';
+  }
+  return key;
+}
+
+function createAIClient(): GoogleGenAI {
+  const apiKey = getServerApiKey();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY tanımlı değil. Lütfen Ayarlar menüsünden API anahtarınızı girin.');
+    const err = new Error('Sunucuda GEMINI_API_KEY ortam değişkeni tanımlı değil.') as Error & { status?: number };
+    err.status = 503;
+    throw err;
   }
   return new GoogleGenAI({
     apiKey,
@@ -31,498 +101,516 @@ function getAIClient(customKey?: string) {
   });
 }
 
-function extractApiKey(req: express.Request): string | undefined {
-  const headerKey = req.headers['x-gemini-api-key'];
-  if (typeof headerKey === 'string' && headerKey.trim()) {
-    return headerKey.trim();
-  }
-  if (req.body && typeof req.body.apiKey === 'string' && req.body.apiKey.trim()) {
-    return req.body.apiKey.trim();
-  }
-  return undefined;
+function getGradeLabel(gradeLevel: string): string {
+  if (gradeLevel === 'ilkokul') return 'İlkokul (1–4. Sınıf)';
+  if (gradeLevel === 'lise') return 'Lise (9–12. Sınıf / YKS)';
+  return 'Ortaokul (5–8. Sınıf / Maarif Modeli & LGS)';
 }
 
-// Grade level instruction helpers
-function getGradeSystemInstruction(gradeLevel: string, subject?: string) {
-  let tone = `Sen Ortaokul 5. Sınıf (Türkiye Yüzyılı Maarif Modeli) öğrencileri için harika, motive edici, anlayışlı, sabırlı ve akıcı bir yapay zekâ öğretmenisin.
-- 5. sınıf seviyesine uygun, açık ve teşvik edici bir Türkçe kullan.
-- Konuları günlük yaşam örnekleriyle, analitik ve eğlenceli şekilde açıkla.
-- MEB Maarif Modeli kazanımlarına ve soru çözüm adımlarına özen göster.
-- Yanıtının sonunda öğrencinin karatahtasında özet olarak görünmesi için MUTLAKA şu kalıpta bir tahta notu ekle:
-[TAHTA]
-📌 5. Sınıf Konu Özeti: ...
-💡 Püf Noktası / Akılda Tut: ...
-⚡ Örnek / Çözüm Adımı: ...
-[/TAHTA]`;
-
-  return `${tone}\nBranş / Konu: ${subject || '5. Sınıf Genel Derslik'}. Türkçe dilinde yanıt ver.`;
+function buildModelSequence(requestedModel?: string): string[] {
+  const normalized = typeof requestedModel === 'string' && ALLOWED_MODEL_IDS.has(requestedModel.trim())
+    ? requestedModel.trim()
+    : DEFAULT_MODEL;
+  return Array.from(new Set([normalized, ...FALLBACK_CHAIN]));
 }
 
-// Resilient Fallback Generators for 5. Sınıf Maarif Modeli
-function getFallbackChatAnswer(message: string, subject: string = 'Genel'): { text: string; boardContent: string; modelUsed: string } {
-  const cleanMsg = message.toLowerCase();
-  let mainText = `Harika bir soru sordun! 5. Sınıf ${subject} dersinde bu konuyu adım adım öğrenelim. 
-
-Konuyu kavramak için temel ilkeleri anlamak çok önemlidir. Bilgiyi günlük hayattaki karşılığıyla ilişkilendirdiğinde çok daha kalıcı hale gelecektir. Soru çözerken önce verilenleri ve istenenleri net bir şekilde belirlemeli, ardından uygun formül veya kuralı adım adım uygulamalısın.`;
-
-  let boardContent = `📌 5. Sınıf ${subject} Özeti:\n- Verilenleri dikkatle oku ve not al.\n- Temel kavram ve kuralları adım adım uygula.\n💡 Püf Noktası: Sorularda çeldiricilere dikkat et, sağlamasını yap!`;
-
-  if (cleanMsg.includes('kesir') || cleanMsg.includes('sayı') || cleanMsg.includes('matematik')) {
-    mainText = `5. Sınıf Matematik dersinde doğal sayılar, basamak değerleri ve kesirler çok temel konulardır. Kesirlerle toplama veya çıkarma yaparken paydaların eşit olması gerektiğini unutmuyoruz. Eşit değilse genişletme veya sadeleştirme yöntemini kullanırız.`;
-    boardContent = `📌 Matematik 5. Sınıf Püf Noktaları:\n1. Kesirlerde payda eşitliği şarttır.\n2. Ondalık gösterimde virgülün yeri basamağı belirler.\n3. Problem çözerken plan yap ve sonucu kontrol et.`;
-  } else if (cleanMsg.includes('güneş') || cleanMsg.includes('ay') || cleanMsg.includes('dünya') || cleanMsg.includes('fen')) {
-    mainText = `5. Sınıf Fen Bilimleri 1. Ünitemiz olan 'Güneş, Dünya ve Ay' konusunda gök cisimlerinin özellikleri incelenir. Güneş orta büyüklükte bir yıldızdır, Ay ise Dünya'mızın tek doğal uydusudur ve yaklaşık 29.5 günde evrelerini tamamlar.`;
-    boardContent = `📌 Fen Bilimleri: Güneş, Dünya ve Ay:\n- Güneş: Gazlardan oluşur, ısı ve ışık kaynağımızdır.\n- Ay'ın Evreleri: Yeni ay, İlk dördün, Dolunay, Son dördün.\n💡 Unutma: Ay'da atmosfer yok denecek kadar azdır!`;
-  } else if (cleanMsg.includes('kod') || cleanMsg.includes('algoritma') || cleanMsg.includes('bilişim') || cleanMsg.includes('python')) {
-    mainText = `5. Sınıf Bilişim Teknolojileri ve Yazılım dersinde algoritmik düşünme, problemleri adım adım küçük parçalara ayırarak çözmektir. Bir algoritma her zaman 'Başla' ile başlar ve net adımlardan sonra 'Bitir' ile sonlanır.`;
-    boardContent = `📌 Bilişim & Algoritma:\n1. Başla -> Adımları Sırala -> Bitir\n2. Döngüler: Tekrarlayan işlemleri kolaylaştırır.\n💡 Koşul (Eğer): Belirli bir şarta göre farklı yollar seçer.`;
-  }
-
-  return {
-    text: mainText,
-    boardContent,
-    modelUsed: 'Maarif-5-Akıllı-Motor (Dahili)',
-  };
-}
-
-function getFallbackQuiz(subject: string = 'Matematik', topic: string = 'Genel Tekrar') {
-  return {
-    title: `5. Sınıf ${subject} - ${topic} Kazanım Testi`,
-    topic: topic,
-    gradeLevel: '5. Sınıf (Maarif Modeli)',
-    questions: [
-      {
-        id: 1,
-        question: `5. Sınıf ${subject} dersinde "${topic}" konusuyla ilgili aşağıdakilerden hangisi doğrudur?`,
-        options: [
-          'Kavramın tanımı ve temel özellikleri doğru kavranmalıdır.',
-          'Konuyla ilgili yalnızca tek bir soru tipi vardır.',
-          'Formül ve kurallar rastgele uygulanabilir.',
-          'Verilen bilgileri kontrol etmeye gerek yoktur.'
-        ],
-        correctAnswer: 0,
-        explanation: 'Maarif modeline göre kavramların temel mantığını kavramak ve bilgiyi doğru analiz etmek esastır.',
-        hint: 'Kavramsal anlama ve analiz her zaman en doğru yaklaşımdır.'
-      },
-      {
-        id: 2,
-        question: `Bir öğrenci ${topic} konusunda problem çözerken ilk olarak hangi adımı uygulamalıdır?`,
-        options: [
-          'Doğrudan seçenekleri tahmin etmek',
-          'Sorudaki verilenleri ve istenenleri dikkatlice belirlemek',
-          'Soruyu okumadan çözüme geçmek',
-          'İşlemleri kafadan rastgele yapmak'
-        ],
-        correctAnswer: 1,
-        explanation: 'Problem çözme sürecinde ilk aşama soruyu anlamak ve verilenler ile isteneni belirlemektir.',
-        hint: 'Verilenler ve istenenler çözüme giden ilk yoldur.'
-      },
-      {
-        id: 3,
-        question: `Aşağıdakilerden hangisi 5. Sınıf Maarif Modeli kapsamında hedeflenen öğrenme becerilerinden biridir?`,
-        options: [
-          'Ezberci yaklaşım sergilemek',
-          'Eleştirel ve analitik düşünerek çözüm üretmek',
-          'Yalnızca teorik bilgiyi tekrarlamak',
-          'Sorulardan kaçınmak'
-        ],
-        correctAnswer: 1,
-        explanation: 'Yeni Maarif Modeli, öğrencilerin eleştirel, analitik ve beceri temelli öğrenmesini hedefler.',
-        hint: 'Düşünme ve problem çözme becerisi ön plandadır.'
-      },
-      {
-        id: 4,
-        question: `${subject} dersinde başarılı olmak ve konuları kalıcı öğrenmek için en etkili yöntem hangisidir?`,
-        options: [
-          'Düzenli tekrar yapmak ve soru çözerek pratik yapmak',
-          'Sınavdan bir gün önce ezberlemek',
-          'Anlaşılmayan yerleri sormaktan çekinmek',
-          'Ders notu tutmamak'
-        ],
-        correctAnswer: 0,
-        explanation: 'Düzenli tekrar ve aşamalı soru çözümü bilgilerin uzun süreli belleğe aktarılmasını sağlar.',
-        hint: 'Süreklilik ve pratik başarıyı getirir.'
-      },
-      {
-        id: 5,
-        question: `Aşağıdakilerden hangisi ${subject} - ${topic} konusunda dikkat edilmesi gereken bir püf noktasıdır?`,
-        options: [
-          'İşlem basamaklarını kontrol ederek sağlamasını yapmak',
-          'Birimlere ve soru köküne dikkat etmemek',
-          'Hızlı bitirmek için soruları yarım okumak',
-          'Soru kökündeki olumsuz ifadelere bakmamak'
-        ],
-        correctAnswer: 0,
-        explanation: 'İşlem basamaklarını takip etmek ve sağlama yapmak hata payını sıfıra indirir.',
-        hint: 'Sağlama yapmak ve işlem kontrolü en büyük yardımcındır.'
-      }
-    ]
-  };
-}
-
-// Supported Gemini Models (Explicitly requested 3.6 flash lite, 3.1 flash lite, 3.7 flash lite, 3.8 flash, 3.1 pro preview)
-const ALLOWED_GEMINI_MODELS = [
-  'gemini-3.1-flash-lite',
-  'gemini-3.6-flash-lite',
-  'gemini-3.7-flash-lite',
-  'gemini-3.8-flash',
-  'gemini-3.1-pro-preview',
-];
-
-const MODEL_MAPPING: Record<string, string[]> = {
-  'gemini-3.1-flash-lite': ['gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-flash-lite-latest'],
-  'gemini-3.6-flash-lite': ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'],
-  'gemini-3.7-flash-lite': ['gemini-3.7-flash', 'gemini-flash-lite-latest', 'gemini-3.6-flash', 'gemini-3.8-flash'],
-  'gemini-3.8-flash': ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-flash-latest'],
-  'gemini-3.1-pro-preview': ['gemini-3.1-pro-preview', 'gemini-3.6-flash', 'gemini-3.8-flash'],
-};
-
-async function executeGeminiWithFallback(ai: any, requestedModel: string, config: any) {
-  const candidates = MODEL_MAPPING[requestedModel] || [requestedModel, 'gemini-3.6-flash', 'gemini-3.8-flash'];
-  const sequence = Array.from(new Set([...candidates, 'gemini-3.6-flash', 'gemini-3.8-flash']));
-
+async function generateWithFallback(params: {
+  requestedModel?: string;
+  contents: any;
+  systemInstruction?: string;
+  responseMimeType?: string;
+}): Promise<{ text: string; modelUsed: string }> {
+  const ai = createAIClient();
+  const sequence = buildModelSequence(params.requestedModel);
   let lastError: any = null;
-  for (const m of sequence) {
+
+  for (let i = 0; i < sequence.length; i++) {
+    const modelId = sequence[i];
+    const timeoutMs = i === 0 ? 20000 : 14000;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
     try {
+      const config: Record<string, any> = {
+        abortSignal: controller.signal,
+      };
+      if (params.systemInstruction) {
+        config.systemInstruction = params.systemInstruction;
+      }
+      if (params.responseMimeType) {
+        config.responseMimeType = params.responseMimeType;
+      }
+
       const response = await ai.models.generateContent({
-        ...config,
-        model: m,
+        model: modelId,
+        contents: params.contents,
+        config,
       });
-      return { response, modelUsed: requestedModel };
+
+      const text = (response.text || '').trim();
+      if (!text) {
+        throw new Error(`${modelId} boş yanıt döndürdü.`);
+      }
+
+      return { text, modelUsed: modelId };
     } catch (err: any) {
-      console.warn(`Model ${m} call failed (${err?.status || err?.message || 'error'}), trying next fallback...`);
       lastError = err;
+      const status = err?.status || err?.statusCode || 0;
+      const msg = String(err?.message || '');
+      // Stop immediately on explicit authentication failures
+      if (status === 401 || status === 403 || msg.includes('API_KEY_INVALID')) {
+        break;
+      }
+      // Continue failover chain for 404, 429, 500, 503, 504, timeouts, empty outputs
+      continue;
+    } finally {
+      clearTimeout(timer);
     }
   }
-  throw lastError;
+
+  const finalErr = new Error(
+    getFriendlyErrorMessage(lastError)
+  ) as Error & { status?: number };
+  finalErr.status = lastError?.status && lastError.status >= 400 && lastError.status < 600 ? lastError.status : 502;
+  throw finalErr;
 }
 
-// 1. Health check & status
-app.get('/api/health', (req, res) => {
-  const customKey = req.headers['x-gemini-api-key'] as string;
-  const hasKey = !!(customKey || process.env.GEMINI_API_KEY);
+function getFriendlyErrorMessage(err: any): string {
+  const status = err?.status || err?.statusCode || 0;
+  const raw = String(err?.message || '');
+  if (raw.includes('GEMINI_API_KEY ortam değişkeni tanımlı değil')) {
+    return raw;
+  }
+  if (status === 401 || status === 403 || raw.includes('API_KEY_INVALID')) {
+    return 'API anahtarı doğrulanamadı. Lütfen sunucu ortam değişkenlerini kontrol edin.';
+  }
+  if (status === 429 || raw.toLowerCase().includes('quota') || raw.toLowerCase().includes('resource_exhausted')) {
+    return 'Kullanım kotası geçici olarak doldu. Lütfen kısa bir süre sonra tekrar deneyin.';
+  }
+  if (err?.name === 'AbortError' || raw.toLowerCase().includes('abort')) {
+    return 'İstek zaman aşımına uğradı. Lütfen tekrar deneyin veya daha hızlı bir model seçin.';
+  }
+  if (status === 503 || status === 504 || raw.toLowerCase().includes('unavailable')) {
+    return 'Hizmet geçici olarak yoğun. Lütfen birkaç saniye sonra tekrar deneyin.';
+  }
+  return 'Yanıt şu an oluşturulamadı. Lütfen tekrar deneyin.';
+}
+
+function parseJsonFromModelText<T>(rawText: string): T {
+  const cleaned = rawText
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const startObj = cleaned.indexOf('{');
+    const endObj = cleaned.lastIndexOf('}');
+    if (startObj !== -1 && endObj !== -1 && endObj > startObj) {
+      return JSON.parse(cleaned.slice(startObj, endObj + 1)) as T;
+    }
+    throw new Error('Model yanıtı beklenen JSON biçiminde değil.');
+  }
+}
+
+function sendApiError(res: express.Response, err: any, fallbackStatus = 500) {
+  const status = typeof err?.status === 'number' ? err.status : fallbackStatus;
+  res.status(status).json({
+    error: getFriendlyErrorMessage(err),
+  });
+}
+
+// --- HEALTH & METADATA ROUTES ---
+
+app.get('/api/ping', (_req, res) => {
+  res.json({ ok: true, timestamp: new Date().toISOString() });
+});
+
+app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
-    hasKey,
-    availableModels: ALLOWED_GEMINI_MODELS,
+    hasKey: Boolean(getServerApiKey()),
+    defaultModel: DEFAULT_MODEL,
+    modelsCount: WORKING_MODELS.length,
     timestamp: new Date().toISOString(),
   });
 });
 
-// 2. Chat / Live Classroom Interaction
+app.get('/api/gemini/models', (_req, res) => {
+  res.json({
+    defaultModel: DEFAULT_MODEL,
+    models: WORKING_MODELS,
+  });
+});
+
+// --- GEMINI EDUCATIONAL ROUTES ---
+
 app.post('/api/gemini/chat', async (req, res) => {
-  const { message, history, gradeLevel = 'ortaokul', subject = 'Genel', model = 'gemini-3.8-flash' } = req.body;
-
-  if (!message) {
-    return res.status(400).json({ error: 'Mesaj boş olamaz.' });
-  }
-
   try {
-    const ai = getAIClient(extractApiKey(req));
-    const systemInstruction = getGradeSystemInstruction(gradeLevel, subject);
+    const {
+      message,
+      history = [],
+      gradeLevel = 'ortaokul',
+      subject = 'Genel',
+      model = DEFAULT_MODEL,
+    } = req.body || {};
 
-    // Format chat contents
-    const contents: any[] = [];
-    if (Array.isArray(history) && history.length > 0) {
-      for (const item of history.slice(-8)) {
-        contents.push({
-          role: item.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: item.content }],
-        });
-      }
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({ error: 'Lütfen bir soru veya mesaj yazın.' });
     }
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }],
-    });
 
-    const { response, modelUsed } = await executeGeminiWithFallback(ai, model, {
+    const gradeLabel = getGradeLabel(gradeLevel);
+    const systemInstruction = `Sen EduWiki Akademi bünyesinde görev yapan deneyimli, sabırlı ve anlaşılır bir Türk öğretmensin.
+Öğrenci seviyesi: ${gradeLabel}
+Ders: ${subject}
+
+İlkeler:
+- MEB müfredatına ve güncel Türkiye Yüzyılı Maarif Modeline uygun, bilimsel olarak doğru açıklamalar yap.
+- Açık, doğal ve akademik olarak özenli bir Türkçe kullan; gereksiz süsleme veya aşırı emoji kullanma.
+- Adım adım anlat, kısa örnekler ver ve gerekirse öğrencinin pekiştirmesi için sonda 1 kısa kontrol sorusu sor.
+- Matematik ve fen formüllerini okunaklı biçimde satır satır göster.`;
+
+    const safeHistory = Array.isArray(history)
+      ? history
+          .slice(-12)
+          .filter((item: any) => item && typeof item.content === 'string' && item.content.trim())
+          .map((item: any) => ({
+            role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
+            parts: [{ text: item.content.trim() }],
+          }))
+      : [];
+
+    const contents = [
+      ...safeHistory,
+      { role: 'user', parts: [{ text: message.trim() }] },
+    ];
+
+    const { text, modelUsed } = await generateWithFallback({
+      requestedModel: model,
       contents,
-      config: {
-        systemInstruction,
-        temperature: 0.7,
-      },
+      systemInstruction,
     });
-
-    const replyText = response.text || 'Üzgünüm, şu anda yanıt oluşturulamadı.';
-    
-    // Extract blackboard content if present
-    let boardContent = '';
-    let mainText = replyText;
-    const boardMatch = replyText.match(/\[TAHTA\]([\s\S]*?)\[\/TAHTA\]/);
-    if (boardMatch) {
-      boardContent = boardMatch[1].trim();
-      mainText = replyText.replace(/\[TAHTA\][\s\S]*?\[\/TAHTA\]/, '').trim();
-    }
 
     return res.json({
-      text: mainText,
-      boardContent,
+      text,
+      modelUsed,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    return sendApiError(res, err, 502);
+  }
+});
+
+app.post('/api/gemini/generate-quiz', async (req, res) => {
+  try {
+    const {
+      subject = 'Matematik',
+      topic = 'Genel Konular',
+      gradeLevel = 'ortaokul',
+      model = DEFAULT_MODEL,
+    } = req.body || {};
+
+    const gradeLabel = getGradeLabel(gradeLevel);
+    const prompt = `${gradeLabel} seviyesinde, "${subject}" dersi "${topic}" konusu için MEB müfredatına uygun 5 adet özgün, doğru cevapları kesin olarak kontrol edilmiş çoktan seçmeli soru üret.
+
+Sadece geçerli JSON döndür, başka hiçbir metin ekleme. Şema:
+{
+  "title": "Test başlığı",
+  "questions": [
+    {
+      "id": 1,
+      "question": "Soru metni",
+      "options": ["Seçenek A", "Seçenek B", "Seçenek C", "Seçenek D"],
+      "correctIndex": 0,
+      "explanation": "Doğru cevabın kısa ve öğretici açıklaması",
+      "hint": "Öğrenciye yol gösteren kısa ipucu"
+    }
+  ]
+}`;
+
+    const { text, modelUsed } = await generateWithFallback({
+      requestedModel: model,
+      contents: prompt,
+      responseMimeType: 'application/json',
+    });
+
+    const parsed = parseJsonFromModelText<{ title?: string; questions?: any[] }>(text);
+    if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+      throw new Error('Test soruları eksik döndü.');
+    }
+
+    const questions = parsed.questions.slice(0, 5).map((q, idx) => {
+      const idxRaw = typeof q.correctAnswer === 'number' ? q.correctAnswer : q.correctIndex;
+      const safeIndex = typeof idxRaw === 'number' && idxRaw >= 0 && idxRaw < 4 ? idxRaw : 0;
+      return {
+        id: typeof q.id === 'number' ? q.id : idx + 1,
+        question: String(q.question || ''),
+        options: Array.isArray(q.options) && q.options.length >= 2 ? q.options.map(String) : ['A', 'B', 'C', 'D'],
+        correctAnswer: safeIndex,
+        correctIndex: safeIndex,
+        explanation: String(q.explanation || ''),
+        hint: String(q.hint || ''),
+      };
+    });
+
+    return res.json({
+      title: parsed.title || `${subject} — ${topic} Testi`,
+      topic: String(topic),
+      gradeLevel,
+      questions,
       modelUsed,
     });
-  } catch (error: any) {
-    console.warn('Gemini chat failed or quota reached, using 5th grade intelligent fallback:', error?.message);
-    const fallback = getFallbackChatAnswer(message, subject);
-    return res.json(fallback);
+  } catch (err) {
+    return sendApiError(res, err, 502);
   }
 });
 
-// 3. Automated 5-Question Quiz Generator
-app.post('/api/gemini/generate-quiz', async (req, res) => {
-  const { subject = 'Matematik', topic = 'Genel Konular', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
-
-  try {
-    const ai = getAIClient(extractApiKey(req));
-
-    const prompt = `Lütfen 5. Sınıf (Türkiye Yüzyılı Maarif Modeli) seviyesine uygun, "${subject}" dersi ve "${topic}" konusunda TAM OLARAK 5 soruluk çoktan seçmeli bir test hazırla.
-    Her soru için 4 seçenek (A, B, C, D) ve doğru seçeneğin indeksini (0=A, 1=B, 2=C, 3=D) belirt.
-    Ayrıca her soru için kısa bir ipucu ve sorunun detaylı Türkçe çözüm açıklamasını ekle.`;
-
-    const { response } = await executeGeminiWithFallback(ai, model, {
-      contents: prompt,
-      config: {
-        systemInstruction: `Sen uzman bir 5. sınıf ölçme ve değerlendirme uzmanısın. JSON formatında 5 soruluk test oluştur.`,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING, description: 'Test başlığı' },
-            topic: { type: Type.STRING, description: 'Konu adı' },
-            gradeLevel: { type: Type.STRING, description: 'Sınıf seviyesi' },
-            questions: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.INTEGER },
-                  question: { type: Type.STRING, description: 'Soru metni' },
-                  options: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                    description: '4 seçenek (A, B, C, D)',
-                  },
-                  correctAnswer: {
-                    type: Type.INTEGER,
-                    description: 'Doğru seçeneğin indeksi: 0, 1, 2 veya 3',
-                  },
-                  explanation: {
-                    type: Type.STRING,
-                    description: 'Detaylı çözüm ve açıklama',
-                  },
-                  hint: {
-                    type: Type.STRING,
-                    description: 'Öğrenciye takıldığı an verilecek küçük ipucu',
-                  },
-                },
-                required: ['id', 'question', 'options', 'correctAnswer', 'explanation', 'hint'],
-              },
-            },
-          },
-          required: ['title', 'topic', 'gradeLevel', 'questions'],
-        },
-      },
-    });
-
-    const parsed = JSON.parse(response.text || '{}');
-    return res.json(parsed);
-  } catch (error: any) {
-    console.warn('Quiz generation fallback triggered:', error?.message);
-    return res.json(getFallbackQuiz(subject, topic));
-  }
-});
-
-// 3b. Interactive Weekly Study Schedule Generator
 app.post('/api/gemini/generate-schedule', async (req, res) => {
-  const { gradeLevel = 'ortaokul', focusArea = 'Genel Dengeli', model = 'gemini-3.8-flash' } = req.body;
   try {
-    const ai = getAIClient(extractApiKey(req));
+    const {
+      gradeLevel = 'ortaokul',
+      focusArea = 'Genel Dengeli',
+      model = DEFAULT_MODEL,
+    } = req.body || {};
 
-    const prompt = `5. Sınıf (Türkiye Yüzyılı Maarif Modeli) öğrencisi için haftalık (Pazartesi, Salı, Çarşamba, Perşembe, Cuma, Cumartesi, Pazar) ders çalışma programı oluştur.
-Odak alanı: "${focusArea}".
-Haftanın her günü için 1 veya 2 adet dengeli çalışma görevi planla.`;
+    const gradeLabel = getGradeLabel(gradeLevel);
+    const prompt = `${gradeLabel} seviyesindeki bir öğrenci için "${focusArea}" odağında 7 günlük dengeli ve uygulanabilir bir haftalık ders çalışma programı hazırla.
 
-    const { response } = await executeGeminiWithFallback(ai, model, {
+Geçerli gün adları: "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar".
+Geçerli ders adları: "Matematik", "Fen Bilimleri", "Türkçe & Edebiyat", "Sosyal Bilgiler & Tarih", "İngilizce", "Kodlama & Robotik", "Fizik", "Kimya", "Biyoloji".
+
+Sadece geçerli JSON döndür:
+{
+  "weeklyGoal": "Haftalık ana çalışma hedefini özetleyen 1-2 cümle",
+  "tasks": [
+    {
+      "day": "Pazartesi",
+      "timeSlot": "17:00 - 17:45",
+      "subject": "Matematik",
+      "topic": "Çalışılacak spesifik konu",
+      "durationMinutes": 45
+    }
+  ]
+}
+Toplam 7 ile 10 arasında görev oluştur.`;
+
+    const { text, modelUsed } = await generateWithFallback({
+      requestedModel: model,
       contents: prompt,
-      config: {
-        systemInstruction: `Sen uzman bir 5. sınıf eğitim ve rehberlik danışmanısın. Öğrencilerin sınıf düzeylerine uygun haftalık ders programları hazırlarsın.`,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            weeklyGoal: { type: Type.STRING, description: 'Haftalık temel hedef' },
-            advice: { type: Type.STRING, description: 'Öğrenciye rehberlik tavsiyesi' },
-            tasks: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  day: { type: Type.STRING },
-                  timeSlot: { type: Type.STRING },
-                  subject: { type: Type.STRING },
-                  topic: { type: Type.STRING },
-                  durationMinutes: { type: Type.INTEGER },
-                },
-                required: ['id', 'day', 'timeSlot', 'subject', 'topic', 'durationMinutes'],
-              },
-            },
-          },
-          required: ['weeklyGoal', 'advice', 'tasks'],
-        },
-      },
+      responseMimeType: 'application/json',
     });
 
-    const parsed = JSON.parse(response.text || '{}');
-    return res.json(parsed);
-  } catch (error: any) {
-    console.warn('Schedule generation fallback:', error?.message);
-    return res.json({
-      weeklyGoal: '5. Sınıf Maarif Modeli Temel Konularında Başarı ve Düzenli Tekrar',
-      advice: 'Günde 40-45 dakikalık odaklanma blokları ile çalışıp 10 dakika mola vermek en yüksek verimi sağlar.',
-      tasks: [
-        { id: 'fb_1', day: 'Pazartesi', timeSlot: '17:00 - 17:45', subject: 'Matematik', topic: 'Doğal Sayılar ve Milyonlar', durationMinutes: 45 },
-        { id: 'fb_2', day: 'Salı', timeSlot: '17:00 - 17:45', subject: 'Fen Bilimleri', topic: 'Güneş, Dünya ve Ay Evreleri', durationMinutes: 45 },
-        { id: 'fb_3', day: 'Çarşamba', timeSlot: '17:00 - 17:45', subject: 'Türkçe & Edebiyat', topic: 'Sözcükte Anlam ve Okuma Becerisi', durationMinutes: 45 },
-        { id: 'fb_4', day: 'Perşembe', timeSlot: '17:00 - 17:45', subject: 'Sosyal Bilgiler & Tarih', topic: 'Birlikte Yaşamak ve Çocuk Hakları', durationMinutes: 45 },
-        { id: 'fb_5', day: 'Cuma', timeSlot: '17:00 - 17:45', subject: 'İngilizce', topic: 'Unit 1: Hello & School Subjects', durationMinutes: 45 },
-        { id: 'fb_6', day: 'Cumartesi', timeSlot: '11:00 - 12:00', subject: 'Kodlama & Robotik', topic: 'Algoritma ve Blok Tabanlı Kodlama', durationMinutes: 60 },
-        { id: 'fb_7', day: 'Pazar', timeSlot: '14:00 - 15:00', subject: 'Matematik', topic: 'Haftalık Konu Tekrarı ve MEB Denemesi', durationMinutes: 60 }
-      ]
-    });
-  }
-});
-
-// 4. Code Explanation, Debugging & Simulation
-app.post('/api/gemini/explain-code', async (req, res) => {
-  const { code = '', language = 'python', gradeLevel = 'ortaokul', action = 'explain', model = 'gemini-3.8-flash' } = req.body;
-  try {
-    const ai = getAIClient(extractApiKey(req));
-
-    let instruction = '';
-    if (action === 'debug') {
-      instruction = `Bu ${language} kodundaki hataları veya geliştirilebilecek yerleri bul, düzeltilmiş halini ver ve 5. sınıf seviyesindeki bir öğrencinin kolayca anlayacağı şekilde açıkla.`;
-    } else if (action === 'run_explain') {
-      instruction = `Bu ${language} kodunun adım adım nasıl çalıştığını simüle et, beklenen çıktısını göster ve 5. sınıf öğrencisi için kod satırlarının mantığını açıkla.`;
-    } else {
-      instruction = `Bu ${language} kodunun ne yaptığını, hangi mantıkla çalıştığını 5. sınıf seviyesinde pedagojik bir dille açıkla.`;
+    const parsed = parseJsonFromModelText<{ weeklyGoal?: string; tasks?: any[] }>(text);
+    if (!Array.isArray(parsed.tasks) || parsed.tasks.length === 0) {
+      throw new Error('Çalışma programı görevleri eksik döndü.');
     }
 
-    const { response } = await executeGeminiWithFallback(ai, model, {
-      contents: `${instruction}\n\nKod:\n\`\`\`${language}\n${code}\n\`\`\``,
-      config: {
-        systemInstruction: `Sen 5. sınıf öğrencilerine kodlamayı sevdiren çok cana yakın bir yazılım ve bilişim teknolojileri öğretmenisin.`,
-      },
-    });
+    const tasks = parsed.tasks.map((t, idx) => ({
+      id: `plan_${Date.now()}_${idx}`,
+      day: String(t.day || 'Pazartesi'),
+      timeSlot: String(t.timeSlot || '17:00 - 17:45'),
+      subject: String(t.subject || 'Matematik'),
+      topic: String(t.topic || 'Konu tekrarı ve soru çözümü'),
+      durationMinutes: Number(t.durationMinutes) || 45,
+      isCompleted: false,
+    }));
 
-    return res.json({ result: response.text });
-  } catch (error: any) {
-    console.warn('Code explain fallback:', error?.message);
     return res.json({
-      result: `🚀 **5. Sınıf Kod İncelemesi:**\n\nBu kod bloğu, bilgisayara adım adım komut vermeyi sağlar. Kodlama yaparken adımların sırası (algoritma), değişken tanımları ve koşullar (if/else) çok önemlidir.\n\n💡 **İpucu:** Kodunu çalıştırırken syntax (yazım kuralları) ve girintilere (indentation) dikkat etmeyi unutma!`
+      weeklyGoal: String(parsed.weeklyGoal || `${gradeLabel} için dengeli haftalık çalışma programı.`),
+      tasks,
+      modelUsed,
     });
+  } catch (err) {
+    return sendApiError(res, err, 502);
   }
 });
 
-// 5. Video Q&A / Video Concept Summary
-app.post('/api/gemini/ask-video', async (req, res) => {
-  const { videoTitle = 'Ders Videosu', videoTopic = 'Konu', question = '', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
+app.post('/api/gemini/explain-code', async (req, res) => {
   try {
-    const ai = getAIClient(extractApiKey(req));
+    const {
+      code = '',
+      language = 'python',
+      gradeLevel = 'ortaokul',
+      action = 'explain',
+      model = DEFAULT_MODEL,
+    } = req.body || {};
 
-    const { response } = await executeGeminiWithFallback(ai, model, {
-      contents: `Video Başlığı: "${videoTitle}"\nVideo Konusu: "${videoTopic}"\nÖğrenci Sorusu: "${question}"\n\nBu video dersi kapsamında öğrencinin sorusunu 5. sınıf seviyesine uygun şekilde açıkla.`,
-      config: {
-        systemInstruction: `Sen 5. sınıf video dersin yardımcı öğretmenisin. Öğrencinin sorusunu net ve öğretici biçimde yanıtla.`,
-      },
+    if (!code || typeof code !== 'string' || !code.trim()) {
+      return res.status(400).json({ error: 'Lütfen incelenecek kodu girin.' });
+    }
+
+    const gradeLabel = getGradeLabel(gradeLevel);
+    const actionInstruction =
+      action === 'debug'
+        ? 'Koddaki sözdizimi veya mantık hatalarını bul, nedenini sade biçimde açıkla ve düzeltilmiş sürümünü ver.'
+        : action === 'optimize'
+        ? 'Kodu daha temiz, okunabilir ve verimli hale getir; yaptığın iyileştirmeleri kısaca açıkla.'
+        : action === 'run_explain'
+        ? 'Kod çalıştırıldığında adım adım ne üreteceğini ve beklenen çıktıyı açıkça göster.'
+        : 'Kodun satır satır ne yaptığını ve üreteceği çıktıyı açıkça anlat.';
+
+    const prompt = `${gradeLabel} seviyesinde bir öğrenciye aşağıdaki ${language} kodunu Türkçe olarak açıkla.
+Görev: ${actionInstruction}
+
+\`\`\`${language}
+${code}
+\`\`\``;
+
+    const { text, modelUsed } = await generateWithFallback({
+      requestedModel: model,
+      contents: prompt,
     });
 
-    return res.json({ answer: response.text });
-  } catch (error: any) {
-    console.warn('Video Q&A fallback:', error?.message);
-    return res.json({
-      answer: `Harika bir soru! "${videoTitle}" konulu 5. sınıf dersinde bu kavram çok önemlidir. Konuyu tam oturtmak için videodaki ilgili bölüme tekrar göz atabilir ve konu sonundaki özet notlarını inceleyebilirsin.`
-    });
+    return res.json({ explanation: text, modelUsed });
+  } catch (err) {
+    return sendApiError(res, err, 502);
   }
 });
 
-// 6. Smart Summary & Flashcards Generator
+app.post('/api/gemini/video-qa', async (req, res) => {
+  try {
+    const {
+      videoTitle = 'Ders Videosu',
+      videoTopic = 'Konu',
+      question = '',
+      gradeLevel = 'ortaokul',
+      model = DEFAULT_MODEL,
+    } = req.body || {};
+
+    if (!question || typeof question !== 'string' || !question.trim()) {
+      return res.status(400).json({ error: 'Lütfen video ile ilgili sorunuzu yazın.' });
+    }
+
+    const gradeLabel = getGradeLabel(gradeLevel);
+    const prompt = `Bir ${gradeLabel} öğrencisi "${videoTitle}" (${videoTopic}) ders videosunu izlerken şu soruyu sordu:
+"${question.trim()}"
+
+Net, doğru, pedagojik ve Türkçe bir yanıt ver. Gerekirse kısa bir örnek ekle.`;
+
+    const { text, modelUsed } = await generateWithFallback({
+      requestedModel: model,
+      contents: prompt,
+    });
+
+    return res.json({ answer: text, modelUsed });
+  } catch (err) {
+    return sendApiError(res, err, 502);
+  }
+});
+
 app.post('/api/gemini/generate-summary', async (req, res) => {
-  const { subject = 'Matematik', topic = 'Genel', gradeLevel = 'ortaokul', model = 'gemini-3.8-flash' } = req.body;
   try {
-    const ai = getAIClient(extractApiKey(req));
+    const {
+      subject = 'Matematik',
+      topic = 'Genel',
+      gradeLevel = 'ortaokul',
+      model = DEFAULT_MODEL,
+    } = req.body || {};
 
-    const { response } = await executeGeminiWithFallback(ai, model, {
-      contents: `5. Sınıf seviyesinde "${subject}" dersi, "${topic}" konusu için konu özeti, 5 flashcard ve hafıza çivisi hazırla.`,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            summary: { type: Type.STRING },
-            keyPoints: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
-            flashcards: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  front: { type: Type.STRING, description: 'Soru veya Terim' },
-                  back: { type: Type.STRING, description: 'Cevap veya Tanım' },
-                },
-                required: ['front', 'back'],
-              },
-            },
-            memoryTip: { type: Type.STRING, description: 'Hafıza çivisi veya püf nokta' },
-          },
-          required: ['title', 'summary', 'keyPoints', 'flashcards', 'memoryTip'],
-        },
-      },
+    const gradeLabel = getGradeLabel(gradeLevel);
+    const prompt = `${gradeLabel} seviyesinde "${subject}" dersi "${topic}" konusu için özlü bir konu özeti, 6 adet soru-cevap bilgi kartı (flashcard) ve 1 adet akılda kalıcı öğrenme ipucu hazırla.
+
+Bilgiler MEB müfredatına tam uygun ve doğru olsun. Sadece geçerli JSON döndür:
+{
+  "summary": "Konunun temel kavramlarını toparlayan 3-4 cümlelik net özet",
+  "flashcards": [
+    {
+      "front": "Kartın ön yüzündeki soru veya kavram",
+      "back": "Kartın arka yüzündeki net ve öğretici cevap"
+    }
+  ],
+  "memoryTip": "Konuyu hatırlamayı kolaylaştıran kısa strateji veya ipucu"
+}`;
+
+    const { text, modelUsed } = await generateWithFallback({
+      requestedModel: model,
+      contents: prompt,
+      responseMimeType: 'application/json',
     });
 
-    const data = JSON.parse(response.text || '{}');
-    return res.json(data);
-  } catch (error: any) {
-    console.warn('Summary fallback:', error?.message);
+    const parsed = parseJsonFromModelText<{
+      summary?: string;
+      flashcards?: any[];
+      memoryTip?: string;
+    }>(text);
+
+    if (!Array.isArray(parsed.flashcards) || parsed.flashcards.length === 0) {
+      throw new Error('Bilgi kartları oluşturulamadı.');
+    }
+
     return res.json({
-      title: `5. Sınıf ${subject} - ${topic}`,
-      summary: `5. Sınıf ${subject} dersinde ${topic} konusu, temel kavramlar ve beceri temelli sorular açısından kritik önem taşır. Konuyla ilgili formül ve kuralları günlük hayat örnekleriyle pekiştirmek kalıcılığı artırır.`,
-      keyPoints: [
-        'Konuyla ilgili temel kavramları ve tanımları öğren.',
-        'Soru çözerken verilenleri ve istenenleri listele.',
-        'Hata yaptığın soruların çözümlerini dikkatle incele.'
-      ],
-      flashcards: [
-        { front: `${topic} Temel Kuralı Nedir?`, back: 'Adım adım planlı işlem yapmak ve sağlama yapmaktır.' },
-        { front: 'Problem çözerken ilk adım?', back: 'Soruyu dikkatlice okuyup verilenleri ve isteneni belirlemektir.' }
-      ],
-      memoryTip: 'Kavram haritası çıkararak görsel hafızanı güçlendirebilirsin!'
+      summary: String(parsed.summary || ''),
+      flashcards: parsed.flashcards.map((fc) => ({
+        front: String(fc.front || ''),
+        back: String(fc.back || ''),
+      })),
+      memoryTip: String(parsed.memoryTip || ''),
+      modelUsed,
     });
+  } catch (err) {
+    return sendApiError(res, err, 502);
   }
 });
 
-// Setup Vite or Static File Serving
+// --- STRICT JSON GUARD FOR UNKNOWN / FAILED /api/* ROUTES ---
+// Mounted BEFORE Vite middleware and SPA static fallback so /api/* never returns index.html.
+app.all('/api/*', (req, res) => {
+  res.status(404).json({
+    error: `API uç noktası bulunamadı: ${req.method} ${req.path}`,
+  });
+});
+
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (req.path.startsWith('/api/')) {
+    const status = typeof err?.status === 'number'
+      ? err.status
+      : typeof err?.statusCode === 'number'
+      ? err.statusCode
+      : 500;
+    const message =
+      err?.type === 'entity.parse.failed'
+        ? 'Gönderilen veri geçerli JSON biçiminde değil.'
+        : getFriendlyErrorMessage(err);
+    return res.status(status).json({ error: message });
+  }
+  return next(err);
+});
+
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (isProduction && fs.existsSync(distIndex)) {
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'API uç noktası bulunamadı.' });
+      }
+      return res.sendFile(distIndex);
+    });
+  } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
-    app.use(vite.middlewares);
-  } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
-    app.get('*', (req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist/index.html'));
+
+    app.use((req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'API uç noktası bulunamadı.' });
+      }
+      return vite.middlewares(req, res, next);
     });
   }
 
-  app.listen(Number(PORT), '0.0.0.0', () => {
-    console.log(`EduWiki Akademi server running at http://0.0.0.0:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`EduWiki Akademi sunucusu http://0.0.0.0:${PORT} adresinde çalışıyor (${isProduction ? 'production' : 'development'}).`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Server startup failed:', err);
+  console.error('Sunucu başlatma hatası:', err);
+  process.exit(1);
 });

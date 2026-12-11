@@ -19,12 +19,13 @@ import {
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
+import { WORKING_GEMINI_MODELS } from '../../config/geminiModels';
 
-const MODEL_OPTIONS: { id: AIModelType; name: string; tag: string }[] = [
-  { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', tag: 'Ultra Hızlı & Doğal Ses' },
-  { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro Preview', tag: 'Derin Akıl Yürütme' },
-  { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', tag: 'Düşük Gecikme' },
-];
+const MODEL_OPTIONS: { id: AIModelType; name: string; tag: string }[] = WORKING_GEMINI_MODELS.map((m) => ({
+  id: m.id,
+  name: m.name,
+  tag: m.tier,
+}));
 
 export const VoiceInteractionView: React.FC = () => {
   const {

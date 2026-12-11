@@ -34,6 +34,13 @@ class SoundEffectsEngine {
     return this.soundEnabled;
   }
 
+  public setEnabled(enabled: boolean): void {
+    this.soundEnabled = enabled;
+    try {
+      localStorage.setItem('eduwiki_sound_enabled', String(enabled));
+    } catch {}
+  }
+
   public toggleSound(): boolean {
     this.soundEnabled = !this.soundEnabled;
     try {

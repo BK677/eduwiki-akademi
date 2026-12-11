@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { askGeminiTeacher } from '../../services/geminiService';
+import { getGeminiModelInfo } from '../../config/geminiModels';
 import { ChatMessage, Subject } from '../../types';
 import {
   Send,
@@ -193,7 +194,7 @@ export const LiveClassroom: React.FC = () => {
 
       // Add student XP
       addXP(15, 'Canlı derste soru sorma');
-      if (selectedModel === 'gemini-3.1-pro-preview') {
+      if (selectedModel === 'gemini-4-hydrogen') {
         unlockBadge('deep_thinker');
       }
 
@@ -261,8 +262,8 @@ export const LiveClassroom: React.FC = () => {
           </select>
 
           {/* Model info pill */}
-          <span className="rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
-            {selectedModel === 'gemini-3.8-flash' ? '⚡ Gemini Flash' : '🧠 Gemini Pro'}
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {getGeminiModelInfo(selectedModel).name}
           </span>
         </div>
 

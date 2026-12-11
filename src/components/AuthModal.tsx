@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { useApp } from '../context/AppContext';
 import { GradeLevel } from '../types';
 import {
@@ -15,18 +15,28 @@ import {
   ChevronDown,
   Building2,
   ShieldCheck,
-  BookOpen
+  BookOpen,
+  Loader2
 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
+import type { LegalDocTab } from './legal/LegalDocsView';
+
+const LegalDocsModal = lazy(() =>
+  import('./legal/LegalDocsView').then((m) => ({ default: m.LegalDocsModal }))
+);
 
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, setAuthModalOpen, authModalMode, setAuthModalMode, login, showToast } = useApp();
+  const { authModalOpen, setAuthModalOpen, authModalMode, setAuthModalMode, hydrateAuthSession, showToast } = useApp();
+
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Selected role for registration
   const [selectedRole, setSelectedRole] = useState<'ogrenci' | 'ogretmen'>('ogrenci');
 
-  // Form Fields
+  // Form Fields (5. Sınıf Maarif Modeli Primary Focus)
   const [schoolLevel, setSchoolLevel] = useState<'ilkokul' | 'ortaokul' | 'lise'>('ortaokul');
-  const [classGrade, setClassGrade] = useState('8. Sınıf (LGS)');
+  const [classGrade, setClassGrade] = useState('5. Sınıf (Maarif Modeli)');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -35,87 +45,161 @@ export const AuthModal: React.FC = () => {
   const [agreeTerms, setAgreeTerms] = useState(true);
 
   // Institution / Class Code Modal State
+  const [showCodePanel, setShowCodePanel] = useState(false);
   const [codeType, setCodeType] = useState<'institution' | 'class'>('institution');
   const [inputCode, setInputCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
 
+  // Forgot Password Flow State
+  const [forgotStep, setForgotStep] = useState<'request' | 'verify'>('request');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [previewResetCode, setPreviewResetCode] = useState<string | null>(null);
+  const [forgotNotice, setForgotNotice] = useState<string | null>(null);
+
   // Validation / Error
   const [formError, setFormError] = useState<string | null>(null);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocTab>('terms');
 
   if (!authModalOpen) return null;
 
-  // Grade options mapped by schoolLevel
+  // Grade options mapped by schoolLevel (5. Sınıf Maarif Modeli first)
   const gradeOptions: Record<'ilkokul' | 'ortaokul' | 'lise', string[]> = {
     ilkokul: ['1. Sınıf', '2. Sınıf', '3. Sınıf', '4. Sınıf'],
-    ortaokul: ['5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf (LGS)'],
-    lise: ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf (YKS)'],
+    ortaokul: ['5. Sınıf (Maarif Modeli)', '6. Sınıf', '7. Sınıf', '8. Sınıf (LGS)'],
+    lise: ['9. Sınıf (Maarif Modeli)', '10. Sınıf', '11. Sınıf', '12. Sınıf (YKS)'],
   };
 
   const handleSchoolLevelChange = (level: 'ilkokul' | 'ortaokul' | 'lise') => {
     setSchoolLevel(level);
-    setClassGrade(gradeOptions[level][gradeOptions[level].length - 1]);
+    setClassGrade(gradeOptions[level][0]);
   };
 
-  // Google One-Click Auth Simulation
-  const handleGoogleAuth = () => {
-    const isTeacher = selectedRole === 'ogretmen';
-    login({
-      id: 'goog_' + Date.now(),
-      name: isTeacher ? 'Prof. Dr. Deniz Arslan' : 'Kadir Kara (Google Öğrenci)',
-      email: isTeacher ? 'deniz.arslan@gmail.com' : 'duygukadirkara@gmail.com',
-      avatar: isTeacher ? '👨‍🏫' : '🚀',
-      gradeLevel: schoolLevel,
-      role: selectedRole,
-      schoolLevel,
-      classGrade,
-      xp: 250,
-      badges: ['first_step', 'math_genius'],
+  const performDemoOrSimulatedLogin = async (payload: Record<string, any>, successMsg: string) => {
+    const res = await fetch('/api/auth/demo-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
-    setAuthModalOpen(false);
-    showToast(`Google ile başarıyla giriş yapıldı! Hoş geldiniz.`, 'success');
-  };
-
-  // Quick Demo Logins
-  const handleQuickDemo = (role: 'ilkokul' | 'ortaokul' | 'lise' | 'ogretmen') => {
-    if (role === 'ogretmen') {
-      login({
-        id: 'demo_teacher',
-        name: 'Selin Yılmaz (Öğretmen)',
-        email: 'selin.ogretmen@eduwiki.com',
-        avatar: '👩‍🏫',
-        gradeLevel: 'ortaokul',
-        role: 'ogretmen',
-        schoolLevel: 'ortaokul',
-        classGrade: '8. Sınıf Rehberlik',
-        xp: 800,
-        badges: ['first_step', 'quiz_master', 'code_explorer'],
-      });
-    } else {
-      const demoUsers = {
-        ilkokul: { name: 'Can Yıldız (3. Sınıf)', avatar: '👧', grade: 'ilkokul' as GradeLevel, classText: '3. Sınıf' },
-        ortaokul: { name: 'Zeynep Kaya (8. Sınıf LGS)', avatar: '👩‍🎓', grade: 'ortaokul' as GradeLevel, classText: '8. Sınıf (LGS)' },
-        lise: { name: 'Emre Demir (12. Sınıf YKS)', avatar: '👨‍🎓', grade: 'lise' as GradeLevel, classText: '12. Sınıf (YKS)' },
-      };
-      const cur = demoUsers[role];
-      login({
-        id: 'demo_' + role,
-        name: cur.name,
-        email: `${role}@eduwiki.com`,
-        avatar: cur.avatar,
-        gradeLevel: cur.grade,
-        role: 'ogrenci',
-        schoolLevel: cur.grade,
-        classGrade: cur.classText,
-        xp: 350,
-        badges: ['first_step', role === 'ilkokul' ? 'math_genius' : 'quiz_master'],
-      });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Oturum açılamadı.');
     }
-    setAuthModalOpen(false);
-    showToast('Demo hesabı ile giriş yapıldı! Tüm özellikler aktif.', 'reward');
+    hydrateAuthSession(data.token, data, successMsg);
   };
 
-  // Registration Submit
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  // One-click Google Sign-In Simulation (No external Google OAuth / popup issues when publishing, persisted in DB)
+  const handleGoogleAuth = async () => {
+    setIsGoogleLoading(true);
+    setFormError(null);
+
+    try {
+      const isTeacher = selectedRole === 'ogretmen';
+      const simulatedGoogleName = isTeacher ? 'Kadir Öğretmen (Google)' : 'Kadir Kara (Google)';
+      const simulatedGoogleEmail = isTeacher ? 'ogretmen.google@eduwiki.org' : 'duygukadirkara@gmail.com';
+
+      await performDemoOrSimulatedLogin(
+        {
+          name: simulatedGoogleName,
+          email: simulatedGoogleEmail,
+          avatar: isTeacher ? '👨‍🏫' : '🚀',
+          isGoogleUser: true,
+          gradeLevel: schoolLevel,
+          role: selectedRole,
+          schoolLevel,
+          classGrade,
+          schoolName: 'Cumhuriyet Ortaokulu',
+          targetExam:
+            schoolLevel === 'ortaokul'
+              ? '5. Sınıf Maarif Modeli & Yazılı Başarısı'
+              : schoolLevel === 'lise'
+              ? 'YKS (TYT & AYT)'
+              : 'Temel Eğitim',
+          xp: 350,
+          badges: ['first_step', 'math_genius', 'quiz_master'],
+        },
+        `Hoş geldiniz ${simulatedGoogleName}! Google hesabıyla hızlı giriş yapıldı.`
+      );
+    } catch (err: any) {
+      setFormError(err?.message || 'Hızlı Google girişi yapılamadı.');
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  // Quick Demo Logins (persisted in SQLite DB)
+  const handleQuickDemo = async (role: 'ilkokul' | 'ortaokul' | 'lise' | 'ogretmen') => {
+    setIsSubmitting(true);
+    setFormError(null);
+    try {
+      if (role === 'ogretmen') {
+        await performDemoOrSimulatedLogin(
+          {
+            name: 'Selin Yılmaz (Öğretmen)',
+            email: 'selin.ogretmen@eduwiki.com',
+            avatar: '👩‍🏫',
+            gradeLevel: 'ortaokul',
+            role: 'ogretmen',
+            schoolLevel: 'ortaokul',
+            classGrade: '5. Sınıf (Maarif Modeli)',
+            targetExam: '5. Sınıf Maarif Modeli Rehberlik',
+            xp: 800,
+            badges: ['first_step', 'quiz_master', 'code_explorer'],
+          },
+          'Demo öğretmen hesabı ile giriş yapıldı!'
+        );
+      } else {
+        const demoUsers = {
+          ilkokul: {
+            name: 'Can Yıldız (4. Sınıf)',
+            avatar: '👧',
+            grade: 'ilkokul' as GradeLevel,
+            classText: '4. Sınıf',
+            targetExam: 'İlkokul Temel Kazanımlar',
+          },
+          ortaokul: {
+            name: 'Zeynep Kaya (5. Sınıf)',
+            avatar: '👩‍🎓',
+            grade: 'ortaokul' as GradeLevel,
+            classText: '5. Sınıf (Maarif Modeli)',
+            targetExam: '5. Sınıf Maarif Modeli & Yazılı Başarısı',
+          },
+          lise: {
+            name: 'Emre Demir (12. Sınıf YKS)',
+            avatar: '👨‍🎓',
+            grade: 'lise' as GradeLevel,
+            classText: '12. Sınıf (YKS)',
+            targetExam: 'YKS (TYT & AYT)',
+          },
+        };
+        const cur = demoUsers[role];
+        await performDemoOrSimulatedLogin(
+          {
+            name: cur.name,
+            email: `${role}@eduwiki.com`,
+            avatar: cur.avatar,
+            gradeLevel: cur.grade,
+            role: 'ogrenci',
+            schoolLevel: cur.grade,
+            classGrade: cur.classText,
+            targetExam: cur.targetExam,
+            xp: 350,
+            badges: ['first_step', role === 'ilkokul' ? 'math_genius' : 'quiz_master'],
+          },
+          `${cur.name} demo hesabı ile giriş yapıldı!`
+        );
+      }
+    } catch (err: any) {
+      setFormError(err?.message || 'Demo girişi yapılamadı.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Registration Submit (Saves account + hashed password + progress in SQLite DB)
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -141,24 +225,44 @@ export const AuthModal: React.FC = () => {
     }
 
     const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
-    login({
-      id: 'usr_' + Date.now(),
-      name: fullName,
-      email: email.trim().toLowerCase(),
-      avatar: selectedRole === 'ogretmen' ? '👨‍🏫' : '👩‍🎓',
-      gradeLevel: schoolLevel,
-      role: selectedRole,
-      schoolLevel,
-      classGrade,
-      xp: 150,
-      badges: ['first_step'],
-    });
-    setAuthModalOpen(false);
-    showToast(`EduWiki Akademi ailesine hoş geldiniz, ${fullName}!`, 'success');
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fullName,
+          email: email.trim().toLowerCase(),
+          password,
+          role: selectedRole,
+          gradeLevel: schoolLevel,
+          schoolLevel,
+          classGrade,
+          avatar: selectedRole === 'ogretmen' ? '👨‍🏫' : '👩‍🎓',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || 'Kayıt işlemi başarısız.');
+        return;
+      }
+
+      hydrateAuthSession(
+        data.token,
+        data,
+        `EduWiki Akademi ailesine hoş geldiniz, ${fullName}! Hesabınız veritabanına kaydedildi.`
+      );
+      setPassword('');
+      setPasswordConfirm('');
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  // Login Submit
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  // Strict DB Login Submit (Checks registered email & scrypt password)
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -171,48 +275,172 @@ export const AuthModal: React.FC = () => {
       return;
     }
 
-    // Auto log in with nice generated name or entered email
-    const inferredName = email.split('@')[0];
-    const formattedName = inferredName.charAt(0).toUpperCase() + inferredName.slice(1);
-    login({
-      id: 'usr_' + Date.now(),
-      name: formattedName,
-      email: email.trim().toLowerCase(),
-      avatar: '🧑‍💻',
-      gradeLevel: 'ortaokul',
-      role: 'ogrenci',
-      xp: 220,
-      badges: ['first_step', 'quiz_master'],
-    });
-    setAuthModalOpen(false);
-    showToast(`Tekrar hoş geldiniz, ${formattedName}!`, 'success');
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || 'E-posta veya şifre hatalı.');
+        return;
+      }
+
+      hydrateAuthSession(
+        data.token,
+        data,
+        `Tekrar hoş geldiniz, ${data.user.name}! Tüm ilerlemeniz yüklendi.`
+      );
+      setPassword('');
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Code Verification (Kurumsal / Sınıf Kodu)
-  const handleCodeSubmit = (e: React.FormEvent) => {
+  const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setCodeError(null);
     const code = inputCode.trim().toUpperCase();
-    if (!code) {
-      setCodeError('Lütfen kodunuzu giriniz.');
+    if (code.length < 3) {
+      setCodeError('Lütfen en az 3 karakterli geçerli bir okul/sınıf kodu giriniz.');
       return;
     }
 
-    // Accept valid test codes or any format
-    login({
-      id: 'code_' + Date.now(),
-      name: codeType === 'institution' ? 'MEB Okul Üyesi' : '8-A Sınıfı Öğrencisi',
-      email: `${code.toLowerCase()}@okul.k12.tr`,
-      avatar: '🏛️',
-      gradeLevel: 'ortaokul',
-      role: 'ogrenci',
-      schoolLevel: 'ortaokul',
-      classGrade: '8. Sınıf',
-      xp: 500,
-      badges: ['first_step', 'quiz_master', 'math_genius'],
-    });
-    setAuthModalOpen(false);
-    showToast(`"${code}" kodu başarıyla onaylandı! Dersliğe bağlandınız.`, 'reward');
+    setIsSubmitting(true);
+    try {
+      await performDemoOrSimulatedLogin(
+        {
+          name: codeType === 'institution' ? `MEB Okul Üyesi (${code})` : `5-A Sınıfı Öğrencisi (${code})`,
+          email: `${code.toLowerCase()}@okul.k12.tr`,
+          avatar: '🏛️',
+          gradeLevel: 'ortaokul',
+          role: 'ogrenci',
+          schoolLevel: 'ortaokul',
+          classGrade: '5. Sınıf (Maarif Modeli)',
+          schoolName: `Cumhuriyet Ortaokulu (${code})`,
+          xp: 500,
+          badges: ['first_step', 'quiz_master', 'math_genius'],
+        },
+        `"${code}" kodu onaylandı! 5. Sınıf dersliğine bağlandınız.`
+      );
+      setShowCodePanel(false);
+      setInputCode('');
+    } catch (err: any) {
+      setCodeError(err?.message || 'Kod doğrulanamadı.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Forgot Password Step 1: Request 6-digit reset code
+  const handleForgotRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    setForgotNotice(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      setFormError('Lütfen geçerli bir e-posta adresi giriniz.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || 'Sıfırlama talebi oluşturulamadı.');
+        return;
+      }
+
+      if (data.previewResetCode) {
+        setPreviewResetCode(String(data.previewResetCode));
+        setResetCode(String(data.previewResetCode));
+      } else {
+        setPreviewResetCode(null);
+      }
+      setForgotNotice(
+        data.message || 'E-posta adresiniz sistemde kayıtlıysa 6 haneli doğrulama kodu oluşturuldu.'
+      );
+      setForgotStep('verify');
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Forgot Password Step 2: Verify 6-digit code & update password
+  const handleForgotResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const cleanedCode = resetCode.trim();
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      setFormError('Lütfen e-posta adresinizi kontrol ediniz.');
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanedCode)) {
+      setFormError('Doğrulama kodu 6 haneli bir sayı olmalıdır.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setFormError('Yeni şifreniz en az 6 karakter olmalıdır.');
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setFormError('Girdiğiniz yeni şifreler birbiriyle eşleşmiyor.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          code: cleanedCode,
+          newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || 'Şifre sıfırlama işlemi başarısız oldu.');
+        return;
+      }
+
+      showToast(
+        data.message || 'Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz.',
+        'success'
+      );
+      setPassword('');
+      setNewPassword('');
+      setNewPasswordConfirm('');
+      setResetCode('');
+      setPreviewResetCode(null);
+      setForgotNotice(null);
+      setForgotStep('request');
+      setShowCodePanel(false);
+      setAuthModalMode('login');
+    } catch {
+      setFormError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -235,7 +463,8 @@ export const AuthModal: React.FC = () => {
               <button
                 onClick={() => {
                   setCodeType('institution');
-                  setAuthModalMode('login'); // or code entry
+                  setShowCodePanel(true);
+                  setAuthModalMode('login');
                 }}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-bold text-slate-700 hover:border-pink-300 hover:bg-pink-50/50 hover:text-pink-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition shadow-2xs"
               >
@@ -245,6 +474,7 @@ export const AuthModal: React.FC = () => {
               <button
                 onClick={() => {
                   setCodeType('class');
+                  setShowCodePanel(true);
                   setAuthModalMode('login');
                 }}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-bold text-slate-700 hover:border-pink-300 hover:bg-pink-50/50 hover:text-pink-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition shadow-2xs"
@@ -363,14 +593,8 @@ export const AuthModal: React.FC = () => {
 
               <div>
                 {/* Brand Logo */}
-                <div className="flex items-center gap-2 mb-8">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-teal-700 font-black text-lg shadow-md">
-                    e
-                  </div>
-                  <span className="font-extrabold text-2xl tracking-tight">eduwiki</span>
-                  <span className="text-xs bg-white/20 text-white font-semibold px-2 py-0.5 rounded-full ml-1">
-                    Akademi
-                  </span>
+                <div className="mb-8">
+                  <BrandLogo variant="dark-panel" />
                 </div>
 
                 {/* 3D Visual Mockup Elements */}
@@ -407,15 +631,17 @@ export const AuthModal: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleQuickDemo('ortaokul')}
-                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white transition text-center"
+                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white transition text-center disabled:opacity-50"
                   >
-                    🎒 Zeynep (LGS 8)
+                    🎒 Zeynep (5. Sınıf)
                   </button>
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleQuickDemo('ogretmen')}
-                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white transition text-center"
+                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white transition text-center disabled:opacity-50"
                   >
                     👨‍🏫 Selin Öğretmen
                   </button>
@@ -440,27 +666,32 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleGoogleAuth}
-                  className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white py-2.5 px-4 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750 transition"
+                  disabled={isGoogleLoading}
+                  className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white py-2.5 px-4 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750 transition"
                 >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
-                  </svg>
-                  <span>Google ile devam et</span>
+                  {isGoogleLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
+                  ) : (
+                    <svg className="h-4 w-4" viewBox="0 0 24 24">
+                      <path
+                        fill="#4285F4"
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                      />
+                    </svg>
+                  )}
+                  <span>{isGoogleLoading ? 'Google ile bağlanılıyor...' : 'Google ile Devam Et'}</span>
                 </button>
 
                 {/* Divider */}
@@ -603,24 +834,62 @@ export const AuthModal: React.FC = () => {
                   </div>
 
                   {/* KVKK Onayı */}
-                  <label className="flex items-start gap-2 cursor-pointer pt-1">
+                  <div className="flex items-start gap-2 pt-1">
                     <input
+                      id="agree-terms-checkbox"
                       type="checkbox"
                       checked={agreeTerms}
                       onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="mt-0.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      className="mt-0.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
                     />
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
-                      Kullanım Şartları ve KVKK Aydınlatma Metnini okudum, kabul ediyorum.
-                    </span>
-                  </label>
+                    <label
+                      htmlFor="agree-terms-checkbox"
+                      className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLegalModalTab('terms');
+                          setLegalModalOpen(true);
+                        }}
+                        className="font-bold text-teal-700 dark:text-teal-400 underline underline-offset-2 hover:text-teal-800"
+                      >
+                        Kullanım Şartları
+                      </button>
+                      ,{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLegalModalTab('privacy');
+                          setLegalModalOpen(true);
+                        }}
+                        className="font-bold text-teal-700 dark:text-teal-400 underline underline-offset-2 hover:text-teal-800"
+                      >
+                        Gizlilik Politikası
+                      </button>{' '}
+                      ve{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLegalModalTab('kvkk');
+                          setLegalModalOpen(true);
+                        }}
+                        className="font-bold text-teal-700 dark:text-teal-400 underline underline-offset-2 hover:text-teal-800"
+                      >
+                        KVKK Aydınlatma Metnini
+                      </button>{' '}
+                      okudum, kabul ediyorum.
+                    </label>
+                  </div>
 
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-pink-600 hover:bg-pink-700 py-2.5 text-xs font-bold text-white shadow-md hover:shadow-lg transition duration-150"
+                    disabled={isSubmitting}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md hover:shadow-lg transition duration-150"
                   >
-                    Ücretsiz Üye Ol
+                    {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{isSubmitting ? 'Hesap Veritabanına Kaydediliyor...' : 'Ücretsiz Üye Ol'}</span>
                   </button>
                 </form>
 
@@ -629,7 +898,11 @@ export const AuthModal: React.FC = () => {
                   Zaten hesabınız var mı?{' '}
                   <button
                     type="button"
-                    onClick={() => setAuthModalMode('login')}
+                    onClick={() => {
+                      setFormError(null);
+                      setShowCodePanel(false);
+                      setAuthModalMode('login');
+                    }}
                     className="font-bold text-teal-600 dark:text-teal-400 hover:underline"
                   >
                     Giriş Yap
@@ -648,14 +921,8 @@ export const AuthModal: React.FC = () => {
               <div className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-blue-500/20 blur-2xl" />
 
               <div>
-                <div className="flex items-center gap-2 mb-8">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-indigo-700 font-black text-lg shadow-md">
-                    e
-                  </div>
-                  <span className="font-extrabold text-2xl tracking-tight">eduwiki</span>
-                  <span className="text-xs bg-white/20 text-white font-semibold px-2 py-0.5 rounded-full ml-1">
-                    Giriş
-                  </span>
+                <div className="mb-8">
+                  <BrandLogo variant="dark-panel" />
                 </div>
 
                 <div className="my-6 text-center">
@@ -679,22 +946,25 @@ export const AuthModal: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
+                    disabled={isSubmitting}
+                    onClick={() => handleQuickDemo('ortaokul')}
+                    className="rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 py-1.5 text-[11px] font-bold text-white transition text-center disabled:opacity-50"
+                  >
+                    🎒 5. Sınıf (Maarif)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleQuickDemo('ilkokul')}
-                    className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 py-1.5 text-[11px] font-bold text-white transition text-center"
+                    className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 py-1.5 text-[11px] font-bold text-white transition text-center disabled:opacity-50"
                   >
                     👶 İlkokul
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleQuickDemo('ortaokul')}
-                    className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 py-1.5 text-[11px] font-bold text-white transition text-center"
-                  >
-                    🎒 LGS (8)
-                  </button>
-                  <button
-                    type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleQuickDemo('lise')}
-                    className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 py-1.5 text-[11px] font-bold text-white transition text-center"
+                    className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 py-1.5 text-[11px] font-bold text-white transition text-center disabled:opacity-50"
                   >
                     🎓 YKS (12)
                   </button>
@@ -718,27 +988,32 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleGoogleAuth}
-                  className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white py-2.5 px-4 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750 transition mb-4"
+                  disabled={isGoogleLoading}
+                  className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white py-2.5 px-4 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750 transition mb-4"
                 >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
-                  </svg>
-                  <span>Google ile Giriş Yap</span>
+                  {isGoogleLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-pink-600" />
+                  ) : (
+                    <svg className="h-4 w-4" viewBox="0 0 24 24">
+                      <path
+                        fill="#4285F4"
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                      />
+                    </svg>
+                  )}
+                  <span>{isGoogleLoading ? 'Google ile bağlanılıyor...' : 'Google ile Giriş Yap'}</span>
                 </button>
 
                 {/* Divider */}
@@ -757,69 +1032,125 @@ export const AuthModal: React.FC = () => {
                   </div>
                 )}
 
-                {/* Login Form */}
-                <form onSubmit={handleLoginSubmit} className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      E-posta Adresi
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="adiniz@ornek.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                        Şifre
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => showToast('Şifre sıfırlama bağlantısı e-postanıza gönderildi.', 'info')}
-                        className="text-[11px] font-semibold text-pink-600 hover:underline"
-                      >
-                        Şifremi unuttum?
-                      </button>
+                {/* Login Form or Kurumsal Kod Form */}
+                {showCodePanel ? (
+                  <form onSubmit={handleCodeSubmit} className="space-y-3">
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/30">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-bold text-indigo-800 dark:text-indigo-200">
+                          {codeType === 'institution' ? '🏛️ Kurumsal Okul Kodu Girişi' : '🎓 Sınıf Katılım Kodu'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowCodePanel(false);
+                            setCodeError(null);
+                          }}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white"
+                        >
+                          E-posta Girişine Dön
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Örn: MEB-5A-2026"
+                        value={inputCode}
+                        onChange={(e) => setInputCode(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono uppercase text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        required
+                      />
+                      {codeError && (
+                        <p className="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400">{codeError}</p>
+                      )}
                     </div>
-                    <input
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                      required
-                    />
-                  </div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md transition"
+                    >
+                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>Kodu Doğrula ve Dersliğe Gir</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleLoginSubmit} className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        E-posta Adresi
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="adiniz@ornek.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        required
+                      />
+                    </div>
 
-                  <button
-                    type="submit"
-                    className="w-full rounded-xl bg-pink-600 hover:bg-pink-700 py-2.5 text-xs font-bold text-white shadow-md hover:shadow-lg transition"
-                  >
-                    Giriş Yap
-                  </button>
-                </form>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          Şifre
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormError(null);
+                            setForgotNotice(null);
+                            setPreviewResetCode(null);
+                            setForgotStep('request');
+                            setAuthModalMode('forgot');
+                          }}
+                          className="text-[11px] font-semibold text-pink-600 hover:underline"
+                        >
+                          Şifremi Unuttum?
+                        </button>
+                      </div>
+                      <input
+                        type="password"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        required
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md hover:shadow-lg transition"
+                    >
+                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{isSubmitting ? 'Kimlik Doğrulanıyor...' : 'Giriş Yap'}</span>
+                    </button>
+                  </form>
+                )}
 
                 {/* Kurumsal / Sınıf Kodu Toggle */}
                 <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                   <button
                     type="button"
-                    onClick={() => setAuthModalMode('role_select')}
+                    onClick={() => {
+                      setFormError(null);
+                      setShowCodePanel(!showCodePanel);
+                    }}
                     className="font-semibold text-slate-600 dark:text-slate-400 hover:text-pink-600 flex items-center gap-1"
                   >
                     <span>🏛️</span>
-                    <span>Kurumsal / Sınıf Kodu</span>
+                    <span>{showCodePanel ? 'Standart E-posta Girişi' : 'Kurumsal / Sınıf Kodu'}</span>
                   </button>
 
                   <div className="text-slate-500 dark:text-slate-400">
                     Hesabınız yok mu?{' '}
                     <button
                       type="button"
-                      onClick={() => setAuthModalMode('role_select')}
+                      onClick={() => {
+                        setFormError(null);
+                        setShowCodePanel(false);
+                        setAuthModalMode('role_select');
+                      }}
                       className="font-bold text-pink-600 hover:underline"
                     >
                       Üye Ol
@@ -830,7 +1161,227 @@ export const AuthModal: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* VIEW 4: FORGOT PASSWORD (Şifremi Unuttum) */}
+        {authModalMode === 'forgot' && (
+          <div className="grid grid-cols-1 md:grid-cols-12 min-h-[480px]">
+            {/* Left Security Panel */}
+            <div className="md:col-span-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+              <div className="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full bg-rose-500/20 blur-2xl" />
+              <div>
+                <div className="mb-8">
+                  <BrandLogo variant="dark-panel" />
+                </div>
+
+                <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 border border-white/15 text-rose-300 mb-4">
+                  <KeyRound className="h-7 w-7" />
+                </div>
+                <h3 className="text-2xl font-bold tracking-tight mb-2">
+                  Şifrenizi Güvenle Yenileyin
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Kayıtlı e-posta adresinize tek kullanımlık 6 haneli sıfırlama kodu üretilir. Yeni şifre kaydedildiğinde eski aktif oturumlarınız güvenlik için kapatılır.
+                </p>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-white/15 space-y-2 text-[11px] text-slate-300">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>15 dakika geçerli tek kullanımlık kod</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-indigo-300 shrink-0" />
+                  <span>Şifre değişikliğinde eski cihazlardan çıkış</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Reset Form Panel */}
+            <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+              <div className="max-w-md mx-auto w-full">
+                <div className="mb-5">
+                  <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                    Şifremi <span className="text-pink-600">Unuttum</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {forgotStep === 'request'
+                      ? 'Adım 1/2: Hesabınıza kayıtlı e-posta adresini girin.'
+                      : 'Adım 2/2: 6 haneli kodu ve yeni şifrenizi belirleyin.'}
+                  </p>
+                </div>
+
+                {formError && (
+                  <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                    {formError}
+                  </div>
+                )}
+
+                {forgotNotice && (
+                  <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50/80 p-3 text-xs text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-200 space-y-1.5">
+                    <p className="font-semibold">{forgotNotice}</p>
+                    {previewResetCode && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-indigo-200 dark:bg-slate-900 dark:border-indigo-800 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Önizleme doğrulama kodu (SMTP yok):
+                        </span>
+                        <span className="font-mono text-sm font-black tracking-widest text-indigo-700 dark:text-indigo-300">
+                          {previewResetCode}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {forgotStep === 'request' ? (
+                  <form onSubmit={handleForgotRequest} className="space-y-4">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        Kayıtlı E-posta Adresi
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <input
+                          type="email"
+                          placeholder="adiniz@ornek.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md transition"
+                    >
+                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{isSubmitting ? 'Kod Hazırlanıyor...' : 'Doğrulama Kodu Gönder'}</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleForgotResetSubmit} className="space-y-3.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        E-posta Adresi
+                      </label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        6 Haneli Doğrulama Kodu
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="6 haneli kodu girin"
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono tracking-widest text-slate-900 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Yeni Şifre (en az 6 hane)
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Yeni şifre"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Yeni Şifre Tekrar
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="Şifreyi tekrar girin"
+                          value={newPasswordConfirm}
+                          onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 outline-none focus:border-pink-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormError(null);
+                          setForgotStep('request');
+                        }}
+                        className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                      >
+                        Yeni Kod İste
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-md transition"
+                      >
+                        {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                        <span>{isSubmitting ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setForgotNotice(null);
+                      setShowCodePanel(false);
+                      setAuthModalMode('login');
+                    }}
+                    className="font-bold text-pink-600 hover:underline"
+                  >
+                    ← Giriş Ekranına Dön
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setAuthModalMode('role_select');
+                    }}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                  >
+                    Yeni Hesap Oluştur
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
+
+      {legalModalOpen && (
+        <Suspense fallback={null}>
+          <LegalDocsModal
+            isOpen={legalModalOpen}
+            onClose={() => setLegalModalOpen(false)}
+            initialTab={legalModalTab}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 export const VideoLibrary: React.FC = () => {
-  const { gradeLevel, user, completeLesson, addXP, showToast } = useApp();
+  const { gradeLevel, user, completeLesson, addXP, showToast, selectedModel, searchTarget, clearSearchTarget } = useApp();
 
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('Tümü');
   const [playerMode, setPlayerMode] = useState<'youtube' | 'interactive_board'>('youtube');
@@ -82,6 +82,16 @@ export const VideoLibrary: React.FC = () => {
 
   const [activeVideo, setActiveVideo] = useState<VideoLesson>(filteredVideos[0] || all5thGradeVideos[0]);
 
+  useEffect(() => {
+    if (!searchTarget || searchTarget.tab !== 'videos' || !searchTarget.videoId) return;
+    const match = all5thGradeVideos.find((v) => v.id === searchTarget.videoId);
+    if (match) {
+      setSelectedSubjectFilter('Tümü');
+      setActiveVideo(match);
+    }
+    clearSearchTarget();
+  }, [searchTarget, all5thGradeVideos, clearSearchTarget]);
+
   // Personal notes for the active video
   const [notes, setNotes] = useState<string>('');
   const [savedNoteStatus, setSavedNoteStatus] = useState<boolean>(false);
@@ -121,7 +131,8 @@ export const VideoLibrary: React.FC = () => {
         activeVideo.title,
         activeVideo.subject,
         q,
-        gradeLevel
+        gradeLevel,
+        selectedModel
       );
       setQaList((prev) => [...prev, { q, a: answer }]);
       addXP(15, 'Video soru-cevap');

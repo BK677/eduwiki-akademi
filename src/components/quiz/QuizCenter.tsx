@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { generateGeminiQuiz, askGeminiTeacher } from '../../services/geminiService';
+import { generateGeminiQuiz, askGeminiTeacher, solveQuestionFromPhoto, PhotoSolveResult } from '../../services/geminiService';
 import { MAARIF_5_SUBJECTS, Maarif5Subject } from '../../data/maarif5Data';
 import { Quiz, QuizQuestion, Subject } from '../../types';
+import { MathRichText } from '../MathRichText';
 import {
   Sparkles,
   Award,
@@ -17,13 +18,18 @@ import {
   GraduationCap,
   Layers,
   ChevronRight,
-  FileText
+  FileText,
+  Camera,
+  Upload,
+  BookmarkPlus,
+  Loader2,
+  Trash2
 } from 'lucide-react';
 
 export const QuizCenter: React.FC = () => {
-  const { gradeLevel, selectedModel, recordQuizResult, addXP } = useApp();
+  const { gradeLevel, selectedModel, recordQuizResult, addXP, addMistakeNote, showToast } = useApp();
 
-  const [activeMode, setActiveMode] = useState<'meb_exams' | 'ai_quiz' | 'ask'>('meb_exams');
+  const [activeMode, setActiveMode] = useState<'meb_exams' | 'ai_quiz' | 'ask' | 'photo_solve'>('meb_exams');
 
   // MEB Exams State
   const [selectedMaarifSubject, setSelectedMaarifSubject] = useState<Maarif5Subject>(MAARIF_5_SUBJECTS[0]);
@@ -52,6 +58,17 @@ export const QuizCenter: React.FC = () => {
   const [questionPrompt, setQuestionPrompt] = useState('');
   const [solvedAnswer, setSolvedAnswer] = useState('');
   const [isSolving, setIsSolving] = useState(false);
+
+  // Photo Question Solver State (Gemini Vision)
+  const [photoSubject, setPhotoSubject] = useState<string>('Matematik');
+  const [photoNote, setPhotoNote] = useState('');
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoBase64, setPhotoBase64] = useState<string>('');
+  const [photoMimeType, setPhotoMimeType] = useState<string>('image/jpeg');
+  const [photoResult, setPhotoResult] = useState<PhotoSolveResult | null>(null);
+  const [isPhotoSolving, setIsPhotoSolving] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [savedPhotoToMistakes, setSavedPhotoToMistakes] = useState(false);
 
   const quick5thGradeTopics: Record<string, string[]> = {
     Matematik: ['Doğal Sayılar ve Milyonlar', 'Kesirlerle Toplama ve Çıkarma', 'Ondalık Gösterim', 'Açılar ve Çokgenler'],
@@ -88,6 +105,22 @@ export const QuizCenter: React.FC = () => {
     if (showExplanation) return;
     setSelectedAnswers((prev) => ({ ...prev, [currentQuestionIndex]: optionIndex }));
     setShowExplanation(true);
+
+    const activeQ = currentQuiz?.questions[currentQuestionIndex];
+    if (activeQ && optionIndex !== activeQ.correctAnswer) {
+      addMistakeNote({
+        source: 'quiz',
+        subject: selectedSubject,
+        topic: currentQuiz?.topic || topic || '5 Soruluk Test',
+        question: activeQ.question,
+        options: activeQ.options,
+        correctAnswerIndex: activeQ.correctAnswer,
+        correctAnswerText: activeQ.options[activeQ.correctAnswer] || '',
+        explanation: activeQ.explanation,
+        studentAnswer: activeQ.options[optionIndex] || '',
+      });
+      showToast('Yanlış cevap Hata Defterine kaydedildi (2 gün sonra tekrar önerilecek).', 'info');
+    }
   };
 
   const handleNextQuestion = () => {
@@ -134,6 +167,70 @@ export const QuizCenter: React.FC = () => {
     }
   };
 
+  const handlePhotoFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Lütfen yalnızca görsel dosyası (JPG, PNG, WEBP) seçin.');
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setPhotoError('Görsel boyutu en fazla 6 MB olabilir.');
+      return;
+    }
+    setPhotoError(null);
+    setPhotoResult(null);
+    setSavedPhotoToMistakes(false);
+    setPhotoMimeType(file.type || 'image/jpeg');
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setPhotoPreviewUrl(dataUrl);
+      const commaIdx = dataUrl.indexOf(',');
+      setPhotoBase64(commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSolvePhotoQuestion = async () => {
+    if (!photoBase64 || isPhotoSolving) return;
+    setIsPhotoSolving(true);
+    setPhotoError(null);
+    setPhotoResult(null);
+    setSavedPhotoToMistakes(false);
+    try {
+      const result = await solveQuestionFromPhoto(
+        photoBase64,
+        photoMimeType,
+        photoSubject,
+        photoNote.trim(),
+        gradeLevel,
+        selectedModel
+      );
+      setPhotoResult(result);
+      addXP(20, 'Fotoğraftan soru çözümü');
+    } catch (err: any) {
+      setPhotoError(err?.message || 'Görseldeki soru çözülemedi. Lütfen daha net bir fotoğraf deneyin.');
+    } finally {
+      setIsPhotoSolving(false);
+    }
+  };
+
+  const handleSavePhotoToMistakes = () => {
+    if (!photoResult || savedPhotoToMistakes) return;
+    addMistakeNote({
+      source: 'manual',
+      subject: photoResult.detectedSubject || photoSubject,
+      topic: 'Fotoğraftan Çözülen Soru',
+      question: photoResult.transcribedQuestion || 'Fotoğraftan analiz edilen soru',
+      correctAnswerText: photoResult.finalAnswer,
+      explanation: `${photoResult.steps.join('\n')}${photoResult.keyTip ? `\n\nİpucu: ${photoResult.keyTip}` : ''}`,
+    });
+    setSavedPhotoToMistakes(true);
+    showToast('Soru ve adım adım çözümü Hata Defterine kaydedildi!', 'success');
+  };
+
   const currentQ: QuizQuestion | undefined = currentQuiz?.questions[currentQuestionIndex];
   const activeExam = selectedMaarifSubject?.termExams?.[activeExamIndex];
   const currentExamQ = activeExam?.questions?.[currentExamQuestionIndex];
@@ -156,7 +253,7 @@ export const QuizCenter: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="flex flex-wrap rounded-xl bg-slate-100 p-1 dark:bg-slate-800 gap-1">
           <button
             onClick={() => setActiveMode('meb_exams')}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
@@ -176,6 +273,16 @@ export const QuizCenter: React.FC = () => {
             }`}
           >
             🎯 Yapay Zekâ Test Üret
+          </button>
+          <button
+            onClick={() => setActiveMode('photo_solve')}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              activeMode === 'photo_solve'
+                ? 'bg-white text-rose-600 shadow-xs dark:bg-slate-700 dark:text-rose-300'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            📷 Fotoğraftan Soru Çöz
           </button>
           <button
             onClick={() => setActiveMode('ask')}
@@ -286,8 +393,8 @@ export const QuizCenter: React.FC = () => {
               </div>
 
               {/* Question Text */}
-              <div className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed whitespace-pre-wrap">
-                {currentExamQ.question}
+              <div className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed">
+                <MathRichText text={currentExamQ.question} />
               </div>
 
               {/* Multiple Choice Options or Open-ended Prompt */}
@@ -310,6 +417,23 @@ export const QuizCenter: React.FC = () => {
                         onClick={() => {
                           setSelectedExamAnswers((prev) => ({ ...prev, [currentExamQuestionIndex]: optIdx }));
                           setShowExamSolution(true);
+                          if (optIdx !== currentExamQ.correctAnswer) {
+                            addMistakeNote({
+                              source: 'quiz',
+                              subject: selectedMaarifSubject.name,
+                              topic: activeExam.title,
+                              question: currentExamQ.question,
+                              options: currentExamQ.options,
+                              correctAnswerIndex: typeof currentExamQ.correctAnswer === 'number' ? currentExamQ.correctAnswer : undefined,
+                              correctAnswerText:
+                                typeof currentExamQ.correctAnswer === 'number' && currentExamQ.options
+                                  ? currentExamQ.options[currentExamQ.correctAnswer]
+                                  : currentExamQ.solution,
+                              explanation: currentExamQ.solution,
+                              studentAnswer: opt,
+                            });
+                            showToast('Yanlış soru Hata Defterine kaydedildi.', 'info');
+                          }
                         }}
                         disabled={showExamSolution}
                         className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left text-xs sm:text-sm transition ${optStyle}`}
@@ -317,7 +441,9 @@ export const QuizCenter: React.FC = () => {
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white font-bold text-xs shadow-xs dark:bg-slate-700">
                           {letters[optIdx]}
                         </span>
-                        <span className="flex-1">{opt}</span>
+                        <span className="flex-1">
+                          <MathRichText text={opt} inline />
+                        </span>
                         {showExamSolution && isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
                       </button>
                     );
@@ -346,8 +472,8 @@ export const QuizCenter: React.FC = () => {
                   <div className="font-bold text-emerald-900 dark:text-emerald-300 mb-1">
                     🎯 MEB Maarif Modeli Detaylı Çözüm ve Puanlama:
                   </div>
-                  <div className="text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                    {currentExamQ.solution}
+                  <div className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                    <MathRichText text={currentExamQ.solution} />
                   </div>
                 </div>
               )}
@@ -512,14 +638,14 @@ export const QuizCenter: React.FC = () => {
               </div>
 
               <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">
-                {currentQ.question}
+                <MathRichText text={currentQ.question} />
               </div>
 
               {showHint && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200 flex items-start gap-2">
                   <Lightbulb className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
                   <div>
-                    <strong>İpucu:</strong> {currentQ.hint}
+                    <strong>İpucu:</strong> <MathRichText text={currentQ.hint} inline />
                   </div>
                 </div>
               )}
@@ -549,7 +675,9 @@ export const QuizCenter: React.FC = () => {
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/80 dark:bg-slate-700/80 font-bold text-xs shadow-xs">
                         {letters[idx]}
                       </span>
-                      <span className="flex-1">{option}</span>
+                      <span className="flex-1">
+                        <MathRichText text={option} inline />
+                      </span>
                       {showExplanation && isCorrect && <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
                       {showExplanation && isSelected && !isCorrect && <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />}
                     </button>
@@ -562,9 +690,9 @@ export const QuizCenter: React.FC = () => {
                   <div className="font-bold text-blue-900 dark:text-blue-200 mb-1">
                     💡 Çözüm Açıklaması:
                   </div>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {currentQ.explanation}
-                  </p>
+                  <div className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <MathRichText text={currentQ.explanation} />
+                  </div>
                 </div>
               )}
 
@@ -635,9 +763,231 @@ export const QuizCenter: React.FC = () => {
                 <CheckCircle2 className="h-4 w-4" />
                 <span>5. Sınıf Pedagojik Çözüm:</span>
               </div>
-              <div className="p-4 rounded-xl bg-slate-50 text-xs text-slate-800 leading-relaxed dark:bg-slate-800 dark:text-slate-200 whitespace-pre-wrap">
-                {solvedAnswer}
+              <div className="p-4 rounded-xl bg-slate-50 text-xs sm:text-sm text-slate-800 leading-relaxed dark:bg-slate-800 dark:text-slate-200">
+                <MathRichText text={solvedAnswer} />
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 4. PHOTO QUESTION SOLVER (GEMINI VISION) */}
+      {activeMode === 'photo_solve' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-[#e11d48] dark:bg-rose-950/60 dark:text-rose-300">
+                  <Camera className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    Fotoğraftan Adım Adım Soru Çözümü (Gemini Vision)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Defterindeki, test kitabındaki veya denemedeki sorunun fotoğrafını yükle; yapay zekâ adım adım çözsün.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {photoError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                {photoError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Upload & Preview Box */}
+              <div className="lg:col-span-6 space-y-3">
+                {!photoPreviewUrl ? (
+                  <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-8 text-center cursor-pointer hover:border-rose-400 hover:bg-rose-50/30 dark:border-slate-700 dark:bg-slate-800/40 transition">
+                    <Upload className="h-8 w-8 text-rose-500" />
+                    <div className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                      Soru Fotoğrafını Seç veya Kameradan Çek
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      PNG, JPG, WEBP • En fazla 6 MB
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoFileSelect}
+                      className="hidden"
+                    />
+                  </label>
+                ) : (
+                  <div className="relative rounded-2xl border border-slate-200 bg-slate-100/60 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                    <img
+                      src={photoPreviewUrl}
+                      alt="Yüklenen soru fotoğrafı"
+                      className="max-h-72 w-full object-contain rounded-xl bg-white dark:bg-slate-900"
+                    />
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <label className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        Görseli Değiştir
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handlePhotoFileSelect}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhotoPreviewUrl(null);
+                          setPhotoBase64('');
+                          setPhotoResult(null);
+                          setSavedPhotoToMistakes(false);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Kaldır</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Options & Action */}
+              <div className="lg:col-span-6 space-y-3 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Ders Seçimi
+                    </label>
+                    <select
+                      value={photoSubject}
+                      onChange={(e) => setPhotoSubject(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      {[
+                        'Matematik',
+                        'Fen Bilimleri',
+                        'Türkçe & Edebiyat',
+                        'Sosyal Bilgiler & Tarih',
+                        'İngilizce',
+                        'Din Kültürü ve Ahlak Bilgisi',
+                        'Kodlama & Robotik',
+                      ].map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Ek Not (İsteğe Bağlı)
+                    </label>
+                    <textarea
+                      value={photoNote}
+                      onChange={(e) => setPhotoNote(e.target.value)}
+                      placeholder="Örn: Sadece 3. soruyu çöz veya kesirlerle sadeleştirme adımlarını ayrıntılı göster..."
+                      rows={4}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSolvePhotoQuestion}
+                  disabled={!photoBase64 || isPhotoSolving}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#e11d48] to-indigo-600 py-3 text-xs sm:text-sm font-black text-white shadow-md hover:opacity-95 disabled:opacity-50 transition"
+                >
+                  {isPhotoSolving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Görsel Okunuyor ve Çözülüyor...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      <span>Fotoğraftaki Soruyu Adım Adım Çöz (+20 XP)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {photoResult && (
+            <div className="rounded-2xl border border-emerald-200 bg-white p-5 sm:p-6 shadow-xs dark:border-emerald-900/60 dark:bg-slate-900 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {photoResult.detectedSubject || photoSubject}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">
+                    Model: {photoResult.modelUsed}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSavePhotoToMistakes}
+                  disabled={savedPhotoToMistakes}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                    savedPhotoToMistakes
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                  }`}
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" />
+                  <span>{savedPhotoToMistakes ? 'Hata Defterine Kaydedildi ✓' : 'Hata Defterime Kaydet'}</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60 space-y-1.5">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  Okunan Soru Metni
+                </div>
+                <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <MathRichText text={photoResult.transcribedQuestion} />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                  Adım Adım Çözüm
+                </div>
+                {photoResult.steps.map((step, sIdx) => (
+                  <div
+                    key={sIdx}
+                    className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-black text-white tabular-nums">
+                      {sIdx + 1}
+                    </span>
+                    <div className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 flex-1">
+                      <MathRichText text={step} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-4 dark:border-emerald-800 dark:bg-emerald-950/30 space-y-1">
+                <div className="text-xs font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Kesin Sonuç</span>
+                </div>
+                <div className="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-100">
+                  <MathRichText text={photoResult.finalAnswer} />
+                </div>
+              </div>
+
+              {photoResult.keyTip && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 flex items-start gap-2">
+                  <Lightbulb className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                  <div>
+                    <strong>Maarif İpucu:</strong> <MathRichText text={photoResult.keyTip} inline />
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

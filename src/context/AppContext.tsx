@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, GradeLevel, AIModelType, StudyTask, DayOfWeek, AppSettings } from '../types';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { User, GradeLevel, AIModelType, StudyTask, DayOfWeek, AppSettings, SearchNavigationTarget } from '../types';
+import { DEFAULT_GEMINI_MODEL, isValidGeminiModel } from '../config/geminiModels';
 import { ALL_BADGES } from '../data/mockData';
 
 interface ToastData {
@@ -21,6 +22,9 @@ interface AppContextType {
   setSelectedModel: (model: AIModelType) => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  searchTarget: SearchNavigationTarget | null;
+  navigateFromSearch: (target: Omit<SearchNavigationTarget, 'timestamp'>) => void;
+  clearSearchTarget: () => void;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   authModalMode: 'login' | 'register' | 'role_select';
@@ -114,12 +118,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return user?.gradeLevel || 'ortaokul';
   });
 
-  const [selectedModel, setSelectedModel] = useState<AIModelType>('gemini-3.8-flash');
+  const [selectedModel, setSelectedModelState] = useState<AIModelType>(() => {
+    try {
+      const saved = localStorage.getItem('eduwiki_selected_model');
+      if (isValidGeminiModel(saved)) return saved;
+    } catch {}
+    return DEFAULT_GEMINI_MODEL;
+  });
+
+  const setSelectedModel = (model: AIModelType) => {
+    const safeModel = isValidGeminiModel(model) ? model : DEFAULT_GEMINI_MODEL;
+    setSelectedModelState(safeModel);
+    try {
+      localStorage.setItem('eduwiki_selected_model', safeModel);
+    } catch {}
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.removeItem('gemini_user_api_key');
+    } catch {}
+  }, []);
+
   const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [searchTarget, setSearchTarget] = useState<SearchNavigationTarget | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'role_select'>('role_select');
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastData[]>([]);
+
+  const navigateFromSearch = useCallback((target: Omit<SearchNavigationTarget, 'timestamp'>) => {
+    setActiveTab(target.tab);
+    setSearchTarget({ ...target, timestamp: Date.now() });
+  }, []);
+
+  const clearSearchTarget = useCallback(() => {
+    setSearchTarget(null);
+  }, []);
 
   const openAuthModal = (mode: 'login' | 'register' | 'role_select' = 'role_select') => {
     setAuthModalMode(mode);
@@ -385,6 +420,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedModel,
         activeTab,
         setActiveTab,
+        searchTarget,
+        navigateFromSearch,
+        clearSearchTarget,
         authModalOpen,
         setAuthModalOpen,
         authModalMode,

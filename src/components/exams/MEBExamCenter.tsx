@@ -32,13 +32,37 @@ interface ActiveExamState {
 }
 
 export const MEBExamCenter: React.FC = () => {
-  const { addXP, showToast } = useApp();
+  const { addXP, showToast, searchTarget, clearSearchTarget } = useApp();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('matematik');
   const [activeExam, setActiveExam] = useState<ActiveExamState | null>(null);
   const [openSolutionForId, setOpenSolutionForId] = useState<number | null>(null);
 
   const currentSubject = MAARIF_5_SUBJECTS.find(s => s.id === selectedSubjectId) || MAARIF_5_SUBJECTS[0];
+
+  useEffect(() => {
+    if (!searchTarget || searchTarget.tab !== 'meb-exams') return;
+    const subj = MAARIF_5_SUBJECTS.find((s) => s.id === searchTarget.subjectId);
+    if (subj) {
+      setSelectedSubjectId(subj.id);
+      if (searchTarget.examId) {
+        const exam = subj.termExams.find((e) => e.id === searchTarget.examId);
+        if (exam) {
+          setActiveExam({
+            subject: subj,
+            exam,
+            currentQuestionIndex: 0,
+            answers: {},
+            awardedPoints: {},
+            isCompleted: false,
+            timeLeftSeconds: exam.durationMinutes * 60,
+          });
+          setOpenSolutionForId(null);
+        }
+      }
+    }
+    clearSearchTarget();
+  }, [searchTarget, clearSearchTarget]);
 
   // Exam timer
   useEffect(() => {
@@ -117,12 +141,9 @@ export const MEBExamCenter: React.FC = () => {
       {/* 1. HERO BANNER */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="relative z-10 max-w-2xl space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
-              MEB Ortak Sınav Simülatörü • 5. Sınıf Maarif Modeli
-            </span>
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            MEB Ortak Sınav Provası · 5. Sınıf Maarif Modeli
+          </p>
 
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
             Resmi Yazılı Sınav Merkezi

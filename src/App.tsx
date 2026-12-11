@@ -26,7 +26,7 @@ const MainLayout: React.FC = () => {
   // If user is not authenticated, show landing page with authentication guard
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+      <div className="min-h-screen bg-[#FAF9F6] text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 flex flex-col transition-colors duration-200">
         <LandingPage />
         <AuthModal />
         <SettingsModal />
@@ -69,7 +69,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+    <div className="h-screen overflow-hidden bg-[#FAF9F6] text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 flex flex-col transition-colors duration-200">
       <Navbar onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
 
       <div className="flex flex-1 overflow-hidden h-[calc(100vh-4rem)]">

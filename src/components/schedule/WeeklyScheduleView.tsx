@@ -33,6 +33,7 @@ const SUBJECTS: Subject[] = [
   'Biyoloji',
   'Türkçe & Edebiyat',
   'Sosyal Bilgiler & Tarih',
+  'Din Kültürü ve Ahlak Bilgisi',
   'İngilizce',
   'Kodlama & Robotik',
 ];
@@ -45,6 +46,7 @@ const SUBJECT_COLORS: Record<Subject, { bg: string; text: string; border: string
   'Biyoloji': { bg: 'bg-teal-50 dark:bg-teal-950/40', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800', badge: 'bg-teal-600 text-white' },
   'Türkçe & Edebiyat': { bg: 'bg-rose-50 dark:bg-rose-950/40', text: 'text-rose-700 dark:text-rose-300', border: 'border-rose-200 dark:border-rose-800', badge: 'bg-rose-600 text-white' },
   'Sosyal Bilgiler & Tarih': { bg: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-200 dark:border-orange-800', badge: 'bg-orange-600 text-white' },
+  'Din Kültürü ve Ahlak Bilgisi': { bg: 'bg-lime-50 dark:bg-lime-950/40', text: 'text-lime-700 dark:text-lime-300', border: 'border-lime-200 dark:border-lime-800', badge: 'bg-lime-600 text-white' },
   'İngilizce': { bg: 'bg-purple-50 dark:bg-purple-950/40', text: 'text-purple-700 dark:text-purple-300', border: 'border-purple-200 dark:border-purple-800', badge: 'bg-purple-600 text-white' },
   'Kodlama & Robotik': { bg: 'bg-indigo-50 dark:bg-indigo-950/40', text: 'text-indigo-700 dark:text-indigo-300', border: 'border-indigo-200 dark:border-indigo-800', badge: 'bg-indigo-600 text-white' },
 };

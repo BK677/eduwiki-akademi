@@ -42,7 +42,7 @@ import {
 import { askGeminiTeacher } from '../../services/geminiService';
 
 export const UnitExplorer: React.FC = () => {
-  const { addXP, showToast, selectedModel } = useApp();
+  const { addXP, showToast, selectedModel, searchTarget, clearSearchTarget } = useApp();
   
   // Active subject state (Top bar selection)
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('matematik');
@@ -104,6 +104,63 @@ export const UnitExplorer: React.FC = () => {
 
   // Current active subject from list
   const currentSubject = MAARIF_5_SUBJECTS.find(s => s.id === selectedSubjectId) || MAARIF_5_SUBJECTS[0];
+
+  // Handle deep-link navigation from platform-wide Spotlight search
+  useEffect(() => {
+    if (!searchTarget || searchTarget.tab !== 'unit-explorer') return;
+
+    const targetSubject =
+      MAARIF_5_SUBJECTS.find((s) => s.id === searchTarget.subjectId) || MAARIF_5_SUBJECTS[0];
+    setSelectedSubjectId(targetSubject.id);
+    setSemesterFilter('all');
+    setSearchQuery('');
+
+    if (searchTarget.unitId) {
+      const targetUnit = targetSubject.units.find((u) => u.id === searchTarget.unitId);
+      if (targetUnit) {
+        setExpandedUnitIds(new Set([targetUnit.id]));
+        if (searchTarget.openUnitModal) {
+          const safeTopicIdx =
+            typeof searchTarget.topicIndex === 'number' &&
+            searchTarget.topicIndex >= 0 &&
+            searchTarget.topicIndex < targetUnit.topics.length
+              ? searchTarget.topicIndex
+              : 0;
+          setActiveUnitModal(targetUnit);
+          setActiveSubjectForModal(targetSubject);
+          setActiveTopicIndex(safeTopicIdx);
+          setModalTab(searchTarget.unitModalTab || 'video');
+          setCurrentCardIndex(0);
+          setIsFlipped(false);
+          setKnownCards(new Set());
+          setQuizAnswers({});
+          setQuizSubmitted(false);
+          setQuizScore(null);
+          setCurrentSlideIndex(0);
+          setVideoMode('youtube');
+          const activeTopic = targetUnit.topics[safeTopicIdx] || targetUnit.topics[0];
+          setAiChatMessages([
+            {
+              role: 'assistant',
+              text: `Merhaba! Şu anda **${targetSubject.name}** dersi **${targetUnit.title}** ünitesindeki **"${activeTopic ? activeTopic.title : targetUnit.title}"** konusunu çalışıyoruz.\n\nTakıldığın kavram, örnek soru çözümü veya kısa özet için istediğin soruyu yazabilirsin.`,
+              topicTag: activeTopic ? activeTopic.title : targetUnit.title,
+            },
+          ]);
+        } else {
+          requestAnimationFrame(() => {
+            document.getElementById(`unit-card-${targetUnit.id}`)?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+          });
+        }
+      }
+    } else if (targetSubject.units[0]) {
+      setExpandedUnitIds(new Set([targetSubject.units[0].id]));
+    }
+
+    clearSearchTarget();
+  }, [searchTarget, clearSearchTarget]);
 
   // Filter units
   const filteredUnits = currentSubject.units.filter(unit => {
@@ -299,16 +356,13 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
       {/* ========================================================================= */}
       {/* 1. MORPA KAMPÜS YUKARI DERSLER ŞERİDİ (SUBJECTS SELECTOR)                */}
       {/* ========================================================================= */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3 px-1">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <h2 className="text-xs sm:text-sm font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
-              5. Sınıf Maarif Modeli Dersleri
-            </h2>
-          </div>
-          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-            Morpa & Derslig Standartı
+          <h2 className="text-xs font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+            5. Sınıf Maarif Modeli Dersleri
+          </h2>
+          <span className="text-xs text-slate-400 dark:text-slate-500">
+            Güncel MEB Müfredatı
           </span>
         </div>
 
@@ -479,7 +533,8 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
           return (
             <div
               key={unit.id}
-              className={`bg-white dark:bg-slate-900 border transition-all duration-300 rounded-3xl overflow-hidden shadow-sm hover:shadow-md ${
+              id={`unit-card-${unit.id}`}
+              className={`bg-white dark:bg-slate-900 border transition-all duration-300 rounded-2xl overflow-hidden ${
                 isExpanded
                   ? 'border-blue-300 dark:border-blue-700 ring-2 ring-blue-500/10'
                   : 'border-slate-200 dark:border-slate-800'
@@ -904,7 +959,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                         }`}
                       >
                         <GraduationCap className="w-3.5 h-3.5" />
-                        <span>🏫 Morpa Akıllı Tahta Dersi (İnteraktif)</span>
+                        <span>Akıllı Tahta Dersi (İnteraktif)</span>
                       </button>
                     </div>
 
@@ -997,7 +1052,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             <div className="flex items-center gap-2">
                               <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
                               <span>
-                                Video tarayıcı engeliyle karşılaşırsa tek tıkla <strong>"YouTube'da Tam Ekran İzle"</strong> diyebilir veya <strong>"Morpa Akıllı Tahta Dersi"</strong> interaktif slayt moduna geçebilirsiniz.
+                                Video tarayıcı engeliyle karşılaşırsa <strong>"YouTube'da Tam Ekran İzle"</strong> seçeneğini kullanabilir veya <strong>"Akıllı Tahta Dersi"</strong> interaktif slayt moduna geçebilirsiniz.
                               </span>
                             </div>
                             <button
@@ -1014,9 +1069,8 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                           {/* Board Header */}
                           <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
                             <div className="flex items-center gap-2.5">
-                              <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
-                              <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
-                                Morpa Akıllı Tahta Dersi • Slayt {currentSlideIndex + 1} / 3
+                              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                                Akıllı Tahta Dersi · Slayt {currentSlideIndex + 1} / 3
                               </span>
                             </div>
 

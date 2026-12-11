@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CODING_STARTERS } from '../../data/mockData';
 import { explainCodeWithGemini } from '../../services/geminiService';
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const CodingLab: React.FC = () => {
-  const { gradeLevel, addXP, unlockBadge } = useApp();
+  const { gradeLevel, addXP, unlockBadge, selectedModel, searchTarget, clearSearchTarget } = useApp();
 
   const [language, setLanguage] = useState<'python' | 'javascript' | 'html'>('python');
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
@@ -37,6 +37,24 @@ export const CodingLab: React.FC = () => {
     setConsoleOutput(`Dil değiştirildi: ${lang.toUpperCase()}. Kodu düzenleyip çalıştırabilirsiniz.`);
     setAiAnalysis('');
   };
+
+  useEffect(() => {
+    if (!searchTarget || searchTarget.tab !== 'coding' || !searchTarget.codingLang) return;
+    const lang = searchTarget.codingLang;
+    const presets = CODING_STARTERS[lang];
+    const idx =
+      typeof searchTarget.codingPresetIndex === 'number' &&
+      searchTarget.codingPresetIndex >= 0 &&
+      searchTarget.codingPresetIndex < presets.length
+        ? searchTarget.codingPresetIndex
+        : 0;
+    setLanguage(lang);
+    setSelectedPresetIndex(idx);
+    setCode(presets[idx].code);
+    setConsoleOutput(`Şablon yüklendi: ${presets[idx].title}`);
+    setAiAnalysis('');
+    clearSearchTarget();
+  }, [searchTarget, clearSearchTarget]);
 
   const handleSelectPreset = (idx: number) => {
     setSelectedPresetIndex(idx);
@@ -121,7 +139,7 @@ export const CodingLab: React.FC = () => {
     setAiAnalysis('');
 
     try {
-      const result = await explainCodeWithGemini(code, language, gradeLevel, action);
+      const result = await explainCodeWithGemini(code, language, gradeLevel, action, selectedModel);
       setAiAnalysis(result);
       addXP(15, 'Yapay zekadan kod rehberliği alma');
     } catch (err: any) {
