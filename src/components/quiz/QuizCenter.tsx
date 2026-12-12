@@ -782,10 +782,10 @@ export const QuizCenter: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                    Fotoğraftan Adım Adım Soru Çözümü (Gemini Vision)
+                    Fotoğraftan Adım Adım Soru Çözümü
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Defterindeki, test kitabındaki veya denemedeki sorunun fotoğrafını yükle; yapay zekâ adım adım çözsün.
+                    Defterindeki, test kitabındaki veya denemedeki sorunun fotoğrafını yükle; adım adım çözümünü hemen gör.
                   </p>
                 </div>
               </div>

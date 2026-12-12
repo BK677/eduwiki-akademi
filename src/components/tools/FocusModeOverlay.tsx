@@ -410,8 +410,8 @@ export const FocusModeOverlay: React.FC = () => {
                 <BookOpen className="h-4.5 w-4.5 text-indigo-400" />
                 <span>Akıllı Ders Özeti ({topic})</span>
               </h3>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md">
-                Gemini AI
+              <span className="text-[11px] font-semibold text-slate-400">
+                Maarif Odaklı Özet
               </span>
             </div>
 

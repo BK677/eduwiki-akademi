@@ -25,7 +25,7 @@ export const ALL_BADGES: Badge[] = [
   {
     id: 'math_genius',
     name: 'Matematik Kurdu',
-    description: 'Matematik dersinde yapay zeka ile 3 farklı problem çözdün.',
+    description: 'Matematik dersinde 3 farklı problemi adım adım başarıyla çözdün.',
     icon: '📐',
     category: 'lesson',
   },
@@ -39,7 +39,7 @@ export const ALL_BADGES: Badge[] = [
   {
     id: 'science_whiz',
     name: 'Geleceğin Bilim İnsanı',
-    description: 'Fen ve Fizik konularında yapay zeka ile deney simülasyonu yaptın.',
+    description: 'Fen ve Fizik konularında 3D laboratuvar deney simülasyonu yaptın.',
     icon: '🔬',
     category: 'lesson',
   },
@@ -53,7 +53,7 @@ export const ALL_BADGES: Badge[] = [
   {
     id: 'deep_thinker',
     name: 'Derin Düşünür',
-    description: 'Gemini Pro modelini kullanarak ileri düzey bir konuyu sorguladın.',
+    description: 'Derin analiz modunda ileri düzey bir konuyu sorgulayıp kavradın.',
     icon: '🧠',
     category: 'general',
   },

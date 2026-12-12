@@ -237,12 +237,9 @@ export const SmartSummaryCard: React.FC = () => {
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                 Akıllı Özet Kartı
               </h2>
-              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-black uppercase text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300">
-                GEMINI AI
-              </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              O anki ders konusuna göre otomatik üretilen MEB uyumlu özet, kazanımlar ve hafıza çivileri
+              Seçili ders konusuna göre yapılandırılan MEB uyumlu özet, kazanımlar ve hafıza kartları
             </p>
           </div>
         </div>
@@ -438,7 +435,7 @@ export const SmartSummaryCard: React.FC = () => {
             <div className="flex flex-col items-center justify-center py-8 space-y-3">
               <RefreshCw className="h-8 w-8 text-indigo-600 animate-spin" />
               <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Gemini yapay zeka <strong>{currentTopic}</strong> konusunu analiz edip özetliyor...
+                <strong>{currentTopic}</strong> konusu inceleniyor ve özet kartları hazırlanıyor...
               </p>
             </div>
           ) : summaryData ? (

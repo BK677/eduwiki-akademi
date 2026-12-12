@@ -564,7 +564,7 @@ export const FileViewerEditorModal: React.FC<FileViewerEditorModalProps> = ({
                   ? 'Metin Çıkarılıyor...'
                   : activeFile.category === 'audio'
                   ? 'Sesi Metne Çevir'
-                  : 'Gemini ile Tüm Metni Çıkar'}
+                  : 'Metni Otomatik Çıkar'}
               </span>
             </button>
           )}
@@ -813,7 +813,7 @@ export const FileViewerEditorModal: React.FC<FileViewerEditorModalProps> = ({
                     </div>
                   ) : (
                     renderTextReaderAndEditor(
-                      'PDF dosyasının tam metnini görmek ve düzenlemek için yukarıdaki "Gemini ile Tüm Metni Çıkar" butonunu kullanabilir veya doğrudan kendi notlarını yazabilirsin.'
+                      'PDF dosyasının tam metnini görmek ve düzenlemek için yukarıdaki "Metni Otomatik Çıkar" butonunu kullanabilir veya doğrudan kendi notlarını yazabilirsin.'
                     )
                   )}
                 </div>
@@ -978,7 +978,7 @@ export const FileViewerEditorModal: React.FC<FileViewerEditorModalProps> = ({
 
                   {imageTab === 'notes' &&
                     renderTextReaderAndEditor(
-                      'Görseldeki yazıları veya soruları düzenlenebilir metne çevirmek için "Gemini ile Tüm Metni Çıkar" butonunu kullanabilir ya da kendi notlarını yazabilirsin.'
+                      'Görseldeki yazıları veya soruları düzenlenebilir metne çevirmek için "Metni Otomatik Çıkar" butonunu kullanabilir ya da kendi notlarını yazabilirsin.'
                     )}
                 </div>
               )}

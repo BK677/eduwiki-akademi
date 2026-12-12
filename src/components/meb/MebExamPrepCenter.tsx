@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MEB_OFFICIAL_EXAM_PACKS, MebExamPack } from '../../data/mebExamsData';
 import { MathRichText } from '../MathRichText';
@@ -25,7 +25,7 @@ type GradeFilter = '5. Sınıf' | '8. Sınıf (LGS)' | '12. Sınıf (YKS)' | 'T�
 type TermFilter = 'Tümü' | '1. Dönem 1. Yazılı' | '1. Dönem 2. Yazılı' | '2. Dönem 1. Yazılı' | '2. Dönem 2. Yazılı';
 
 export const MebExamPrepCenter: React.FC = () => {
-  const { user, addXP, showToast, examResults, recordExamResult, addMistakeNote } = useApp();
+  const { user, addXP, showToast, examResults, recordExamResult, addMistakeNote, globalSearchIntent } = useApp();
 
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('5. Sınıf');
   const [termFilter, setTermFilter] = useState<TermFilter>('Tümü');
@@ -45,6 +45,23 @@ export const MebExamPrepCenter: React.FC = () => {
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [oralTranscript, setOralTranscript] = useState<string>('');
   const [oralFeedback, setOralFeedback] = useState<{ score: number; tip: string } | null>(null);
+
+  useEffect(() => {
+    if (!globalSearchIntent?.examPackId) return;
+    const pack = MEB_OFFICIAL_EXAM_PACKS.find((p) => p.id === globalSearchIntent.examPackId);
+    if (!pack) return;
+    setGradeFilter(
+      pack.gradeLevel === '5. Sınıf' || pack.gradeLevel === '8. Sınıf (LGS)' || pack.gradeLevel === '12. Sınıf (YKS)'
+        ? pack.gradeLevel
+        : 'Tümü'
+    );
+    setTermFilter('Tümü');
+    setActiveExamPackId(pack.id);
+    setStudentAnswers({});
+    setEvaluatedScore(null);
+    setIsExamSubmitted(false);
+    setExpandedSolutions(new Set());
+  }, [globalSearchIntent]);
 
   const filteredPacks = useMemo(() => {
     return MEB_OFFICIAL_EXAM_PACKS.filter((pack) => {

@@ -51,8 +51,14 @@ const PLANETS: Record<PlanetKey, { name: string; g: number; note: string; accent
 };
 
 export const InteractiveLabsView: React.FC = () => {
-  const { addXP, showToast } = useApp();
+  const { addXP, showToast, globalSearchIntent } = useApp();
   const [activeLab, setActiveLab] = useState<LabTab>('fractions');
+
+  useEffect(() => {
+    if (globalSearchIntent?.labTab) {
+      setActiveLab(globalSearchIntent.labTab);
+    }
+  }, [globalSearchIntent]);
 
   // -------------------------------------------------------------------------
   // LAB 1: KESİR & ONDALIK GÖRSELLEŞTİRİCİ

@@ -33,8 +33,19 @@ export interface GlobalSearchIntent {
   query?: string;
   subjectId?: string;
   unitId?: string;
+  topicIndex?: number;
+  openStudy?: boolean;
+  studyTab?: 'video' | 'summary' | 'quiz' | 'flashcards' | 'ai';
   articleId?: string;
   fileQuery?: string;
+  examPackId?: string;
+  labTab?: 'fractions' | 'angles' | 'dynamometer' | 'solar3d' | 'circuit_friction' | 'geometry3d';
+  videoId?: string;
+  codingLang?: 'python' | 'javascript' | 'html';
+  codingPresetIdx?: number;
+  englishSection?: string;
+  englishThemeId?: string;
+  gameTab?: string;
   timestamp: number;
 }
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CODING_STARTERS } from '../../data/mockData';
 import { explainCodeWithGemini, runPythonOnServer } from '../../services/geminiService';
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const CodingLab: React.FC = () => {
-  const { gradeLevel, selectedModel, addXP, unlockBadge } = useApp();
+  const { gradeLevel, selectedModel, addXP, unlockBadge, globalSearchIntent } = useApp();
 
   const [language, setLanguage] = useState<'python' | 'javascript' | 'html'>('python');
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
@@ -32,6 +32,21 @@ export const CodingLab: React.FC = () => {
   const [aiAnalysis, setAiAnalysis] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!globalSearchIntent?.codingLang) return;
+    const lang = globalSearchIntent.codingLang;
+    const list = CODING_STARTERS[lang];
+    if (!list || list.length === 0) return;
+    const idx = Math.min(Math.max(globalSearchIntent.codingPresetIdx ?? 0, 0), list.length - 1);
+    setLanguage(lang);
+    setSelectedPresetIndex(idx);
+    setCode(list[idx].code);
+    setConsoleOutput(`Şablon yüklendi: ${list[idx].title}`);
+    setRunMeta(null);
+    setHasError(false);
+    setAiAnalysis('');
+  }, [globalSearchIntent]);
 
   const handleSelectLanguage = (lang: 'python' | 'javascript' | 'html') => {
     setLanguage(lang);
@@ -158,7 +173,7 @@ export const CodingLab: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Sunucuda gerçek Python kodu çalıştır, canlı HTML/CSS/SVG tasarla ve Gemini ile hataları anında gör.
+            Sunucuda gerçek Python kodu çalıştır, canlı HTML/CSS/SVG tasarla ve kod hatalarını anında gör.
           </p>
         </div>
 
@@ -250,9 +265,9 @@ export const CodingLab: React.FC = () => {
             />
           </div>
 
-          {/* AI Helper Buttons Toolbar */}
+          {/* Helper Buttons Toolbar */}
           <div className="border-t border-slate-100 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-800/40 flex flex-wrap gap-2 items-center">
-            <span className="text-[11px] font-bold text-slate-400">Gemini Araçları:</span>
+            <span className="text-[11px] font-bold text-slate-400">Kod Analiz Araçları:</span>
             <button
               onClick={() => handleGeminiAction('explain')}
               disabled={isAnalyzing}
@@ -337,19 +352,19 @@ export const CodingLab: React.FC = () => {
             </div>
           </div>
 
-          {/* Gemini AI Analysis Box */}
+          {/* Code Advisor Box */}
           <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 shadow-xs dark:border-indigo-900/60 dark:bg-indigo-950/20">
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <h4 className="text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                Gemini Kod Danışmanı
+                Akıllı Kod Danışmanı
               </h4>
             </div>
 
             {isAnalyzing ? (
               <div className="flex items-center gap-2 py-4 text-xs text-indigo-600 dark:text-indigo-400">
                 <Sparkles className="h-4 w-4 animate-spin" />
-                <span>Yapay zeka kodu {gradeLevel} seviyesine göre analiz ediyor...</span>
+                <span>Kodu {gradeLevel} seviyesine göre analiz ediliyor...</span>
               </div>
             ) : aiAnalysis ? (
               <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap max-h-56 overflow-y-auto pr-1">

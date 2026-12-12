@@ -1467,7 +1467,7 @@ export const FileVaultView: React.FC = () => {
                     {aiTargetFile.fileName}
                   </h3>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {aiTargetFile.subject} • Gemini Akıllı Çalışma Modülü
+                    {aiTargetFile.subject} · Akıllı Çalışma Modülü
                   </div>
                 </div>
               </div>
@@ -1487,8 +1487,8 @@ export const FileVaultView: React.FC = () => {
                   <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mx-auto" />
                   <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
                     {aiLoadingMode === 'summary'
-                      ? 'Gemini dosyanı inceliyor ve özet çıkarıyor...'
-                      : 'Gemini dosyanın içeriğinden 5 soruluk test hazırlıyor...'}
+                      ? 'Dosya inceleniyor ve konu özeti çıkarılıyor...'
+                      : 'Dosya içeriğinden 5 soruluk çalışma testi hazırlanıyor...'}
                   </div>
                   <p className="text-xs text-slate-500">
                     PDF, görsel, ses veya Word içeriği 5. Sınıf Maarif Modeli’ne göre analiz ediliyor.

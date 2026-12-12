@@ -4,7 +4,6 @@ import { BrandLogo } from '../BrandLogo';
 import {
   Sparkles,
   BookOpen,
-  Award,
   ShieldCheck,
   Cpu,
   GraduationCap,
@@ -13,34 +12,27 @@ import {
   CheckCircle2,
   Copy,
   Check,
-  ArrowRight,
-  ExternalLink,
   Users,
   Target,
   Zap,
-  School,
-  Share2,
-  HelpCircle,
-  FileText,
   BadgeCheck,
   Star,
   Layers,
-  Sparkle,
-  Compass
+  Compass,
 } from 'lucide-react';
 
 export const AboutUsView: React.FC = () => {
-  const { setActiveTab, openAuthModal, isAuthenticated, showToast } = useApp();
+  const { setActiveTab, showToast } = useApp();
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [activeTab, setActiveTabLocal] = useState<'genel' | 'teknoloji' | 'maarif' | 'vizyon'>('genel');
 
-  const customStudioUrl = 'https://eduwiki-akademi.ai.studio/hakkimizda';
+  const officialSiteUrl = 'https://eduwikiakademi.com';
 
-  const handleCopyStudioUrl = () => {
+  const handleCopyOfficialUrl = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(customStudioUrl);
+      navigator.clipboard.writeText(officialSiteUrl);
       setCopiedUrl(true);
-      showToast('Özel AI Studio URL kopyalandı: ' + customStudioUrl, 'success');
+      showToast('Resmî adres panoya kopyalandı: ' + officialSiteUrl, 'success');
       setTimeout(() => setCopiedUrl(false), 2500);
     }
   };
@@ -48,8 +40,8 @@ export const AboutUsView: React.FC = () => {
   const stats = [
     { label: 'Aktif Öğrenci & Kullanıcı', value: '50.000+', icon: Users, color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50' },
     { label: 'MEB Maarif Müfredat Uyumu', value: '%100', icon: ShieldCheck, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50' },
-    { label: 'Gemini AI Destekli Derslik', value: '24 / 7', icon: Cpu, color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50' },
-    { label: 'Çözümlü Soru & Makale', value: '12.000+', icon: BookOpen, color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/50' },
+    { label: 'Kesintisiz Akıllı Derslik', value: '7 / 24', icon: Cpu, color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50' },
+    { label: 'Çözümlü Soru & İçerik', value: '12.000+', icon: BookOpen, color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/50' },
   ];
 
   const features = [
@@ -61,16 +53,16 @@ export const AboutUsView: React.FC = () => {
       color: 'from-blue-500 to-indigo-600',
     },
     {
-      title: 'Google Gemini AI Öğretmen Motoru',
-      desc: 'Gemini 3.8 Flash ve Gemini 3.1 Pro ile her öğrencinin anlama hızına uyarlanan, kişiselleştirilmiş rehberlik ve anlık akıllı özetler.',
-      tag: 'Son Teknoloji',
+      title: 'Uyarlanabilir Öğrenme Motoru',
+      desc: 'Her öğrencinin sınıf kademesine ve kavrama hızına göre kişiselleştirilmiş konu özetleri, adım adım soru çözümleri ve çalışma planları sunar.',
+      tag: 'Kişisel Rehber',
       icon: Sparkles,
       color: 'from-purple-500 to-pink-600',
     },
     {
       title: 'Sesli & İnteraktif Canlı Derslik',
-      desc: 'Web Speech API ile sesli konuşarak soru sorabilme, otomatik tahta notu çıkarma ve doğal pedagojik diyalog.',
-      tag: 'Sesli Yapay Zeka',
+      desc: 'Sesli konuşarak soru sorabilme, otomatik tahta notu çıkarma, konuşma sınavı provası ve doğal pedagojik diyalog imkânı.',
+      tag: 'Sesli Derslik',
       icon: Zap,
       color: 'from-amber-500 to-orange-600',
     },
@@ -82,15 +74,15 @@ export const AboutUsView: React.FC = () => {
       color: 'from-emerald-500 to-teal-600',
     },
     {
-      title: 'MEB Ortak Yazılı & Açık Uçlu Sınav Simülatörü',
-      desc: 'Ülke ve il geneli 1. ve 2. dönem açık uçlu yazılı sınav senaryoları, puanlama rubrikleri ve sesli sözlü mülakat antrenmanları.',
+      title: 'MEB Ortak Yazılı & Açık Uçlu Sınav Merkezi',
+      desc: 'Ülke ve il geneli 1. ve 2. dönem açık uçlu yazılı sınav senaryoları, puanlama rubrikleri ve sözlü mülakat antrenmanları.',
       tag: 'Sınav Başarısı',
       icon: BadgeCheck,
       color: 'from-red-500 to-rose-600',
     },
     {
-      title: 'Oxford 3000™ İngilizce & Kodlama Laboratuvarı',
-      desc: 'Canlı Python/JavaScript kod editörü, Oxford kelime yarışmaları ve matematik zeka oyunlarıyla çok yönlü gelişim.',
+      title: '5. Sınıf ÇYD İngilizce & Kodlama Laboratuvarı',
+      desc: 'Gerçek Python/JavaScript/HTML editörü, Çoklu Yabancı Dil 8 tema portalı, Oxford 3000™ kelime oyunları ve 3D fen deneyleri.',
       tag: 'Geleceğin Becerileri',
       icon: Layers,
       color: 'from-cyan-500 to-blue-600',
@@ -101,39 +93,36 @@ export const AboutUsView: React.FC = () => {
     <div className="space-y-8 animate-in fade-in duration-300 pb-12">
       {/* 1. HERO BANNER */}
       <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-rose-50/40 to-indigo-50/40 p-6 sm:p-10 shadow-xs dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/20">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-gradient-to-br from-rose-400/10 via-pink-400/10 to-indigo-400/10 blur-3xl pointer-events-none" />
-
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="max-w-2xl space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-white/90 px-3.5 py-1 text-xs font-bold text-[#e11d48] shadow-2xs dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
-              <Sparkles className="h-3.5 w-3.5 text-[#e11d48]" />
-              <span>EduWiki Akademi • Geleceğin Akıllı Dersliği</span>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#e11d48]">
+              EduWiki Akademi · Dijital Öğrenme Platformu
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-              Her Öğrenci İçin <span className="bg-gradient-to-r from-[#e11d48] to-purple-600 bg-clip-text text-transparent">Kişiselleştirilmiş</span> ve Eşit Eğitim
+              Her Öğrenci İçin <span className="bg-gradient-to-r from-[#e11d48] to-indigo-600 bg-clip-text text-transparent">Kişiselleştirilmiş</span> ve Eşit Eğitim
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-              <strong>EduWiki Akademi</strong>, Türkiye Yüzyılı Maarif Modeli ile Google Gemini yapay zeka teknolojisini birleştiren; öğrencilere 7/24 rehberlik eden, sınav stresini azaltan ve öğrenmeyi keyifli hale getiren yeni nesil sanal derslik ve eğitim kütüphanesidir.
+              <strong>EduWiki Akademi</strong>, Türkiye Yüzyılı Maarif Modeli müfredatını akıllı öğrenme teknolojileriyle birleştiren; öğrencilere 7/24 rehberlik eden, yazılı ve bursluluk hazırlığını sistematik hale getiren kapsamlı sanal derslik platformudur.
             </p>
 
-            {/* Custom AI Studio URL Badge */}
+            {/* Official URL Share Row */}
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              <div className="flex items-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/90 px-3.5 py-2 text-xs font-bold text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200">
-                <Globe className="h-4 w-4 text-indigo-600 shrink-0" />
-                <span className="font-mono text-[11px] sm:text-xs text-indigo-700 dark:text-indigo-300 select-all">
-                  eduwiki-akademi.ai.studio/hakkimizda
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+                <Globe className="h-4 w-4 text-rose-600 shrink-0" />
+                <span className="font-mono text-[11px] sm:text-xs select-all">
+                  eduwikiakademi.com
                 </span>
               </div>
 
               <button
-                onClick={handleCopyStudioUrl}
+                onClick={handleCopyOfficialUrl}
                 className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition shadow-2xs"
-                title="URL'yi Panoya Kopyala"
+                title="Adresi Panoya Kopyala"
               >
                 {copiedUrl ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copiedUrl ? 'Kopyalandı!' : 'Kopyala'}</span>
+                <span>{copiedUrl ? 'Kopyalandı' : 'Adresi Kopyala'}</span>
               </button>
             </div>
           </div>
@@ -145,7 +134,7 @@ export const AboutUsView: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              İlkokul, ortaokul (LGS) ve lise (YKS) kademelerindeki tüm öğrencilere ücretsiz, reklamsız ve kaliteli eğitim desteği sunuyoruz.
+              İlkokul, ortaokul (5. Sınıf & LGS) ve lise (YKS) kademelerindeki tüm öğrencilere reklamsız, güvenli ve nitelikli eğitim desteği sunuyoruz.
             </p>
 
             <div className="pt-1 flex flex-col gap-2">
@@ -181,7 +170,7 @@ export const AboutUsView: React.FC = () => {
                 <Icon className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight">
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight tabular-nums">
                   {s.value}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -228,7 +217,7 @@ export const AboutUsView: React.FC = () => {
             }`}
           >
             <Cpu className="h-4 w-4" />
-            <span>Gemini Yapay Zeka Altyapısı</span>
+            <span>Akıllı Öğrenme Altyapısı</span>
           </button>
           <button
             onClick={() => setActiveTabLocal('vizyon')}
@@ -239,7 +228,7 @@ export const AboutUsView: React.FC = () => {
             }`}
           >
             <Heart className="h-4 w-4" />
-            <span>Misyonumuz & Ekibimiz</span>
+            <span>Misyonumuz & Kurumsal</span>
           </button>
         </div>
 
@@ -253,14 +242,14 @@ export const AboutUsView: React.FC = () => {
                   <span>Neden EduWiki Akademi?</span>
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Geleneksel eğitim materyalleri genellikle statiktir ve öğrencinin nerede takıldığını anlayamaz. EduWiki Akademi, öğrencinin seviyesini dinamik olarak analiz eden yapay zeka öğretmenleri ve interaktif araçları bir araya getirerek öğrenme deneyimini tamamen kişiselleştirir.
+                  Geleneksel eğitim materyalleri genellikle statiktir ve öğrencinin nerede takıldığını fark edemez. EduWiki Akademi, öğrencinin seviyesini dinamik olarak analiz eden birebir rehberlik sistemi ve interaktif laboratuvarları bir araya getirerek öğrenme sürecini kişiselleştirir.
                 </p>
                 <div className="space-y-2 pt-2">
                   {[
-                    'Öğrencinin sınıf kademesine (İlkokul, Ortaokul, Lise) göre otomatik dil ve pedagoji adaptasyonu.',
-                    'Ders konularına göre Gemini ile saniyeler içinde üretilen otomatik Akıllı Özet Kartları.',
+                    'Öğrencinin sınıf kademesine (İlkokul, Ortaokul, Lise) göre otomatik dil ve pedagoji uyarlaması.',
+                    'Ders konularına göre saniyeler içinde yapılandırılan Akıllı Özet Kartları ve kavram haritaları.',
                     'Dikkati dağıtan tüm öğeleri gizleyen tam ekran Odak Modu ve yerleşik Pomodoro sayacı.',
-                    'Açık uçlu MEB ortak sınav provası ve ayrıntılı puanlama kriterleri (rubrikler).'
+                    'Açık uçlu MEB ortak sınav provası, puanlama rubrikleri ve Hata Defteri tekrar döngüsü.',
                   ].map((item, i) => (
                     <div key={i} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
                       <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
@@ -271,22 +260,21 @@ export const AboutUsView: React.FC = () => {
               </div>
 
               <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-950/40 space-y-4">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Sparkle className="h-4 w-4 text-indigo-500" />
-                  <span>Temel Prensiplerimiz</span>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Temel Pedagojik İlkelerimiz
                 </h4>
                 <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                    <strong className="text-slate-900 dark:text-white block mb-0.5">🎯 1. Öğrenci Merkezli Pedagoji:</strong>
+                    <strong className="text-slate-900 dark:text-white block mb-0.5">1. Öğrenci Merkezli Pedagoji</strong>
                     Ezberletmek yerine merak uyandıran, neden-sonuç bağını kuran ve günlük hayatla ilişkilendiren içerikler.
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                    <strong className="text-slate-900 dark:text-white block mb-0.5">🔒 2. Güvenli & Reklamsız Ortam:</strong>
+                    <strong className="text-slate-900 dark:text-white block mb-0.5">2. Güvenli ve Reklamsız Ortam</strong>
                     Çocuklar ve gençler için dikkat dağıtıcı banner ve reklamlardan tamamen arındırılmış temiz tasarım.
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                    <strong className="text-slate-900 dark:text-white block mb-0.5">⚡ 3. Anında Geri Bildirim:</strong>
-                    Soru çözümlerinde öğrencinin hatasını nazikçe gösteren ve adım adım çözüm sunan Gemini akıllı rehberi.
+                    <strong className="text-slate-900 dark:text-white block mb-0.5">3. Anında Yapıcı Geri Bildirim</strong>
+                    Soru çözümlerinde öğrencinin hatasını nazikçe gösteren ve adım adım çözüm sunan akıllı ders rehberi.
                   </div>
                 </div>
               </div>
@@ -303,7 +291,7 @@ export const AboutUsView: React.FC = () => {
                 <span>Türkiye Yüzyılı Maarif Modeli Uyumu</span>
               </h3>
               <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 mt-2 leading-relaxed">
-                Milli Eğitim Bakanlığı'nın 2024 yılı itibarıyla yürürlüğe koyduğu <strong>Türkiye Yüzyılı Maarif Modeli</strong>, bilgiyi salt depolamayı değil; bilgiyi beceriye, tutuma ve üretime dönüştürmeyi hedefler. EduWiki Akademi platformu bu felsefeyi merkezine alarak geliştirilmiştir.
+                Millî Eğitim Bakanlığı tarafından yürürlüğe konulan <strong>Türkiye Yüzyılı Maarif Modeli</strong>, bilgiyi salt depolamayı değil; bilgiyi beceriye, tutuma ve üretime dönüştürmeyi hedefler. EduWiki Akademi platformu bu felsefeyi merkezine alarak geliştirilmiştir.
               </p>
             </div>
 
@@ -312,7 +300,7 @@ export const AboutUsView: React.FC = () => {
                 <div className="text-xs font-black text-indigo-600 uppercase">Alan Becerileri</div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">Matematiksel ve Fen Okuryazarlığı</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Formülleri ezberlemek yerine somut modelleme, deneyler ve hipotez kurma becerisi.
+                  Formülleri ezberlemek yerine somut modelleme, 3D deneyler ve hipotez kurma becerisi.
                 </p>
               </div>
 
@@ -320,7 +308,7 @@ export const AboutUsView: React.FC = () => {
                 <div className="text-xs font-black text-rose-600 uppercase">Kavramsal Beceriler</div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">Açık Uçlu Çözümleme</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Şıklı testlerin ötesinde kendi cümleleriyle düşüncelerini ifade etme ve sentez yapma.
+                  Şıklı testlerin ötesinde kendi cümleleriyle düşüncelerini ifade etme ve rubriklerle öz değerlendirme.
                 </p>
               </div>
 
@@ -335,31 +323,31 @@ export const AboutUsView: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 3: Teknoloji */}
+        {/* Tab 3: Akıllı Öğrenme Altyapısı */}
         {activeTab === 'teknoloji' && (
           <div className="space-y-4">
             <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
               <Cpu className="h-5 w-5 text-indigo-600" />
-              <span>Gücünü Google Gemini AI'dan Alan Akıllı Motor</span>
+              <span>Çok Katmanlı Öğrenme ve Değerlendirme Mimarisi</span>
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              EduWiki Akademi, Google'ın en güncel ve en yetenekli yapay zeka modelleri olan <strong>Gemini 3.8 Flash</strong> ve <strong>Gemini 3.1 Pro</strong> ile desteklenmektedir. Bu modeller sayesinde:
+              EduWiki Akademi, ders anlatımı ve ölçme-değerlendirme süreçlerini hız ve derinlik dengesine göre iki farklı modda sunar. Öğrenciler istedikleri an ayarlar menüsünden çalışma profilini değiştirebilir:
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="rounded-2xl border border-slate-200 p-4 bg-white dark:border-slate-800 dark:bg-slate-950 space-y-2">
-                <div className="text-xs font-black text-blue-600">⚡ Hızlı ve Akıcı Yanıtlar</div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Gemini 3.8 Flash</h4>
+                <div className="text-xs font-black text-blue-600">Hızlı ve Akıcı Çalışma Profili</div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Anlık Özet ve Soru Yanıtı</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Ders esnasında sorulan sorulara saniyeden kısa sürede yanıt verir, akıllı özet kartları oluşturur ve soru çözümlerini anında aktarır.
+                  Ders esnasında sorulan sorulara saniyeden kısa sürede yanıt verir, akıllı özet kartları oluşturur ve temel soru çözümlerini anında aktarır.
                 </p>
               </div>
 
               <div className="rounded-2xl border border-slate-200 p-4 bg-white dark:border-slate-800 dark:bg-slate-950 space-y-2">
-                <div className="text-xs font-black text-purple-600">🧠 Derin Mantıksal Akıl Yürütme</div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Gemini 3.1 Pro</h4>
+                <div className="text-xs font-black text-purple-600">Derin Analiz ve İleri Akıl Yürütme</div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Çok Adımlı Problem Çözümü</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  LGS ve YKS seviyesindeki karmaşık çok adımlı matematik problemleri, fizik formül ispatları ve kodlama algoritmalarını derinlemesine çözümler.
+                  Yeni nesil matematik problemleri, fen deney yorumları, açık uçlu yazılı değerlendirmeleri ve Python/JS kod analizlerini adım adım çözümler.
                 </p>
               </div>
             </div>
@@ -375,7 +363,7 @@ export const AboutUsView: React.FC = () => {
                   Misyonumuz
                 </h4>
                 <p className="text-xs sm:text-sm text-rose-800 dark:text-rose-300 leading-relaxed">
-                  Coğrafi konum veya sosyoekonomik durum ne olursa olsun; her öğrencinin cebinde veya bilgisayarında 7/24 sabırlı, anlayışlı ve alanında uzman bir öğretmen rehberine sahip olmasını sağlamak.
+                  Coğrafi konum veya imkân farkı gözetmeksizin; her öğrencinin her an ulaşabileceği sabırlı, sistemli ve müfredata tam uyumlu bir dijital öğrenme ekosistemine sahip olmasını sağlamak.
                 </p>
               </div>
 
@@ -384,7 +372,7 @@ export const AboutUsView: React.FC = () => {
                   Vizyonumuz
                 </h4>
                 <p className="text-xs sm:text-sm text-indigo-800 dark:text-indigo-300 leading-relaxed">
-                  Türkiye'nin eğitimde dijital dönüşümüne öncülük ederek, gençlerin ulusal ve uluslararası sınavlarda özgüvenli, araştırmacı ve analitik düşünen bireyler olarak yetişmesine katkı sunmak.
+                  Türkiye’nin eğitimde dijital dönüşümüne öncülük ederek, öğrencilerin ulusal ve uluslararası sınavlarda özgüvenli, araştırmacı ve analitik düşünen bireyler olarak yetişmesine katkı sunmak.
                 </p>
               </div>
             </div>
@@ -392,20 +380,20 @@ export const AboutUsView: React.FC = () => {
             <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white font-bold text-sm">
-                  AI
+                  EW
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">EduWiki Eğitim Teknolojileri A.Ş.</div>
-                  <div className="text-[11px] text-slate-500">Google AI Studio Prototip & Geliştirici Yayını</div>
+                  <div className="text-[11px] text-slate-500">Akademik İçerik Kurulu · Türkiye Yüzyılı Maarif Platformu</div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={handleCopyStudioUrl}
+                  onClick={handleCopyOfficialUrl}
                   className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition"
                 >
-                  {copiedUrl ? 'Kopyalandı ✓' : 'Resmi URL: eduwiki-akademi.ai.studio'}
+                  {copiedUrl ? 'Kopyalandı ✓' : 'Resmî Portal: eduwikiakademi.com'}
                 </button>
               </div>
             </div>
@@ -421,7 +409,7 @@ export const AboutUsView: React.FC = () => {
               EduWiki Platformunun Öne Çıkan Modülleri
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Öğrencinin tüm ihtiyaçlarını tek bir çatı altında karşılayan zengin araç kiti
+              Öğrencinin tüm ihtiyaçlarını tek bir çatı altında karşılayan zengin çalışma altyapısı
             </p>
           </div>
         </div>
@@ -439,7 +427,7 @@ export const AboutUsView: React.FC = () => {
                     <div className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr ${f.color} text-white shadow-xs`}>
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-black uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                       {f.tag}
                     </span>
                   </div>
@@ -476,13 +464,13 @@ export const AboutUsView: React.FC = () => {
             Okulunuz veya Kurumunuz İçin EduWiki Entegrasyonu
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-            Öğretmenler, okul müdürlükleri ve veliler için sınıf içi takip, toplu deneme sınavları ve kurumsal yapay zeka paneli sunuyoruz.
+            Öğretmenler, okul müdürlükleri ve veliler için sınıf içi takip, toplu deneme sınavları ve kurumsal analiz paneli sunuyoruz.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <a
-            href="mailto:iletisim@eduwiki.com.tr"
+            href="mailto:iletisim@eduwikiakademi.com"
             className="rounded-xl bg-[#e11d48] hover:bg-rose-700 px-5 py-2.5 text-xs font-black text-white shadow-md transition"
           >
             Bize Ulaşın (E-Posta)

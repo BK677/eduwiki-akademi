@@ -858,7 +858,7 @@ export const ParentTeacherPanelView: React.FC = () => {
                         Öğretmen Cevap Anahtarı ve Puanlama Rubriği — {abExam.title}
                       </h2>
                       <p className="text-xs text-slate-600">
-                        {schoolName} · {teacherName} · Model: {abExam.modelUsed || 'Gemini AI'}
+                        {schoolName} · {teacherName} · {abExam.modelUsed || 'EduWiki Ölçme Motoru'}
                       </p>
                     </div>
                   </div>

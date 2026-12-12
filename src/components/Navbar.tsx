@@ -9,7 +9,6 @@ import { getCachedAccessToken } from '../services/googleTokenCache';
 import {
   Sun,
   Moon,
-  Sparkles,
   LogIn,
   LogOut,
   ChevronDown,
@@ -26,7 +25,8 @@ import {
   GraduationCap,
   BookMarked,
   Newspaper,
-  LifeBuoy
+  LifeBuoy,
+  Cpu,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -53,8 +53,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
     dueMistakeCount,
   } = useApp();
 
-  const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [engineSubmenuOpen, setEngineSubmenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [schoolModalOpen, setSchoolModalOpen] = useState(false);
 
@@ -112,9 +112,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   const activeModelInfo = getGeminiModelInfo(selectedModel);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 sm:gap-4 border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/95">
-      {/* LEFT ZONE: Mobile Menu + Brand Logo */}
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-4 border-b border-slate-200/80 bg-white/95 px-4 sm:px-6 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/95">
+      {/* ZONE 1: Mobile Menu + Brand Wordmark */}
+      <div className="flex items-center gap-2.5 shrink-0">
         {isAuthenticated && (
           <button
             onClick={onToggleSidebar}
@@ -133,60 +133,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         </div>
       </div>
 
-      {/* CENTER ZONE: Functional Global Search Bar */}
+      {/* ZONE 2: Universal Platform Search */}
       <div className="flex-1 flex justify-end sm:justify-center min-w-0">
-        <GlobalSearchBar variant="app" className="w-auto sm:w-full sm:max-w-md" />
+        <GlobalSearchBar variant="app" className="w-auto sm:w-full sm:max-w-xl" />
       </div>
 
-      {/* RIGHT ZONE: PWA Install + Model Selector + Theme + Notifications + User Menu */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <PWAInstallButton compact />
-        {/* Compact Gemini Model Selector */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              setModelDropdownOpen(!modelDropdownOpen);
-              setUserMenuOpen(false);
-              setNotifOpen(false);
-            }}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200 transition whitespace-nowrap shrink-0"
-            title="Gemini Yapay Zeka Modeli Seç"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-            <span className="hidden md:inline whitespace-nowrap">{activeModelInfo.short}</span>
-            <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
-          </button>
-
-          {modelDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150 z-50">
-              <div className="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Çalışan Gemini Modelleri
-              </div>
-              {WORKING_GEMINI_MODELS.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    setSelectedModel(m.id);
-                    setModelDropdownOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-left transition ${
-                    selectedModel === m.id
-                      ? 'bg-pink-50 text-[#e11d48] dark:bg-pink-950/50 dark:text-pink-400'
-                      : 'text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate">{m.name}</div>
-                    <div className="text-[10px] font-medium text-slate-400 truncate">{m.badge}</div>
-                  </div>
-                  {selectedModel === m.id && <span className="shrink-0">✓</span>}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Theme Toggle Button */}
+      {/* ZONE 3: Clean Action Controls (Theme + Notifications + Account) */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={toggleDarkMode}
           className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0"
@@ -196,7 +149,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-700" />}
         </button>
 
-        {/* Academic Notification Center (Authenticated Only) */}
         {isAuthenticated && (
           <div className="relative">
             <button
@@ -204,10 +156,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               onClick={() => {
                 setNotifOpen(!notifOpen);
                 setUserMenuOpen(false);
-                setModelDropdownOpen(false);
               }}
               aria-label="Akademik Bildirimler"
-              title="Akademik Hatırlatmalar & Bildirimler"
+              title="Akademik Hatırlatmalar"
               className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0"
             >
               <Bell className="h-4 w-4" />
@@ -219,12 +170,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900 z-50">
+              <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900 z-50">
                 <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                     Akademik Hatırlatmalar
                   </span>
-                  <span className="text-[10px] font-bold text-slate-500 tabular-nums">
+                  <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
                     Hedef: {user?.dailyGoalMinutes || 45} dk/gün
                   </span>
                 </div>
@@ -261,26 +212,27 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </div>
         )}
 
-        {/* Authenticated User Menu Dropdown */}
         {isAuthenticated && user ? (
           <div className="relative">
             <button
               onClick={() => {
                 setUserMenuOpen(!userMenuOpen);
-                setModelDropdownOpen(false);
                 setNotifOpen(false);
               }}
-              className="flex items-center gap-1 rounded-full p-0.5 border border-slate-200 hover:border-pink-300 dark:border-slate-800 transition shrink-0"
+              className="flex items-center gap-1.5 rounded-xl px-2 py-1 border border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 transition shrink-0"
               aria-label="Kullanıcı Menüsü"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-[#e11d48] to-pink-500 text-base font-black text-white shadow-xs">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e11d48] text-sm font-bold text-white">
                 {user.avatar || '🎓'}
               </div>
-              <ChevronDown className="h-3 w-3 text-slate-500 mr-1" />
+              <span className="hidden md:inline text-xs font-bold text-slate-700 dark:text-slate-200 max-w-[110px] truncate">
+                {user.name.split(' ')[0]}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-150 z-50">
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900 z-50">
                 {/* User Header */}
                 <div className="p-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="font-bold text-sm text-slate-900 dark:text-white truncate">
@@ -289,23 +241,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     {user.email}
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/50 px-2 py-1 rounded-md">
-                    <span className="flex items-center gap-1.5 min-w-0">
-                      <School className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{user.schoolName || 'Cumhuriyet Ortaokulu'}</span>
-                    </span>
-                    <span className="shrink-0 tabular-nums text-amber-700 dark:text-amber-300">{user.xp} XP</span>
+                  <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    <span className="truncate">{user.schoolName || 'Cumhuriyet Ortaokulu'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0 tabular-nums text-[#e11d48] font-bold">{user.xp} XP</span>
                   </div>
                 </div>
 
                 {/* Menu Items */}
-                <div className="py-1 space-y-0.5">
+                <div className="py-1.5 space-y-0.5">
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
                       setSchoolModalOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <School className="h-4 w-4 text-[#e11d48]" />
                     <span>Okul & Sınıfı Düzenle</span>
@@ -316,7 +266,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                       setUserMenuOpen(false);
                       enterFocusMode();
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <Brain className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                     <span>Odak Modunu Aç</span>
@@ -327,7 +277,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                       setUserMenuOpen(false);
                       toggleFullscreen();
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     {isFullscreen ? (
                       <Minimize2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
@@ -338,22 +288,65 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                   </button>
 
                   <button
+                    onClick={() => setEngineSubmenuOpen(!engineSubmenuOpen)}
+                    className="w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Cpu className="h-4 w-4 text-slate-500 shrink-0" />
+                      <span className="truncate">Asistan Motoru: {activeModelInfo.short}</span>
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                        engineSubmenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {engineSubmenuOpen && (
+                    <div className="mx-2 my-1 rounded-xl border border-slate-100 bg-slate-50/90 p-1 space-y-0.5 dark:border-slate-800 dark:bg-slate-800/60 max-h-48 overflow-y-auto">
+                      {WORKING_GEMINI_MODELS.map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => {
+                            setSelectedModel(m.id);
+                            setEngineSubmenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-left transition ${
+                            selectedModel === m.id
+                              ? 'bg-white text-[#e11d48] shadow-2xs dark:bg-slate-900 dark:text-rose-400'
+                              : 'text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-900/50'
+                          }`}
+                        >
+                          <span className="truncate">{m.name}</span>
+                          {selectedModel === m.id && <span className="shrink-0">✓</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
                     onClick={() => {
                       setUserMenuOpen(false);
                       setIsSettingsOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <Sliders className="h-4 w-4 text-slate-500" />
-                    <span>Derslik & Model Ayarları</span>
+                    <span>Derslik & Ses Ayarları</span>
                   </button>
+
+                  <div className="px-3 py-1 empty:hidden">
+                    <PWAInstallButton compact />
+                  </div>
+
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
                       setActiveTab('blog');
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <Newspaper className="h-4 w-4 text-rose-600" />
                     <span>EduWiki Blog</span>
@@ -364,7 +357,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                       setUserMenuOpen(false);
                       setActiveTab('support');
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <LifeBuoy className="h-4 w-4 text-teal-600" />
                     <span>Destek & Yardım Merkezi</span>
@@ -375,7 +368,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                       setUserMenuOpen(false);
                       setActiveTab('legal');
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                   >
                     <ShieldCheck className="h-4 w-4 text-emerald-600" />
                     <span>Gizlilik, Şartlar & KVKK</span>
@@ -386,7 +379,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                       setUserMenuOpen(false);
                       logout();
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
                   >
                     <LogOut className="h-4 w-4" />
                     <span>Çıkış Yap</span>
@@ -398,7 +391,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         ) : (
           <button
             onClick={() => openAuthModal('login')}
-            className="flex items-center gap-1.5 rounded-full bg-[#e11d48] px-4 py-1.5 text-xs font-bold text-white shadow-md hover:bg-rose-700 transition"
+            className="flex items-center gap-1.5 rounded-xl bg-[#e11d48] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition whitespace-nowrap shrink-0"
           >
             <LogIn className="h-3.5 w-3.5" />
             <span>Giriş Yap</span>

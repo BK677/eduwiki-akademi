@@ -135,7 +135,7 @@ export const WeeklyScheduleView: React.FC = () => {
 
   const handleGenerateAISchedule = async () => {
     setIsGeneratingAI(true);
-    showToast('Gemini yapay zeka seviyenize ve hedeflerinize uygun haftalık plan hazırlıyor...', 'info');
+    showToast('Seviyenize ve hedeflerinize uygun haftalık çalışma planı hazırlanıyor...', 'info');
 
     try {
       const data = await generateWeeklySchedule(
@@ -156,9 +156,9 @@ export const WeeklyScheduleView: React.FC = () => {
         }));
 
         setAllWeeklyTasks(mappedTasks);
-        showToast(data.weeklyGoal || 'Yapay zeka haftalık programınızı başarıyla hazırladı!', 'reward');
+        showToast(data.weeklyGoal || 'Haftalık çalışma programınız başarıyla hazırlandı!', 'reward');
       } else {
-        throw new Error('Geçersiz yapay zeka yanıtı.');
+        throw new Error('Plan yanıtı alınamadı.');
       }
     } catch (err: any) {
       showToast(err?.message || 'Program oluşturulurken bir aksaklık oldu. Lütfen tekrar deneyin.', 'info');
@@ -276,7 +276,7 @@ export const WeeklyScheduleView: React.FC = () => {
             className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 transition"
           >
             <Sparkles className={`h-3.5 w-3.5 ${isGeneratingAI ? 'animate-spin' : ''}`} />
-            <span>{isGeneratingAI ? 'Planlanıyor...' : 'Gemini ile Planla'}</span>
+            <span>{isGeneratingAI ? 'Planlanıyor...' : 'Otomatik Ders Planı'}</span>
           </button>
 
           {/* Manual Add Button */}

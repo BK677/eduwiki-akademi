@@ -56,10 +56,10 @@ export const SettingsModal: React.FC = () => {
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black leading-tight">
-                EduWiki Akademi & Yapay Zeka Ayarları
+                EduWiki Derslik & Sistem Ayarları
               </h2>
               <p className="text-xs text-slate-400">
-                Gemini modelleri, sesli etkileşim ve basitlik modu
+                Öğrenme motoru profili, sesli okuma hızı ve sade görünüm ayarları
               </p>
             </div>
           </div>
@@ -74,14 +74,14 @@ export const SettingsModal: React.FC = () => {
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
 
-          {/* Section 1: Gemini AI Model Selector */}
+          {/* Section 1: Engine Model Selector */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                 <Cpu className="h-4 w-4 text-purple-600" />
-                <span>Aktif Yapay Zeka Modeli ({WORKING_GEMINI_MODELS.length} Çalışan Model)</span>
+                <span>Akıllı Öğrenme Motoru ({WORKING_GEMINI_MODELS.length} Profil)</span>
               </div>
-              <span className="text-[11px] text-slate-400">Canlı Değiştirilebilir</span>
+              <span className="text-[11px] text-slate-400">Anlık Değiştirilebilir</span>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5">

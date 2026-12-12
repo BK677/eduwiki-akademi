@@ -144,19 +144,13 @@ const RouteLoadingFallback: React.FC = () => (
 
 const PUBLIC_NAV_LINKS = [
   { tab: 'dashboard', label: 'Anasayfa', href: '/anasayfa' },
-  { tab: 'blog', label: 'Blog', href: '/blog' },
-  { tab: 'dictionary', label: 'Sözlük (TDK)', href: '/sozluk' },
-  { tab: 'files', label: 'Dosyalar', href: '/dosyalar' },
   { tab: 'unit-explorer', label: 'Dersler', href: '/dersler' },
-  { tab: 'english-portal', label: 'İngilizce Portalı', href: '/ingilizce' },
   { tab: 'meb-exams', label: 'Yazılılar', href: '/yazililar' },
   { tab: 'bursluluk', label: 'Bursluluk', href: '/bursluluk' },
-  { tab: 'simulations', label: '3D Lab', href: '/laboratuvar' },
-  { tab: 'turkey-spelling', label: 'Harita & Yazım', href: '/harita-yazim' },
-  { tab: 'live-arena', label: 'Canlı Arena', href: '/canli-arena' },
-  { tab: 'articles', label: 'Makaleler', href: '/makaleler' },
-  { tab: 'support', label: 'Destek', href: '/destek' },
-  { tab: 'about-us', label: 'Hakkımızda', href: '/hakkimizda' },
+  { tab: 'simulations', label: '3D Laboratuvar', href: '/laboratuvar' },
+  { tab: 'english-portal', label: 'İngilizce Portalı', href: '/ingilizce' },
+  { tab: 'dictionary', label: 'TDK Sözlük', href: '/sozluk' },
+  { tab: 'blog', label: 'Blog', href: '/blog' },
 ];
 
 const MainLayout: React.FC = () => {

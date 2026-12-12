@@ -328,7 +328,7 @@ export const APP_ROUTES: RouteMetadata[] = [
     aliases: ['/hakkimizde'],
     title: 'Hakkımızda | EduWiki Akademi',
     description:
-      'EduWiki Akademi’nin vizyonu, Türkiye Yüzyılı Maarif Modeli uyumu ve yapay zeka destekli sanal derslik teknolojileri hakkında bilgi edinin.',
+      'EduWiki Akademi’nin vizyonu, Türkiye Yüzyılı Maarif Modeli uyumu ve akıllı sanal derslik teknolojileri hakkında bilgi edinin.',
     siteName: 'EduWiki Akademi',
     publicAccess: true,
     indexable: true,

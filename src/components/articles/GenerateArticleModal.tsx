@@ -77,25 +77,25 @@ export const GenerateArticleModal: React.FC<GenerateArticleModalProps> = ({
       const newArticle: Article = {
         id: `ai_art_${Date.now()}`,
         title: data.title || trimmedTopic,
-        subtitle: data.subtitle || 'Gemini Yapay Zeka Tarafından Özel Olarak Üretilmiş Rehber',
+        subtitle: data.subtitle || 'EduWiki Akademi Özel Çalışma Rehberi',
         category: (data.category as ArticleCategory) || category,
         readTime: data.readTime || '4 dk',
         publishedDate: 'Bugün',
         author: {
-          name: `Gemini AI & ${user?.name || 'Kadir Kara'}`,
-          role: 'Yapay Zeka Eğitim Asistanı',
-          avatar: '✨',
+          name: `EduWiki Akademi · ${user?.name || 'Öğrenci Rehberi'}`,
+          role: 'Akademik İçerik Asistanı',
+          avatar: '📘',
         },
         coverImage: getCategoryImage(category),
         summary: data.summary || `${trimmedTopic} konusunda MEB müfredatı ve öğrenci odaklı özel rehber.`,
-        content: data.content || `## ${trimmedTopic}\n\nBu içerik Gemini yapay zekası tarafından öğrencinin çalışma ihtiyaçlarına göre özel olarak yapılandırılmıştır.`,
+        content: data.content || `## ${trimmedTopic}\n\nBu içerik öğrencinin çalışma ihtiyaçlarına ve müfredat kazanımlarına göre yapılandırılmıştır.`,
         keyTakeaways: data.keyTakeaways || [
           'Konuyu kavramsal olarak derinlemesine anlayın.',
           'Pratik uygulamalarla pekiştirin.',
           'Haftalık ders planınızda bu konuya yer verin.'
         ],
         proTip: data.proTip || 'Düzenli aralıklarla tekrar yapmak öğrenilen bilgiyi kalıcı hafızaya taşır.',
-        tags: data.tags || [category, 'Yapay Zeka', 'Özel İçerik'],
+        tags: data.tags || [category, 'Çalışma Rehberi', 'Özel İçerik'],
         likesCount: 1,
         isLiked: true,
         isBookmarked: true,
@@ -129,14 +129,11 @@ export const GenerateArticleModal: React.FC<GenerateArticleModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                  Gemini ile Eğitim Makalesi Üret
+                  Konuya Özel Eğitim Rehberi Oluştur
                 </h3>
-                <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-[10px] font-black text-[#e11d48] dark:bg-pink-950/60 dark:text-pink-300">
-                  AI YAZAR
-                </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Merak ettiğin sınav taktiği, ders konusu veya verimli çalışma yöntemini yaz, Gemini saniyeler içinde kapsamlı rehber hazırlasın.
+                Merak ettiğin sınav taktiği, ders konusu veya verimli çalışma yöntemini yaz; saniyeler içinde kapsamlı rehber hazırlansın.
               </p>
             </div>
           </div>
@@ -250,7 +247,7 @@ export const GenerateArticleModal: React.FC<GenerateArticleModalProps> = ({
             {isGenerating ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Gemini Makaleyi Yazıyor...</span>
+                <span>Rehber Hazırlanıyor...</span>
               </>
             ) : (
               <>

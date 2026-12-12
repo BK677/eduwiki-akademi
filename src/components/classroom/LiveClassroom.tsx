@@ -57,7 +57,7 @@ export const LiveClassroom: React.FC = () => {
     let initialBoard = '';
 
     if (gradeLevel === 'ilkokul') {
-      welcome = `Merhaba minik şampiyon! 🌟 Ben senin EduWiki Akademi yapay zeka öğretmeninim. Bugün ${selectedSubject} dersinde harika bir maceraya çıkmaya ne dersin? Aklına takılan her şeyi bana sorabilirsin!`;
+      welcome = `Merhaba minik şampiyon! Ben senin EduWiki Akademi kişisel ders rehberinim. Bugün ${selectedSubject} dersinde birlikte çalışmaya ne dersin? Aklına takılan her şeyi bana sorabilirsin!`;
       initialBoard = `🖍️ DERS: ${selectedSubject}
 ⭐ HEDEF: Merak etmek, eğlenmek ve öğrenmek!
 🎯 GÖREV: İlk sorunla başlayalım!`;
@@ -264,9 +264,9 @@ export const LiveClassroom: React.FC = () => {
             ))}
           </select>
 
-          {/* Model info badge */}
-          <span className="rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
-            ⚡ {getGeminiModelInfo(selectedModel).name}
+          {/* Engine profile note */}
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {getGeminiModelInfo(selectedModel).name}
           </span>
         </div>
 
@@ -297,7 +297,7 @@ export const LiveClassroom: React.FC = () => {
           {isSpeaking && (
             <button
               onClick={stopSpeaking}
-              className="flex items-center gap-1 rounded-lg bg-red-500 px-2 py-1 text-[11px] font-bold text-white shadow-xs animate-pulse"
+              className="flex items-center gap-1 rounded-lg bg-red-500 px-2 py-1 text-[11px] font-bold text-white shadow-xs"
             >
               Durdur
             </button>
@@ -305,7 +305,7 @@ export const LiveClassroom: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Classroom Layout: Left AI Teacher & Blackboard, Right Chat Stream */}
+      {/* Main Classroom Layout: Left Teacher & Blackboard, Right Chat Stream */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left Col (5 cols): Live Teacher Pod + Dynamic Blackboard */}
         <div className="lg:col-span-5 space-y-4">
@@ -317,21 +317,18 @@ export const LiveClassroom: React.FC = () => {
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-500 text-3xl shadow-md border-2 border-white/20">
                     {gradeLevel === 'ilkokul' ? '👩‍🏫' : gradeLevel === 'ortaokul' ? '🧑‍🏫' : '👨‍🏫'}
                   </div>
-                  {/* Status beacon */}
+                  {/* Status indicator */}
                   <div className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900">
-                    <span className={`h-2.5 w-2.5 rounded-full ${isLoading ? 'bg-amber-400 animate-ping' : 'bg-emerald-500'}`} />
+                    <span className={`h-2.5 w-2.5 rounded-full ${isLoading ? 'bg-amber-400' : 'bg-emerald-500'}`} />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-base">Nova AI Öğretmen</h3>
-                    <span className="rounded-md bg-red-500/80 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">
-                      CANLI
-                    </span>
+                    <h3 className="font-bold text-base">EduWiki Ders Rehberi</h3>
                   </div>
                   <p className="text-xs text-slate-300">
-                    {selectedSubject} Eğitmeni • Seviye: {gradeLevel.toUpperCase()}
+                    {selectedSubject} Eğitmeni · Seviye: {gradeLevel.toUpperCase()}
                   </p>
                 </div>
               </div>

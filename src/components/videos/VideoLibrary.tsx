@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export const VideoLibrary: React.FC = () => {
-  const { gradeLevel, selectedModel, user, completeLesson, addXP, showToast, enterFocusMode } = useApp();
+  const { gradeLevel, selectedModel, user, completeLesson, addXP, showToast, enterFocusMode, globalSearchIntent } = useApp();
 
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('Tümü');
   const [playerMode, setPlayerMode] = useState<'youtube' | 'interactive_board'>('youtube');
@@ -87,11 +87,20 @@ export const VideoLibrary: React.FC = () => {
 
   const [activeVideo, setActiveVideo] = useState<VideoLesson>(filteredVideos[0] || all5thGradeVideos[0]);
 
+  useEffect(() => {
+    if (!globalSearchIntent?.videoId) return;
+    const target = all5thGradeVideos.find((v) => v.id === globalSearchIntent.videoId);
+    if (target) {
+      setSelectedSubjectFilter('Tümü');
+      setActiveVideo(target);
+    }
+  }, [globalSearchIntent, all5thGradeVideos]);
+
   // Personal notes for the active video
   const [notes, setNotes] = useState<string>('');
   const [savedNoteStatus, setSavedNoteStatus] = useState<boolean>(false);
 
-  // Gemini Q&A state
+  // Q&A state
   const [questionText, setQuestionText] = useState('');
   const [qaList, setQaList] = useState<{ q: string; a: string }[]>([]);
   const [isAsking, setIsAsking] = useState(false);

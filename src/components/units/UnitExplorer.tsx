@@ -100,6 +100,37 @@ export const UnitExplorer: React.FC = () => {
     } else if (globalSearchIntent.query && !globalSearchIntent.subjectId) {
       setSearchQuery(globalSearchIntent.query);
     }
+
+    if (globalSearchIntent.openStudy && globalSearchIntent.unitId) {
+      const targetSubject =
+        MAARIF_5_SUBJECTS.find((s) => s.id === globalSearchIntent.subjectId) ||
+        MAARIF_5_SUBJECTS.find((s) => s.units.some((u) => u.id === globalSearchIntent.unitId));
+      const targetUnit = targetSubject?.units.find((u) => u.id === globalSearchIntent.unitId);
+      if (targetSubject && targetUnit) {
+        const topicIdx = globalSearchIntent.topicIndex ?? 0;
+        const tab = globalSearchIntent.studyTab || 'summary';
+        const activeTopic = targetUnit.topics[topicIdx] || targetUnit.topics[0];
+        setActiveUnitModal(targetUnit);
+        setActiveSubjectForModal(targetSubject);
+        setActiveTopicIndex(topicIdx);
+        setModalTab(tab);
+        setCurrentCardIndex(0);
+        setIsFlipped(false);
+        setKnownCards(new Set());
+        setQuizAnswers({});
+        setQuizSubmitted(false);
+        setQuizScore(null);
+        setCurrentSlideIndex(0);
+        setVideoMode('youtube');
+        setAiChatMessages([
+          {
+            role: 'assistant',
+            text: `Merhaba! **${targetSubject.name}** dersi **${targetUnit.title}** ünitesindeki **"${activeTopic ? activeTopic.title : targetUnit.title}"** konusunu çalışmaya hazırsın.\n\nTakıldığın kavramları, örnek soru çözümlerini veya pratik ipuçlarını aşağıdan dilediğin zaman sorabilirsin.`,
+            topicTag: activeTopic ? activeTopic.title : targetUnit.title,
+          },
+        ]);
+      }
+    }
   }, [globalSearchIntent]);
 
   // Current active subject from list
@@ -162,7 +193,7 @@ export const UnitExplorer: React.FC = () => {
     setAiChatMessages([
       {
         role: 'assistant',
-        text: `Merhaba! Ben senin 5. Sınıf Maarif Modeli yapay zekâ öğretmeninim. 🎓\n\nŞu anda **${currentSubject.name}** dersi **${unit.title}** ünitesinde yer alan **"${activeTopic ? activeTopic.title : unit.title}"** konusunu çalışıyoruz.\n\nTakıldığın bir kavram, formül, örnek soru çözümü veya pratik ipucu istediğin her an buradayım. Bana dilediğini sorabilirsin!`,
+        text: `Merhaba! Ben senin 5. Sınıf Maarif Modeli kişisel ders rehberinim.\n\nŞu anda **${currentSubject.name}** dersi **${unit.title}** ünitesinde yer alan **"${activeTopic ? activeTopic.title : unit.title}"** konusunu çalışıyoruz.\n\nTakıldığın bir kavram, formül, örnek soru çözümü veya pratik ipucu istediğin her an buradayım. Bana dilediğini sorabilirsin!`,
         topicTag: activeTopic ? activeTopic.title : unit.title
       }
     ]);
@@ -655,14 +686,14 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                             <span>Kavrama Testi</span>
                           </button>
 
-                          {/* 4. AI Öğretmene Sor */}
+                          {/* 4. Ders Rehberine Sor */}
                           <button
                             onClick={() => handleOpenUnit(unit, topicIdx, 'ai')}
                             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-bold text-xs border border-purple-200 dark:border-purple-800 transition-colors"
-                            title="Yapay zekâ öğretmenine soru sor"
+                            title="Ders rehberine soru sor"
                           >
                             <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                            <span>AI Öğretmen</span>
+                            <span>Ders Rehberi</span>
                           </button>
 
                         </div>
@@ -962,7 +993,7 @@ Lütfen 5. sınıf seviyesinde, anlaşılır, madde madde ve günlük hayattan �
                 }`}
               >
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>Maarif AI Öğretmen</span>
+                <span>Maarif Ders Rehberi</span>
               </button>
             </div>
 

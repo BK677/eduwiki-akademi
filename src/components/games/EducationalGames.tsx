@@ -89,11 +89,17 @@ const playSound = (type: 'correct' | 'wrong' | 'win' | 'click') => {
 };
 
 export const EducationalGames: React.FC = () => {
-  const { user, gradeLevel, addXP, showToast } = useApp();
+  const { user, gradeLevel, addXP, showToast, globalSearchIntent } = useApp();
 
   const [activeGame, setActiveGame] = useState<
     'oxford' | 'math' | 'vocab' | 'memory' | 'anagram' | 'truefalse' | 'bakery' | 'angle' | 'balance'
   >('oxford');
+
+  useEffect(() => {
+    if (globalSearchIntent?.gameTab) {
+      setActiveGame(globalSearchIntent.gameTab as typeof activeGame);
+    }
+  }, [globalSearchIntent]);
 
   // ==========================================
   // GAME 1: MATH SPEED RUN STATE

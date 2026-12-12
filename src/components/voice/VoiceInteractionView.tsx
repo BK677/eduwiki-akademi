@@ -58,7 +58,7 @@ export const VoiceInteractionView: React.FC = () => {
   >([
     {
       role: 'assistant',
-      text: 'Merhaba! Ben senin yapay zeka öğretmeninim. Mikrofona basıp istediğin soruyu sorabilir veya aşağıdaki hazır sorulardan birine dokunabilirsin.',
+      text: 'Merhaba! Ben senin EduWiki sesli ders rehberinim. Mikrofona basıp istediğin soruyu sorabilir veya aşağıdaki hazır sorulardan birine dokunabilirsin.',
       time: 'Şimdi',
     },
   ]);

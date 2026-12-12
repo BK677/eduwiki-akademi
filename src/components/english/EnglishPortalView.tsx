@@ -165,6 +165,7 @@ export const EnglishPortalView: React.FC = () => {
     addXP,
     addMistakeNote,
     showToast,
+    globalSearchIntent,
   } = useApp();
 
   const soundEnabled = settings?.soundEffects !== false;
@@ -229,6 +230,22 @@ export const EnglishPortalView: React.FC = () => {
   const [selectedMaarifUnitIdx, setSelectedMaarifUnitIdx] = useState(0);
   const activeMaarifUnit =
     maarifUnits[selectedMaarifUnitIdx] || maarifUnits[0];
+
+  useEffect(() => {
+    if (!globalSearchIntent) return;
+    if (globalSearchIntent.englishThemeId) {
+      setSelectedThemeId(globalSearchIntent.englishThemeId);
+      setSection('cyd5');
+      setCydDetailOpen(true);
+    } else if (globalSearchIntent.englishSection) {
+      setSection(globalSearchIntent.englishSection as SidebarSection);
+      if (globalSearchIntent.englishSection === 'maarif5') {
+        setMaarifDetailOpen(false);
+      } else if (globalSearchIntent.englishSection === 'stories') {
+        setStoryDetailOpen(false);
+      }
+    }
+  }, [globalSearchIntent]);
 
   useEffect(() => {
     return () => {
